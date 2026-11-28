@@ -1,3 +1,25 @@
-.quotation-organizer-list { max-height: 60vh; overflow: auto; padding: 8px 4px; }
+.quotation-export-body {
+  height: min(64dvh, 640px);
+  overflow-y: auto;
+}
+.quotation-export-breadcrumb {
+  margin-bottom: 12px;
+}
+.quotation-export-sections {
+  height: 100%;
+}
+.quotation-export-sections > .ant-tabs-content-holder {
+  min-width: 0;
+  overflow-y: auto;
+}
+@media (max-width: 600px) {
+  .quotation-export-sections > .ant-tabs-nav .ant-tabs-tab {
+    padding-inline: 4px 8px;
+  }
+  .quotation-export-sections > .ant-tabs-content-holder > .ant-tabs-content > .ant-tabs-tabpane {
+    padding-left: 12px;
+  }
+}
+.quotation-organizer-list { padding: 8px 4px; }
 .quotation-organizer-row { display: flex; align-items: center; gap: 16px; padding: 14px; margin-bottom: 8px; border: 1px solid #d9e1eb; border-radius: 8px; background: #fff; }
 .quotation-organizer-rooms { padding-left: 32px; }

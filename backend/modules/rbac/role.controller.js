@@ -189,6 +189,44 @@ const getAllRoles = async (req, res) => {
   }
 };
 
+const renameRole = async (req, res) => {
+  const name = typeof req.body?.roleName === 'string' ? req.body.roleName.trim() : '';
+  if (!name || name.length > 100) {
+    return res.status(400).json({ message: 'Enter a role name up to 100 characters.' });
+  }
+
+  try {
+    const role = await Role.findByPk(req.params.roleId);
+    if (!role) return res.status(404).json({ message: 'Role not found' });
+    const reservedNames = Object.values(ROLES);
+    if (reservedNames.includes(role.roleName.toUpperCase()) || reservedNames.includes(name.toUpperCase())) {
+      return res.status(400).json({ message: 'System role names are reserved.' });
+    }
+
+    const previousName = role.roleName;
+    if (previousName === name) return res.json(role);
+    await role.update({ roleName: name });
+    await logActivity({
+      userId: req.user?.userId,
+      contextTag: 'SYSTEM',
+      subContext: 'ROLE',
+      action: 'UPDATE_ROLE',
+      entityId: role.roleId,
+      entityName: name,
+      description: `Role "${previousName}" renamed to "${name}"`,
+      oldValues: { roleName: previousName },
+      newValues: { roleName: name },
+      req,
+    });
+    return res.json(role);
+  } catch (error) {
+    if (error.name === 'SequelizeUniqueConstraintError') {
+      return res.status(409).json({ message: 'That role name is already in use.' });
+    }
+    return res.status(500).json({ message: 'Unable to update role.' });
+  }
+};
+
 // Delete a role
 const deleteRole = async (req, res) => {
   const { roleId } = req.params;
@@ -480,6 +518,7 @@ const updateRolePermissions = async (req, res) => {
 
 module.exports = {
   createRole,
+  renameRole,
   getAllRoles,
   updateRolePermissions,
   deleteRole,

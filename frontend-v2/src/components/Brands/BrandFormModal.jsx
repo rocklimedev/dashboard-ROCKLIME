@@ -1,7 +1,8 @@
 import ModalShell from '../Common/ModalShell';
 // components/Brand/BrandFormModal.jsx
 import React, { useState, useEffect, useRef } from 'react';
-import { Form, Image, Input, Select } from 'antd';
+import { Button, Form, Image, Input, Select, Space, Upload } from 'antd';
+import { UploadOutlined } from '@ant-design/icons';
 import { toast } from 'sonner';
 import {
   useCreateBrandMutation,
@@ -19,7 +20,9 @@ const BrandFormModal = ({
   categoriesError = false,
 }) => {
   const [form] = Form.useForm();
-  const logo = Form.useWatch('logo', form);
+  const [logoUrl, setLogoUrl] = useState(undefined);
+  const [logoFile, setLogoFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState(null);
   const [createBrand] = useCreateBrandMutation();
   const [updateBrand] = useUpdateBrandMutation();
   const [saveCategories] = useSaveBrandParentCategoriesMutation();
@@ -38,11 +41,12 @@ const BrandFormModal = ({
       const key = editingBrand?.id || 'new';
       if (initialized.current === key) return;
       initialized.current = key;
+      setLogoUrl(editingBrand?.logo || undefined);
+      setLogoFile(null);
       if (editingBrand) {
         form.setFieldsValue({
           brandName: editingBrand.brandName,
           brandSlug: editingBrand.brandSlug,
-          logo: editingBrand.logo || '',
           parentCategoryIds: parentCategories
             .filter((category) =>
               category.brands?.some((entry) => (entry.brand || entry).id === editingBrand.id),
@@ -55,20 +59,39 @@ const BrandFormModal = ({
     }
   }, [visible, editingBrand, form, parentCategories, categoriesLoading, categoriesError]);
 
+  useEffect(() => {
+    if (!logoFile || !visible) {
+      setPreviewUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(logoFile);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [logoFile, visible]);
+
   const handleSubmit = async (values) => {
-    values = { ...values, logo: values.logo?.trim() || null };
+    const brandData = {
+      ...values,
+      ...(logoFile ? { logoFile } : logoUrl === null ? { logo: null } : {}),
+    };
     setLoading(true);
     try {
       const brandId = editingBrand?.id || savedBrandId.current;
+      let savedBrand;
       if (brandId) {
-        await updateBrand({ id: brandId, ...values }).unwrap();
+        const result = await updateBrand({ id: brandId, ...brandData }).unwrap();
+        savedBrand = result.brand;
         savedBrandId.current = brandId;
       } else {
-        const created = await createBrand(values).unwrap();
-        savedBrandId.current = created.id;
+        savedBrand = await createBrand(brandData).unwrap();
+        savedBrandId.current = savedBrand.id;
       }
       if (!savedBrandId.current)
         throw new Error('Could not identify the saved brand. Refresh the list before retrying.');
+      if (savedBrand) {
+        setLogoUrl(savedBrand.logo || undefined);
+        setLogoFile(null);
+      }
       await saveCategories({
         brandId: savedBrandId.current,
         parentCategoryIds: values.parentCategoryIds || [],
@@ -129,33 +152,45 @@ const BrandFormModal = ({
         >
           <Input placeholder="auto-generated-slug" />
         </Form.Item>
-        <Form.Item
-          name="logo"
-          label="Brand Logo"
-          extra="Paste a logo image URL. Clear the field to remove the logo."
-          rules={[
-            { max: 500, message: 'Logo URL cannot exceed 500 characters' },
-            {
-              validator: (_, value) =>
-                !value?.trim() ||
-                /^https?:\/\/\S+$/i.test(value.trim()) ||
-                /^\/(?!\/)\S+$/.test(value.trim())
-                  ? Promise.resolve()
-                  : Promise.reject(
-                      new Error(
-                        'Enter an HTTP(S) image URL or a local image path starting with /.',
-                      ),
-                    ),
-            },
-          ]}
-        >
-          <Input placeholder="https://example.com/brand-logo.png" allowClear />
+        <Form.Item label="Brand Logo" extra="JPG, PNG, GIF or WebP. Maximum 5 MB.">
+          <Space direction="vertical">
+            {(previewUrl || logoUrl) && (
+              <Image width={100} src={previewUrl || logoUrl} alt="Brand logo" preview={false} />
+            )}
+            <Space wrap>
+              <Upload
+                accept=".jpg,.jpeg,.png,.gif,.webp"
+                showUploadList={false}
+                disabled={loading}
+                beforeUpload={(file) => {
+                  if (!/\.(jpe?g|png|gif|webp)$/i.test(file.name)) {
+                    toast.error('Choose a JPG, PNG, GIF, or WebP image.');
+                  } else if (file.size > 5 * 1024 * 1024) {
+                    toast.error('Logo must be 5 MB or smaller.');
+                  } else {
+                    setLogoFile(file);
+                  }
+                  return Upload.LIST_IGNORE;
+                }}
+              >
+                <Button icon={<UploadOutlined />} disabled={loading}>
+                  {logoFile || logoUrl ? 'Replace logo' : 'Upload logo'}
+                </Button>
+              </Upload>
+              {(logoFile || logoUrl) && (
+                <Button
+                  disabled={loading}
+                  onClick={() => {
+                    setLogoFile(null);
+                    setLogoUrl(null);
+                  }}
+                >
+                  Remove logo
+                </Button>
+              )}
+            </Space>
+          </Space>
         </Form.Item>
-        {logo?.trim() && (
-          <Form.Item label="Logo preview">
-            <Image width={100} src={logo.trim()} alt="Brand logo preview" preview={false} />
-          </Form.Item>
-        )}
         <Form.Item
           name="parentCategoryIds"
           label="Parent Categories"

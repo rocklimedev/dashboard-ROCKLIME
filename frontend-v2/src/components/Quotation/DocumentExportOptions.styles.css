@@ -27,3 +27,11 @@
 :is(#fv2-style-priority, .fv2-documentexportoptions-38de269a3f) {
   flex: 1;
 }
+
+.document-export-pages-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}

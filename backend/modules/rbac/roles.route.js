@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const {
   createRole,
+  renameRole,
   getAllRoles,
   updateRolePermissions,
   deleteRole,
@@ -27,6 +28,7 @@ router.post('/assign-role', assignRole);
 router.get('/:roleId', getRoleById);
 router.get('/:roleId/permissions', getRolePermissions);
 router.put('/:roleId', updateRolePermissions);
+router.patch('/:roleId', renameRole);
 router.delete('/:roleId', deleteRole);
 router.post('/:roleId/permissions', assignPermissionsToRole);
 router.delete('/:roleId/permissions', removePermissionFromRole);

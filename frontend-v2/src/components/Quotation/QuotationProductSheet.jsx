@@ -1,6 +1,8 @@
 import { duplicateQuotationLocation } from './duplicateQuotationLocation';
-import QuotationCalculationMap from './QuotationCalculationMap';
 import Loader from '../Common/Loader';
+import QuotationProductImageModal from './QuotationProductImageModal';
+import useCan from '../../utils/useCan';
+import { useSearchProductsQuery } from '../../api/productApi';
 import './QuotationProductSheet.styles.css';
 import { lineAmounts } from '../../utils/quotationMath';
 // src/components/Quotation/QuotationProductSheet.jsx
@@ -21,7 +23,19 @@ import { lineAmounts } from '../../utils/quotationMath';
 //     parent via onDeleteFloor / onDeleteRoom).
 
 import React, { useMemo, useState, useEffect, useCallback } from 'react';
-import { Tabs, Input, InputNumber, Select, Button, Typography, Space, Tooltip, Alert, Image } from 'antd';
+import {
+  Tabs,
+  Input,
+  InputNumber,
+  Select,
+  Button,
+  Typography,
+  Space,
+  Tooltip,
+  Alert,
+  Image,
+  Popover,
+} from 'antd';
 import { toast } from 'sonner';
 import {
   DeleteOutlined,
@@ -30,6 +44,8 @@ import {
   PlusOutlined,
   SearchOutlined,
   ScissorOutlined,
+  UploadOutlined,
+  CloseOutlined,
 } from '@ant-design/icons';
 import {
   DndContext,
@@ -56,6 +72,7 @@ const { Option } = Select;
 const { Text } = Typography;
 
 const UNASSIGNED = '__unassigned__';
+const UNASSIGNED_TARGET = { floorId: null, roomId: null, floorName: null, roomName: null };
 
 // A section only ever exists for the single global Unassigned bucket, or
 // for a concrete floor+room pair. A floor without a room is not a valid
@@ -157,10 +174,16 @@ function ProductRow({
   onSplitShare,
   onRemove,
   onAddOption,
+  onUploadImage,
   dragEnabled = true,
 }) {
   const sectionQty = product._sectionQty ?? product.qty;
   const hasMultipleLocations = Array.isArray(product.locations) && product.locations.length > 1;
+  const hasFlatPrice = product.flatPrice != null && product.flatPrice !== '';
+  const [flatPriceOpen, setFlatPriceOpen] = useState(false);
+  const [additionalDiscountOpen, setAdditionalDiscountOpen] = useState(false);
+  const [failedImageUrl, setFailedImageUrl] = useState(null);
+  const imageUrl = String(productImage(product)).trim();
 
   /**
    * Floor selection is staged locally and does NOT move the item by
@@ -233,14 +256,24 @@ function ProductRow({
       )}
 
       <td className="qs-cell">
-        {productImage(product) ? (
+        {imageUrl && failedImageUrl !== imageUrl ? (
           <Image
             className="fv2-quotationproductsheet-614b82d889"
-            src={productImage(product)}
+            src={imageUrl}
             alt={product.name}
             width={48}
             height={48}
+            onError={() => setFailedImageUrl(imageUrl)}
           />
+        ) : onUploadImage && product.productId ? (
+          <Tooltip title="Upload product image">
+            <Button
+              size="small"
+              icon={<UploadOutlined />}
+              aria-label={`Upload image for ${product.name}`}
+              onClick={() => onUploadImage(product)}
+            />
+          </Tooltip>
         ) : (
           <Text type="secondary">—</Text>
         )}
@@ -265,23 +298,48 @@ function ProductRow({
         />
       </td>
 
-      <td className="qs-cell">
-        <div className="qs-readonly">₹{Number(product.sellingPrice || 0).toFixed(2)}</div>
-        <div className="fv2-quotationproductsheet-66320b3253">
-          <label className="fv2-quotationproductsheet-9eff771cb8">Flat price / unit ₹</label>
-          <InputNumber
-            className="fv2-quotationproductsheet-77fad1958e"
-            size="small"
-            min={0}
-            precision={2}
-            value={product.flatPrice}
-            placeholder="Optional"
-            aria-label="Flat price / unit ₹"
-            onChange={(value) =>
-              onChangeSectionQty(product.productId, null, null, { flatPrice: value })
+      <td className="qs-cell qs-price-cell">
+        <Space size={4}>
+          <Text
+            className="qs-readonly"
+            delete={hasFlatPrice}
+            type={hasFlatPrice ? 'secondary' : undefined}
+          >
+            ₹{Number(product.sellingPrice || 0).toFixed(2)}
+          </Text>
+          <Popover
+            trigger="click"
+            placement="topRight"
+            title="Flat price / unit ₹"
+            open={flatPriceOpen}
+            onOpenChange={setFlatPriceOpen}
+            destroyOnHidden
+            content={
+              <InputNumber
+                autoFocus
+                size="small"
+                min={0}
+                precision={2}
+                value={product.flatPrice}
+                placeholder="Optional"
+                aria-label="Flat price / unit ₹"
+                onChange={(value) =>
+                  onChangeSectionQty(product.productId, null, null, { flatPrice: value })
+                }
+                onPressEnter={() => setFlatPriceOpen(false)}
+              />
             }
-          />
-        </div>
+          >
+            <Button size="small" aria-label="Edit flat price per unit" aria-expanded={flatPriceOpen}>
+              F
+            </Button>
+          </Popover>
+        </Space>
+        {hasFlatPrice && (
+          <div>
+            <Text strong>₹{Number(product.flatPrice).toFixed(2)}</Text>
+          </div>
+        )}
       </td>
 
       <td className="qs-cell">
@@ -310,27 +368,42 @@ function ProductRow({
             <Option value="fixed">₹</Option>
             <Option value="percent">%</Option>
           </Select>
-        </Space.Compact>
-        {[
-          ['additionalDiscount', 'Additional discount / unit ₹'],
-        ].map(([field, label]) => (
-          <div className="fv2-quotationproductsheet-66320b3253" key={field}>
-            <label className="fv2-quotationproductsheet-9eff771cb8">{label}</label>
-            <InputNumber
-              className="fv2-quotationproductsheet-77fad1958e"
+          <Popover
+            trigger="click"
+            placement="topRight"
+            title="Additional discount / unit ₹"
+            open={additionalDiscountOpen}
+            onOpenChange={setAdditionalDiscountOpen}
+            destroyOnHidden
+            content={
+              <InputNumber
+                autoFocus
+                size="small"
+                min={0}
+                precision={2}
+                value={product.additionalDiscount}
+                placeholder="0"
+                aria-label="Additional discount / unit ₹"
+                onChange={(value) =>
+                  onChangeSectionQty(product.productId, null, null, { additionalDiscount: value })
+                }
+                onPressEnter={() => setAdditionalDiscountOpen(false)}
+              />
+            }
+          >
+            <Button
               size="small"
-              min={0}
-              precision={2}
-              value={product[field]}
-              placeholder={field === 'flatPrice' ? 'Optional' : '0'}
-
-              aria-label={label}
-              onChange={(value) =>
-                onChangeSectionQty(product.productId, null, null, { [field]: value })
-              }
+              icon={<PlusOutlined />}
+              aria-label="Edit additional discount per unit"
+              aria-expanded={additionalDiscountOpen}
             />
+          </Popover>
+        </Space.Compact>
+        {Number(product.additionalDiscount) > 0 && (
+          <div>
+            <Text type="secondary">+ ₹{Number(product.additionalDiscount).toFixed(2)} / unit</Text>
           </div>
-        ))}
+        )}
       </td>
 
       <td className="qs-cell qs-location-cell">
@@ -421,6 +494,68 @@ function ProductRow({
   );
 }
 
+function ProductSearchRow({ onSelect, onCancel }) {
+  const [search, setSearch] = useState('');
+  const [query, setQuery] = useState('');
+  const term = search.trim();
+
+  useEffect(() => {
+    const timeout = setTimeout(() => setQuery(term), 400);
+    return () => clearTimeout(timeout);
+  }, [term]);
+
+  const { currentData = [], isFetching, isError } = useSearchProductsQuery(query, {
+    skip: query.length < 2,
+  });
+  const searching = term.length >= 2 && (term !== query || isFetching);
+  const options =
+    term.length >= 2 && term === query && !isFetching && !isError
+      ? currentData.map((product) => {
+          const code = codeOf(product) || product.product_code;
+          return {
+            value: product.id || product.productId,
+            label: code ? `${code} · ${product.name}` : product.name,
+            product,
+          };
+        })
+      : [];
+
+  let searchMessage = 'Type at least 2 characters';
+  if (searching) searchMessage = 'Searching products…';
+  else if (term.length >= 2) searchMessage = isError ? 'Product search failed' : 'No products found';
+
+  return (
+    <tr className="qs-row">
+      <td className="qs-cell" colSpan={9}>
+        <Select
+          autoFocus
+          showSearch
+          filterOption={false}
+          size="small"
+          className="qs-product-code-search"
+          placeholder="Search by product code or name"
+          aria-label="Search by product code or name"
+          searchValue={search}
+          onSearch={setSearch}
+          options={options}
+          loading={searching}
+          notFoundContent={searchMessage}
+          onSelect={(_, option) => onSelect(option.product)}
+        />
+      </td>
+      <td className="qs-cell qs-actions">
+        <Button
+          size="small"
+          type="text"
+          icon={<CloseOutlined />}
+          aria-label="Cancel adding product"
+          onClick={onCancel}
+        />
+      </td>
+    </tr>
+  );
+}
+
 /* ───────────────────────── Sheet section ───────────────────────── */
 function SheetSection({
   title,
@@ -432,8 +567,11 @@ function SheetSection({
   onSplitShare,
   onRemove,
   onAddOption,
+  onUploadImage,
   onReorder,
+  onAddProduct,
 }) {
+  const [addingProduct, setAddingProduct] = useState(false);
   const subtotal = products.reduce((sum, p) => sum + lineTotal(p, p._sectionQty ?? p.qty), 0);
 
   const sensors = useSensors(
@@ -471,9 +609,9 @@ function SheetSection({
         </Text>
       </div>
 
-      {products.length === 0 ? (
+      {products.length === 0 && !addingProduct ? (
         <div className="qs-section-empty">
-          No products here yet — search the catalog above and hit "+" to add
+          No products here yet.
         </div>
       ) : (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
@@ -505,13 +643,33 @@ function SheetSection({
                     onSplitShare={onSplitShare}
                     onRemove={onRemove}
                     onAddOption={onAddOption}
+                    onUploadImage={onUploadImage}
                   />
                 ))}
+                {addingProduct && (
+                  <ProductSearchRow
+                    onSelect={(product) => {
+                      onAddProduct(product);
+                      setAddingProduct(false);
+                    }}
+                    onCancel={() => setAddingProduct(false)}
+                  />
+                )}
               </tbody>
             </table>
           </SortableContext>
         </DndContext>
       )}
+      <div className="qs-section-footer">
+        <Button
+          size="small"
+          icon={<PlusOutlined />}
+          disabled={addingProduct}
+          onClick={() => setAddingProduct(true)}
+        >
+          Add product record
+        </Button>
+      </div>
     </div>
   );
 }
@@ -534,7 +692,9 @@ export default function QuotationProductSheet({
   onDeleteRoom,
 }) {
   const [activeTab, setActiveTab] = useState(UNASSIGNED);
-  const [calculationMapOpen, setCalculationMapOpen] = useState(false);
+  const [imageUploadProduct, setImageUploadProduct] = useState(null);
+  const can = useCan();
+  const onUploadImage = can('products', 'edit') ? setImageUploadProduct : undefined;
   const [activeRoomTab, setActiveRoomTab] = useState({});
 
   // If the active floor tab was deleted (or was never valid), fall back to
@@ -909,20 +1069,14 @@ export default function QuotationProductSheet({
   // selected), the new item goes to the global Unassigned tab instead
   // of landing on a bare floor.
   const getCurrentTarget = () => {
-    const empty = {
-      floorId: null,
-      roomId: null,
-      floorName: null,
-      roomName: null,
-    };
-    if (safeActiveTab === UNASSIGNED) return empty;
+    if (safeActiveTab === UNASSIGNED) return UNASSIGNED_TARGET;
 
     const floor = formData.floors.find((f) => f.floorId === safeActiveTab);
-    if (!floor || !floor.rooms?.length) return empty;
+    if (!floor || !floor.rooms?.length) return UNASSIGNED_TARGET;
 
     const roomId = currentRoomKeyFor(floor);
     const room = floor.rooms.find((r) => r.roomId === roomId);
-    if (!room) return empty;
+    if (!room) return UNASSIGNED_TARGET;
 
     return {
       floorId: floor.floorId,
@@ -932,10 +1086,9 @@ export default function QuotationProductSheet({
     };
   };
 
-  const addFromCatalog = (product) => {
+  const addFromCatalog = (product, target = getCurrentTarget()) => {
     const productId = product.id || product.productId;
 
-    const target = getCurrentTarget();
     const price = priceOf(product);
 
     const newProduct = {
@@ -1006,7 +1159,9 @@ export default function QuotationProductSheet({
           onSplitShare={splitShare}
           onRemove={removeProductFromLocation}
           onAddOption={onAddOption}
+          onUploadImage={onUploadImage}
           onReorder={reorderSection}
+          onAddProduct={(product) => addFromCatalog(product, UNASSIGNED_TARGET)}
         />
       ),
     },
@@ -1071,7 +1226,16 @@ export default function QuotationProductSheet({
               onSplitShare={splitShare}
               onRemove={removeProductFromLocation}
               onAddOption={onAddOption}
+              onUploadImage={onUploadImage}
               onReorder={reorderSection}
+              onAddProduct={(product) =>
+                addFromCatalog(product, {
+                  floorId: floor.floorId,
+                  floorName: floor.floorName,
+                  roomId: room.roomId,
+                  roomName: room.roomName,
+                })
+              }
             />
           ),
         };
@@ -1116,8 +1280,6 @@ export default function QuotationProductSheet({
 
   return (
     <div className="qs-workbook">
-      <Button onClick={() => setCalculationMapOpen(true)}>Calculation Map</Button>
-      <QuotationCalculationMap open={calculationMapOpen} onClose={() => setCalculationMapOpen(false)} formData={formData} />
       <div className="qs-catalog-bar">
         <Input
           prefix={<SearchOutlined />}
@@ -1169,6 +1331,12 @@ export default function QuotationProductSheet({
           addIcon={<PlusOutlined />}
         />
       </div>
+      {imageUploadProduct && (
+        <QuotationProductImageModal
+          product={imageUploadProduct}
+          onClose={() => setImageUploadProduct(null)}
+        />
+      )}
     </div>
   );
 }

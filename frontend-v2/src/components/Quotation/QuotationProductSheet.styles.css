@@ -42,18 +42,6 @@
   width: 56px;
 }
 
-:is(#fv2-style-priority, .fv2-quotationproductsheet-66320b3253) {
-  margin-top: 6px;
-}
-
-:is(#fv2-style-priority, .fv2-quotationproductsheet-9eff771cb8) {
-  font-size: var(--fv2-font-11px);
-}
-
-:is(#fv2-style-priority, .fv2-quotationproductsheet-77fad1958e) {
-  width: 100%;
-}
-
 :is(#fv2-style-priority, .fv2-quotationproductsheet-fa9259d0b4) {
   width: 110px;
 }

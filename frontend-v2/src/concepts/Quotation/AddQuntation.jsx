@@ -24,6 +24,7 @@ import {
   Row,
   Col,
   Statistic,
+  Tabs,
   Alert,
 } from 'antd';
 import { toast } from 'sonner';
@@ -52,6 +53,7 @@ import { useGetCustomersQuery } from '../../api/customerApi';
 import { useGetAllAddressesQuery } from '../../api/addressApi';
 import { useGetProfileQuery } from '../../api/userApi';
 import QuotationProductSheet from '../../components/Quotation/QuotationProductSheet';
+import QuotationCalculationMap from '../../components/Quotation/QuotationCalculationMap';
 import QuotationResyncModal from '../../components/Quotation/QuotationResyncModal';
 import { productImage, productCompanyCode } from '../../components/Quotation/productSyncHelpers';
 import AddAddress from '../../components/Address/AddAddressModal';
@@ -155,6 +157,7 @@ const AddQuotation = () => {
   const { id } = useParams();
   const isEditMode = Boolean(id);
   const navigate = useNavigate();
+  const { search, hash, state } = useLocation();
 
   const [showCustomerModal, setShowCustomerModal] = useState(false);
 
@@ -195,7 +198,7 @@ const AddQuotation = () => {
 
   // ── State ─────────────────────────────────────────────────────────
   // "New quotation" from a customer's page opens with that customer chosen.
-  const presetCustomerId = useLocation().state?.customerId;
+  const presetCustomerId = state?.customerId;
   const userId = userData?.user?.userId || 'system';
 
   const initialFormData = {
@@ -250,6 +253,7 @@ const AddQuotation = () => {
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [showVersionsModal, setShowVersionsModal] = useState(false);
   const [showResyncModal, setShowResyncModal] = useState(false);
+  const [calculationMapOpen, setCalculationMapOpen] = useState(false);
 
   // Delete confirmation (controlled modal instead of static Modal.confirm)
   // { type: "floor", floor } | { type: "room", floorId, room } | null
@@ -946,515 +950,573 @@ const AddQuotation = () => {
     );
   }
 
+  const customerAndQuotationDetails = (
+    <>
+      {/* Customer & Shipping Card */}
+      <Card className="fv2-addquntation-1f25345416" title="Customer & Shipping">
+        <Row gutter={16}>
+          <Col xs={24} md={12}>
+            <Form.Item label="Customer *" required>
+              <Space.Compact className="fv2-addquntation-30e0040604">
+                <Select
+                  className="fv2-addquntation-0855f99a21"
+                  showSearch
+                  value={formData.customerId}
+                  onChange={(v) =>
+                    setFormData({
+                      ...formData,
+                      customerId: v,
+                      shipTo: null,
+                    })
+                  }
+                  placeholder="Select customer"
+                  filterOption={(input, option) =>
+                    (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
+                  }
+                >
+                  {(customersData?.data || []).map((c) => {
+                    const displayName =
+                      `${c.name} ${c.companyName ? `(${c.companyName})` : ''}`.trim();
+
+                    return (
+                      <Option key={c.customerId} value={c.customerId} label={displayName}>
+                        {displayName}
+                      </Option>
+                    );
+                  })}
+                </Select>
+                <Button
+                  type="primary"
+                  icon={<PlusOutlined />}
+                  onClick={() => setShowCustomerModal(true)}
+                />
+              </Space.Compact>
+            </Form.Item>
+          </Col>
+
+          <Col xs={24} md={12}>
+            <Form.Item label="Shipping Address (Optional)">
+              <Space.Compact className="fv2-addquntation-30e0040604">
+                <Select
+                  className="fv2-addquntation-0855f99a21"
+                  placeholder="Select shipping address (optional)"
+                  value={formData.shipTo || undefined}
+                  onChange={(v) =>
+                    setFormData({
+                      ...formData,
+                      shipTo: v || null,
+                    })
+                  }
+                  disabled={!formData.customerId}
+
+                  allowClear
+                >
+                  {(addressesData || [])
+                    .filter((a) => a.customerId === formData.customerId)
+                    .map((a) => (
+                      <Option key={a.addressId} value={a.addressId}>
+                        {a.street}, {a.city}, {a.state}
+                      </Option>
+                    ))}
+                </Select>
+                <Button
+                  type="primary"
+                  icon={<PlusOutlined />}
+                  onClick={() => setShowAddressModal(true)}
+                  disabled={!formData.customerId}
+                />
+              </Space.Compact>
+            </Form.Item>
+          </Col>
+        </Row>
+      </Card>
+
+      {/* Quotation Details */}
+      <Card
+        className="fv2-addquntation-1f25345416"
+        title="Quotation Details"
+
+        styles={{ body: { paddingTop: 16 } }}
+      >
+        <Row gutter={[24, 16]}>
+          <Col xs={24} md={12}>
+            <Form.Item className="fv2-addquntation-0434bc7d7a" label="Quotation Title" required>
+              <Input
+                value={formData.document_title}
+                placeholder="e.g. Bathroom Fittings Quotation"
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    document_title: e.target.value,
+                  })
+                }
+              />
+            </Form.Item>
+          </Col>
+
+          <Col xs={24} md={12}>
+            <Form.Item className="fv2-addquntation-0434bc7d7a" label="Quotation Number">
+              <Input value="Auto-generated" disabled />
+            </Form.Item>
+          </Col>
+
+          <Col xs={24}>
+            <Card className="fv2-addquntation-e0ef3fd3db" size="small">
+              <Row gutter={[16, 16]}>
+                <Col xs={24} md={12}>
+                  <Form.Item
+                    className="fv2-addquntation-61426fe4ee"
+                    label="Quotation Date"
+                    required
+                  >
+                    <DatePicker
+                      selected={formData.quotation_date}
+                      onChange={(d) => setFormData({ ...formData, quotation_date: d })}
+                      dateFormat="dd/MM/yyyy"
+                      className="ant-input"
+                      isClearable
+                      placeholderText="Select quotation date"
+                      wrapperClassName="w-100"
+                    />
+                  </Form.Item>
+                </Col>
+
+                <Col xs={24} md={12}>
+                  <Form.Item className="fv2-addquntation-61426fe4ee" label="Due Date">
+                    <DatePicker
+                      selected={formData.due_date}
+                      onChange={(d) => setFormData({ ...formData, due_date: d })}
+                      dateFormat="dd/MM/yyyy"
+                      className="ant-input"
+                      isClearable
+                      placeholderText="Optional due date"
+                      minDate={formData.quotation_date}
+                      wrapperClassName="w-100"
+                    />
+                  </Form.Item>
+                </Col>
+              </Row>
+            </Card>
+          </Col>
+
+          <Col xs={24}>
+            <Form.Item className="fv2-addquntation-0434bc7d7a" label="Follow-up Schedule">
+              <Space wrap>
+                {formData.followupDates.map((date, i) => (
+                  <div className="fv2-addquntation-5e53744cdc" key={i}>
+                    <DatePicker
+                      selected={date}
+                      onChange={(d) => changeFollowup(i, d)}
+                      dateFormat="dd/MM/yyyy"
+                      minDate={new Date()}
+                      maxDate={formData.due_date}
+                      className="ant-input"
+                    />
+
+                    <Button
+                      type="text"
+                      danger
+                      size="small"
+                      icon={<DeleteOutlined />}
+                      onClick={() => removeFollowup(i)}
+                    />
+                  </div>
+                ))}
+
+                <Button type="dashed" icon={<PlusOutlined />} onClick={addFollowup}>
+                  Add Follow-up
+                </Button>
+              </Space>
+            </Form.Item>
+          </Col>
+        </Row>
+      </Card>
+    </>
+  );
+
+  const productAndOptions = (
+    <Card
+      className="fv2-addquntation-0ad1b53eb0"
+      title="Products & Options"
+      extra={<Button onClick={() => setCalculationMapOpen(true)}>Calculation Map</Button>}
+      bodyStyle={{ padding: 12 }}
+    >
+      <QuotationProductSheet
+        formData={formData}
+        setFormData={setFormData}
+        searchResult={searchResult}
+        isSearching={isSearching}
+        searchTerm={searchTerm}
+        onSearch={debouncedSearch}
+        safeNum={safeNum}
+        onAddOption={(product) => {
+          setSelectedParentId(product.productId);
+          setShowAddOptionModal(true);
+        }}
+        onAddFloor={() => setShowAddFloorModal(true)}
+        onEditFloor={openEditFloor}
+        onDeleteFloor={deleteFloor}
+        onAddRoom={(floorId) => {
+          setSelectedFloorId(floorId);
+          setShowAddRoomModal(true);
+        }}
+        onEditRoom={openEditRoom}
+        onDeleteRoom={deleteRoom}
+        onRemoveFromLocation={removeProductFromLocation}
+        onRemoveProduct={removeProduct}
+      />
+      <QuotationCalculationMap
+        open={calculationMapOpen}
+        onClose={() => setCalculationMapOpen(false)}
+        formData={formData}
+      />
+    </Card>
+  );
+
+  const finance = (
+    <Card
+      className="fv2-addquntation-355919982d"
+      title="Financial Summary"
+
+      bodyStyle={{ padding: 16 }}
+    >
+      <p>
+        <Text type="secondary">
+          Item additional discounts apply per unit. Flat price replaces the discounted goods
+          price. Quotation adjustments, shipping and GST apply afterward.
+        </Text>
+      </p>
+      <Form.Item label="Miscellaneous charges">
+        {(formData.miscellaneousChargeItems || []).map((charge, index) => (
+          <Space className="fv2-addquntation-1867c1767e" key={index}>
+            <Input
+              placeholder="Charge name (e.g. Packing)"
+              aria-label="Charge name"
+              value={charge.name}
+              onChange={(event) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  miscellaneousChargeItems: prev.miscellaneousChargeItems.map((row, i) =>
+                    i === index ? { ...row, name: event.target.value } : row,
+                  ),
+                }))
+              }
+            />
+            <InputNumber
+              min={0}
+              precision={2}
+              addonBefore="₹"
+              aria-label="Charge amount"
+              value={charge.amount}
+              onChange={(amount) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  miscellaneousChargeItems: prev.miscellaneousChargeItems.map((row, i) =>
+                    i === index ? { ...row, amount: amount ?? 0 } : row,
+                  ),
+                }))
+              }
+            />
+            <Button
+              danger
+              icon={<DeleteOutlined />}
+              aria-label="Remove charge"
+              onClick={() =>
+                setFormData((prev) => ({
+                  ...prev,
+                  miscellaneousChargeItems: prev.miscellaneousChargeItems.filter(
+                    (_, i) => i !== index,
+                  ),
+                }))
+              }
+            />
+          </Space>
+        ))}
+        <Button
+          icon={<PlusOutlined />}
+          onClick={() =>
+            setFormData((prev) => ({
+              ...prev,
+              miscellaneousChargeItems: [
+                ...(prev.miscellaneousChargeItems || []),
+                { name: '', amount: 0 },
+              ],
+            }))
+          }
+        >
+          Add charge
+        </Button>
+      </Form.Item>
+      <Row gutter={[16, 16]}>
+        {[
+          ['additionalDiscount', 'Additional discount (₹)'],
+          ['flatPrice', formData.discountMode === 'advanced'
+            ? 'Flat goods price including GST (₹, optional)'
+            : 'Flat goods price before GST (₹, optional)'],
+        ].map(([field, label]) => (
+          <Col xs={24} sm={8} key={field}>
+            <Form.Item label={label}>
+              <InputNumber
+                className="fv2-addquntation-30e0040604"
+                min={0}
+                precision={2}
+                value={formData[field]}
+
+                onChange={(value) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    [field]: field === 'flatPrice' ? value : (value ?? 0),
+                  }))
+                }
+              />
+            </Form.Item>
+          </Col>
+        ))}
+        <Col xs={24} sm={8}>
+          <Card className="fv2-addquntation-9843215e0d" size="small">
+            <Statistic
+              title="Goods value (after line discounts)"
+              value={calculations.mainSubtotal}
+              precision={2}
+              prefix="₹"
+            />
+          </Card>
+        </Col>
+
+        <Col xs={24} sm={8}>
+          <Card className="fv2-addquntation-936ed52504" size="small">
+            <Statistic
+              title="Line Discounts"
+              value={-calculations.mainLineDiscount}
+              precision={2}
+              prefix="₹"
+              valueStyle={{ color: '#cf1322' }}
+            />
+          </Card>
+        </Col>
+
+        <Col xs={24} sm={8}>
+          <Card className="fv2-addquntation-1c268ff557" size="small">
+            <Statistic
+              title="Extra Discount"
+              value={-calculations.extraDiscAmt}
+              precision={2}
+              prefix="₹"
+              valueStyle={{ color: '#d48806' }}
+            />
+          </Card>
+        </Col>
+
+        <Col xs={24} sm={12}>
+          <Card className="fv2-addquntation-904354e8f8" size="small">
+            <Form.Item label="Shipping Charges">
+              <InputNumber
+                className="fv2-addquntation-0159f17c20"
+                min={0}
+                value={formData.shippingAmount}
+                onChange={(v) => setFormData({ ...formData, shippingAmount: v })}
+
+                addonBefore="₹"
+              />
+            </Form.Item>
+          </Card>
+        </Col>
+
+        <Col xs={24} sm={12}>
+          <Card className="fv2-addquntation-904354e8f8" size="small">
+            <Form.Item label="Round Off">
+              <InputNumber
+                className="fv2-addquntation-0159f17c20"
+                disabled
+                value={calculations.roundOff}
+              />
+            </Form.Item>
+          </Card>
+        </Col>
+
+        <Col xs={24} sm={12}>
+          <Card className="fv2-addquntation-904354e8f8" size="small">
+            {formData.discountMode === 'advanced' && (
+              <Form.Item
+                label="Discount basis"
+                help={
+                  formData.gstBasis ? undefined : 'Choose one to calculate this quotation'
+                }
+                validateStatus={formData.gstBasis ? undefined : 'warning'}
+              >
+                <Select
+                  placeholder="Choose inclusive or exclusive"
+                  value={formData.gstBasis ?? undefined}
+                  onChange={(value) => setFormData((prev) => ({ ...prev, gstBasis: value }))}
+                  options={[
+                    {
+                      value: 'inclusive',
+                      label: 'Inclusive: GST is inside the product price',
+                    },
+                    { value: 'exclusive', label: 'Exclusive: GST is added on top' },
+                  ]}
+                />
+              </Form.Item>
+            )}
+            <Form.Item label="Global GST (%)">
+              <InputNumber
+                className="fv2-addquntation-0159f17c20"
+                min={0}
+                max={100}
+                precision={2}
+                value={formData.gst}
+                addonAfter="%"
+                onChange={(v) => setFormData((prev) => ({ ...prev, gst: v ?? 0 }))}
+              />
+            </Form.Item>
+          </Card>
+        </Col>
+        <Col xs={24} sm={12}>
+          <Card className="fv2-addquntation-904354e8f8" size="small">
+            <Statistic
+              title={
+                formData.discountMode === 'advanced' && formData.gstBasis === 'inclusive'
+                  ? 'GST included in total'
+                  : 'GST Amount'
+              }
+              value={calculations.gstAmount}
+              precision={2}
+              prefix="₹"
+            />
+          </Card>
+        </Col>
+
+        <Col xs={24}>
+          <Card className="fv2-addquntation-2f8b506090">
+            <div className="fv2-addquntation-bd36d6c7fe">
+              <div>
+                <Text type="secondary">Grand Total</Text>
+                <div className="fv2-addquntation-224248bc4e">
+                  ₹{calculations.finalAmount.toFixed(2)}
+                </div>
+              </div>
+
+              <div className="fv2-addquntation-4ab8a4d054">
+                <Text type="secondary">Taxable value (before GST)</Text>
+                <div className="fv2-addquntation-56bebc8945">
+                  ₹{calculations.taxableValue.toFixed(2)}
+                </div>
+              </div>
+            </div>
+          </Card>
+        </Col>
+
+        {calculations.optionalPotential > 0 && (
+          <Col xs={24}>
+            <Card className="fv2-addquntation-d3339c9e51" size="small">
+              <div>
+                <Text className="fv2-addquntation-236cd17d91" strong>
+                  Optional Items Potential
+                </Text>
+
+                <div className="fv2-addquntation-052cd930a9">
+                  ₹{calculations.optionalPotential}
+                </div>
+
+                <Text type="secondary">(not included in final quotation total)</Text>
+              </div>
+            </Card>
+          </Col>
+        )}
+      </Row>
+    </Card>
+  );
+
+  const quotationActions = (
+    <Space size="large" wrap>
+      <Button size="large" onClick={() => navigate('/quotations/list')}>
+        Cancel
+      </Button>
+      <Button
+        type="primary"
+        icon={<SaveOutlined />}
+        size="large"
+        loading={isCreating || isUpdating}
+        onClick={handleSubmit}
+        disabled={!formData.customerId || formData.products.length === 0}
+      >
+        {isEditMode ? 'Update Quotation' : 'Create Quotation'}
+      </Button>
+    </Space>
+  );
+
+  const quotationTabs = [
+    {
+      key: 'customer-quotation',
+      label: 'CUSTOMER & QUOTATION DETAILS',
+      children: customerAndQuotationDetails,
+    },
+    {
+      key: 'products-options',
+      label: 'PRODUCT & OPTIONS',
+      children: productAndOptions,
+    },
+    { key: 'finance', label: 'FINANCE', children: finance },
+  ];
+  const quotationNavigation = (
+    <Space>
+      <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/quotations/list')}>
+        Back
+      </Button>
+      <Button disabled={!formData.products.length} onClick={() => setShowResyncModal(true)}>
+        RESYNC
+      </Button>
+    </Space>
+  );
+  const searchParams = new URLSearchParams(search);
+  const activeTab = quotationTabs.find(({ key }) => searchParams.has(key)) ?? quotationTabs[0];
+
+  const changeQuotationTab = (nextTab) => {
+    const nextSearchParams = new URLSearchParams(search);
+    quotationTabs.forEach(({ key }) => nextSearchParams.delete(key));
+    const remainingSearch = nextSearchParams.toString();
+    navigate(
+      { search: remainingSearch ? `?${nextTab}&${remainingSearch}` : `?${nextTab}`, hash },
+      { state, preventScrollReset: true },
+    );
+  };
+
   return (
     <div className="page-wrapper">
       <div className="content">
         <PageHeader
           title={isEditMode ? 'Edit Quotation' : 'Create Quotation'}
           subtitle="Fill in all quotation details"
+          extra={isEditMode ? quotationActions : undefined}
         />
 
-        <Space className="fv2-addquntation-1f25345416">
-          <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/quotations/list')}>
-            Back
-          </Button>
-          <Button disabled={!formData.products.length} onClick={() => setShowResyncModal(true)}>
-            RESYNC
-          </Button>
-          {isEditMode && versionsData.length > 0 && (
+        {!isEditMode && (
+          <div className="fv2-addquntation-1f25345416">{quotationNavigation}</div>
+        )}
+        {isEditMode && versionsData.length > 0 && (
+          <div className="fv2-addquntation-1f25345416">
             <Button onClick={() => setShowVersionsModal(true)}>
               Versions ({versionsData.length})
             </Button>
-          )}
-        </Space>
+          </div>
+        )}
 
         <Form layout="vertical">
-          {/* Customer & Shipping Card */}
-          <Card className="fv2-addquntation-1f25345416" title="Customer & Shipping">
-            <Row gutter={16}>
-              <Col xs={24} md={12}>
-                <Form.Item label="Customer *" required>
-                  <Space.Compact className="fv2-addquntation-30e0040604">
-                    <Select
-                      className="fv2-addquntation-0855f99a21"
-                      showSearch
-                      value={formData.customerId}
-                      onChange={(v) =>
-                        setFormData({
-                          ...formData,
-                          customerId: v,
-                          shipTo: null,
-                        })
-                      }
-                      placeholder="Select customer"
-                      filterOption={(input, option) =>
-                        (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
-                      }
-                    >
-                      {(customersData?.data || []).map((c) => {
-                        const displayName =
-                          `${c.name} ${c.companyName ? `(${c.companyName})` : ''}`.trim();
-
-                        return (
-                          <Option key={c.customerId} value={c.customerId} label={displayName}>
-                            {displayName}
-                          </Option>
-                        );
-                      })}
-                    </Select>
-                    <Button
-                      type="primary"
-                      icon={<PlusOutlined />}
-                      onClick={() => setShowCustomerModal(true)}
-                    />
-                  </Space.Compact>
-                </Form.Item>
-              </Col>
-
-              <Col xs={24} md={12}>
-                <Form.Item label="Shipping Address (Optional)">
-                  <Space.Compact className="fv2-addquntation-30e0040604">
-                    <Select
-                      className="fv2-addquntation-0855f99a21"
-                      placeholder="Select shipping address (optional)"
-                      value={formData.shipTo || undefined}
-                      onChange={(v) =>
-                        setFormData({
-                          ...formData,
-                          shipTo: v || null,
-                        })
-                      }
-                      disabled={!formData.customerId}
-
-                      allowClear
-                    >
-                      {(addressesData || [])
-                        .filter((a) => a.customerId === formData.customerId)
-                        .map((a) => (
-                          <Option key={a.addressId} value={a.addressId}>
-                            {a.street}, {a.city}, {a.state}
-                          </Option>
-                        ))}
-                    </Select>
-                    <Button
-                      type="primary"
-                      icon={<PlusOutlined />}
-                      onClick={() => setShowAddressModal(true)}
-                      disabled={!formData.customerId}
-                    />
-                  </Space.Compact>
-                </Form.Item>
-              </Col>
-            </Row>
-          </Card>
-
-          {/* Quotation Details */}
-          <Card
-            className="fv2-addquntation-1f25345416"
-            title="Quotation Details"
-
-            styles={{ body: { paddingTop: 16 } }}
-          >
-            <Row gutter={[24, 16]}>
-              <Col xs={24} md={12}>
-                <Form.Item className="fv2-addquntation-0434bc7d7a" label="Quotation Title" required>
-                  <Input
-                    value={formData.document_title}
-                    placeholder="e.g. Bathroom Fittings Quotation"
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        document_title: e.target.value,
-                      })
-                    }
-                  />
-                </Form.Item>
-              </Col>
-
-              <Col xs={24} md={12}>
-                <Form.Item className="fv2-addquntation-0434bc7d7a" label="Quotation Number">
-                  <Input value="Auto-generated" disabled />
-                </Form.Item>
-              </Col>
-
-              <Col xs={24}>
-                <Card className="fv2-addquntation-e0ef3fd3db" size="small">
-                  <Row gutter={[16, 16]}>
-                    <Col xs={24} md={12}>
-                      <Form.Item
-                        className="fv2-addquntation-61426fe4ee"
-                        label="Quotation Date"
-                        required
-                      >
-                        <DatePicker
-                          selected={formData.quotation_date}
-                          onChange={(d) => setFormData({ ...formData, quotation_date: d })}
-                          dateFormat="dd/MM/yyyy"
-                          className="ant-input"
-                          isClearable
-                          placeholderText="Select quotation date"
-                          wrapperClassName="w-100"
-                        />
-                      </Form.Item>
-                    </Col>
-
-                    <Col xs={24} md={12}>
-                      <Form.Item className="fv2-addquntation-61426fe4ee" label="Due Date">
-                        <DatePicker
-                          selected={formData.due_date}
-                          onChange={(d) => setFormData({ ...formData, due_date: d })}
-                          dateFormat="dd/MM/yyyy"
-                          className="ant-input"
-                          isClearable
-                          placeholderText="Optional due date"
-                          minDate={formData.quotation_date}
-                          wrapperClassName="w-100"
-                        />
-                      </Form.Item>
-                    </Col>
-                  </Row>
-                </Card>
-              </Col>
-
-              <Col xs={24}>
-                <Form.Item className="fv2-addquntation-0434bc7d7a" label="Follow-up Schedule">
-                  <Space wrap>
-                    {formData.followupDates.map((date, i) => (
-                      <div className="fv2-addquntation-5e53744cdc" key={i}>
-                        <DatePicker
-                          selected={date}
-                          onChange={(d) => changeFollowup(i, d)}
-                          dateFormat="dd/MM/yyyy"
-                          minDate={new Date()}
-                          maxDate={formData.due_date}
-                          className="ant-input"
-                        />
-
-                        <Button
-                          type="text"
-                          danger
-                          size="small"
-                          icon={<DeleteOutlined />}
-                          onClick={() => removeFollowup(i)}
-                        />
-                      </div>
-                    ))}
-
-                    <Button type="dashed" icon={<PlusOutlined />} onClick={addFollowup}>
-                      Add Follow-up
-                    </Button>
-                  </Space>
-                </Form.Item>
-              </Col>
-            </Row>
-          </Card>
-
-          {/*
-            Products & Options — floors and rooms are created, renamed and
-            deleted directly from the sheet's tabs.
-          */}
-          <Card
-            className="fv2-addquntation-0ad1b53eb0"
-            title="Products & Options"
-            bodyStyle={{ padding: 12 }}
-          >
-            <QuotationProductSheet
-              formData={formData}
-              setFormData={setFormData}
-              searchResult={searchResult}
-              isSearching={isSearching}
-              searchTerm={searchTerm}
-              onSearch={debouncedSearch}
-              safeNum={safeNum}
-              onAddOption={(product) => {
-                setSelectedParentId(product.productId);
-                setShowAddOptionModal(true);
-              }}
-              onAddFloor={() => setShowAddFloorModal(true)}
-              onEditFloor={openEditFloor}
-              onDeleteFloor={deleteFloor}
-              onAddRoom={(floorId) => {
-                setSelectedFloorId(floorId);
-                setShowAddRoomModal(true);
-              }}
-              onEditRoom={openEditRoom}
-              onDeleteRoom={deleteRoom}
-              onRemoveFromLocation={removeProductFromLocation}
-              onRemoveProduct={removeProduct}
+          {isEditMode ? (
+            <Tabs
+              activeKey={activeTab.key}
+              items={quotationTabs}
+              onChange={changeQuotationTab}
+              tabBarExtraContent={{ right: quotationNavigation }}
             />
-          </Card>
-
-          {/* Financial Summary */}
-          <Card
-            className="fv2-addquntation-355919982d"
-            title="Financial Summary"
-
-            bodyStyle={{ padding: 16 }}
-          >
-            <p>
-              <Text type="secondary">
-                Item additional discounts apply per unit. Flat price replaces the discounted goods
-                price. Quotation adjustments, shipping and GST apply afterward.
-              </Text>
-            </p>
-            <Form.Item label="Miscellaneous charges">
-              {(formData.miscellaneousChargeItems || []).map((charge, index) => (
-                <Space className="fv2-addquntation-1867c1767e" key={index}>
-                  <Input
-                    placeholder="Charge name (e.g. Packing)"
-                    aria-label="Charge name"
-                    value={charge.name}
-                    onChange={(event) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        miscellaneousChargeItems: prev.miscellaneousChargeItems.map((row, i) =>
-                          i === index ? { ...row, name: event.target.value } : row,
-                        ),
-                      }))
-                    }
-                  />
-                  <InputNumber
-                    min={0}
-                    precision={2}
-                    addonBefore="₹"
-                    aria-label="Charge amount"
-                    value={charge.amount}
-                    onChange={(amount) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        miscellaneousChargeItems: prev.miscellaneousChargeItems.map((row, i) =>
-                          i === index ? { ...row, amount: amount ?? 0 } : row,
-                        ),
-                      }))
-                    }
-                  />
-                  <Button
-                    danger
-                    icon={<DeleteOutlined />}
-                    aria-label="Remove charge"
-                    onClick={() =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        miscellaneousChargeItems: prev.miscellaneousChargeItems.filter(
-                          (_, i) => i !== index,
-                        ),
-                      }))
-                    }
-                  />
-                </Space>
-              ))}
-              <Button
-                icon={<PlusOutlined />}
-                onClick={() =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    miscellaneousChargeItems: [
-                      ...(prev.miscellaneousChargeItems || []),
-                      { name: '', amount: 0 },
-                    ],
-                  }))
-                }
-              >
-                Add charge
-              </Button>
-            </Form.Item>
-            <Row gutter={[16, 16]}>
-              {[
-                ['additionalDiscount', 'Additional discount (₹)'],
-                ['flatPrice', formData.discountMode === 'advanced'
-                  ? 'Flat goods price including GST (₹, optional)'
-                  : 'Flat goods price before GST (₹, optional)'],
-              ].map(([field, label]) => (
-                <Col xs={24} sm={8} key={field}>
-                  <Form.Item label={label}>
-                    <InputNumber
-                      className="fv2-addquntation-30e0040604"
-                      min={0}
-                      precision={2}
-                      value={formData[field]}
-
-                      onChange={(value) =>
-                        setFormData((prev) => ({
-                          ...prev,
-                          [field]: field === 'flatPrice' ? value : (value ?? 0),
-                        }))
-                      }
-                    />
-                  </Form.Item>
-                </Col>
-              ))}
-              <Col xs={24} sm={8}>
-                <Card className="fv2-addquntation-9843215e0d" size="small">
-                  <Statistic
-                    title="Goods value (after line discounts)"
-                    value={calculations.mainSubtotal}
-                    precision={2}
-                    prefix="₹"
-                  />
-                </Card>
-              </Col>
-
-              <Col xs={24} sm={8}>
-                <Card className="fv2-addquntation-936ed52504" size="small">
-                  <Statistic
-                    title="Line Discounts"
-                    value={-calculations.mainLineDiscount}
-                    precision={2}
-                    prefix="₹"
-                    valueStyle={{ color: '#cf1322' }}
-                  />
-                </Card>
-              </Col>
-
-              <Col xs={24} sm={8}>
-                <Card className="fv2-addquntation-1c268ff557" size="small">
-                  <Statistic
-                    title="Extra Discount"
-                    value={-calculations.extraDiscAmt}
-                    precision={2}
-                    prefix="₹"
-                    valueStyle={{ color: '#d48806' }}
-                  />
-                </Card>
-              </Col>
-
-              <Col xs={24} sm={12}>
-                <Card className="fv2-addquntation-904354e8f8" size="small">
-                  <Form.Item label="Shipping Charges">
-                    <InputNumber
-                      className="fv2-addquntation-0159f17c20"
-                      min={0}
-                      value={formData.shippingAmount}
-                      onChange={(v) => setFormData({ ...formData, shippingAmount: v })}
-
-                      addonBefore="₹"
-                    />
-                  </Form.Item>
-                </Card>
-              </Col>
-
-              <Col xs={24} sm={12}>
-                <Card className="fv2-addquntation-904354e8f8" size="small">
-                  <Form.Item label="Round Off">
-                    <InputNumber
-                      className="fv2-addquntation-0159f17c20"
-                      disabled
-                      value={calculations.roundOff}
-                    />
-                  </Form.Item>
-                </Card>
-              </Col>
-
-              <Col xs={24} sm={12}>
-                <Card className="fv2-addquntation-904354e8f8" size="small">
-                  {formData.discountMode === 'advanced' && (
-                    <Form.Item
-                      label="Discount basis"
-                      help={
-                        formData.gstBasis ? undefined : 'Choose one to calculate this quotation'
-                      }
-                      validateStatus={formData.gstBasis ? undefined : 'warning'}
-                    >
-                      <Select
-                        placeholder="Choose inclusive or exclusive"
-                        value={formData.gstBasis ?? undefined}
-                        onChange={(value) => setFormData((prev) => ({ ...prev, gstBasis: value }))}
-                        options={[
-                          {
-                            value: 'inclusive',
-                            label: 'Inclusive: GST is inside the product price',
-                          },
-                          { value: 'exclusive', label: 'Exclusive: GST is added on top' },
-                        ]}
-                      />
-                    </Form.Item>
-                  )}
-                  <Form.Item label="Global GST (%)">
-                    <InputNumber
-                      className="fv2-addquntation-0159f17c20"
-                      min={0}
-                      max={100}
-                      precision={2}
-                      value={formData.gst}
-                      addonAfter="%"
-                      onChange={(v) => setFormData((prev) => ({ ...prev, gst: v ?? 0 }))}
-                    />
-                  </Form.Item>
-                </Card>
-              </Col>
-              <Col xs={24} sm={12}>
-                <Card className="fv2-addquntation-904354e8f8" size="small">
-                  <Statistic
-                    title={
-                      formData.discountMode === 'advanced' && formData.gstBasis === 'inclusive'
-                        ? 'GST included in total'
-                        : 'GST Amount'
-                    }
-                    value={calculations.gstAmount}
-                    precision={2}
-                    prefix="₹"
-                  />
-                </Card>
-              </Col>
-
-              <Col xs={24}>
-                <Card className="fv2-addquntation-2f8b506090">
-                  <div className="fv2-addquntation-bd36d6c7fe">
-                    <div>
-                      <Text type="secondary">Grand Total</Text>
-                      <div className="fv2-addquntation-224248bc4e">
-                        ₹{calculations.finalAmount.toFixed(2)}
-                      </div>
-                    </div>
-
-                    <div className="fv2-addquntation-4ab8a4d054">
-                      <Text type="secondary">Taxable value (before GST)</Text>
-                      <div className="fv2-addquntation-56bebc8945">
-                        ₹{calculations.taxableValue.toFixed(2)}
-                      </div>
-                    </div>
-                  </div>
-                </Card>
-              </Col>
-
-              {calculations.optionalPotential > 0 && (
-                <Col xs={24}>
-                  <Card className="fv2-addquntation-d3339c9e51" size="small">
-                    <div>
-                      <Text className="fv2-addquntation-236cd17d91" strong>
-                        Optional Items Potential
-                      </Text>
-
-                      <div className="fv2-addquntation-052cd930a9">
-                        ₹{calculations.optionalPotential}
-                      </div>
-
-                      <Text type="secondary">(not included in final quotation total)</Text>
-                    </div>
-                  </Card>
-                </Col>
-              )}
-            </Row>
-          </Card>
-
-          {/* Actions */}
-          <div className="fv2-addquntation-84d1664c8b">
-            <Space size="large">
-              <Button size="large" onClick={() => navigate('/quotations/list')}>
-                Cancel
-              </Button>
-              <Button
-                type="primary"
-                icon={<SaveOutlined />}
-                size="large"
-                loading={isCreating || isUpdating}
-                onClick={handleSubmit}
-                disabled={!formData.customerId || formData.products.length === 0}
-              >
-                {isEditMode ? 'Update Quotation' : 'Create Quotation'}
-              </Button>
-            </Space>
-          </div>
+          ) : (
+            <>
+              {customerAndQuotationDetails}
+              {productAndOptions}
+              {finance}
+              <div className="fv2-addquntation-84d1664c8b">{quotationActions}</div>
+            </>
+          )}
 
           {/* ====================== MODALS ====================== */}
 

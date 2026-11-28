@@ -3,14 +3,13 @@ import Loader from '../../components/Common/Loader';
 import './Orderpage.styles.css';
 import React, { useState, useMemo, useEffect } from 'react';
 import { API_URL } from '../../store/config';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import {
   useGetOrderDetailsQuery,
   useAddCommentMutation,
   useGetCommentsQuery,
   useDeleteCommentMutation,
   useDeleteOrderMutation,
-  useUpdateOrderStatusMutation,
   useUploadInvoiceMutation,
   useLazyDownloadInvoiceQuery,
   useIssueGatePassMutation,
@@ -21,18 +20,36 @@ import {
   useGetOrderCreditNotesQuery,
   useLazyDownloadOrderSummaryQuery,
 } from '../../api/orderApi';
-import { useGetCustomerByIdQuery, useGetCustomersQuery } from '../../api/customerApi';
+import { useGetCustomerByIdQuery } from '../../api/customerApi';
 import { useGetQuotationByIdQuery } from '../../api/quotationApi';
 import { useGetAllAddressesQuery } from '../../api/addressApi';
-import { useGetAllTeamsQuery } from '../../api/teamApi';
 import { useGetProfileQuery } from '../../api/userApi';
-import { Button, Card, Table, Typography, Badge, Space, Dropdown, Menu, Row, Col, Alert, Input, Upload, Form, Timeline, Tag, Empty, Pagination } from 'antd';
+import {
+  Button,
+  Card,
+  Table,
+  Typography,
+  Badge,
+  Breadcrumb,
+  Space,
+  Dropdown,
+  Divider,
+  Progress,
+  Statistic,
+  Tabs,
+  Row,
+  Col,
+  Alert,
+  Input,
+  Upload,
+  Timeline,
+  Tag,
+  Empty,
+  Pagination,
+} from 'antd';
 import { toast } from 'sonner';
 import {
   EllipsisOutlined,
-  UserOutlined,
-  MailOutlined,
-  PhoneOutlined,
   EditOutlined,
   DownloadOutlined,
   FilePdfOutlined,
@@ -42,7 +59,6 @@ import {
   RollbackOutlined, // ← NEW
   PrinterOutlined,
 } from '@ant-design/icons';
-import { Document, Page } from 'react-pdf';
 import noimg from '../../assets/img/noimg.jpg';
 import useProductsData from '../../utils/useProductdata';
 import AddAddress from '../../components/Address/AddAddressModal';
@@ -55,7 +71,13 @@ import OrderCreditNoteModal from '../../components/modals/OrderCreditNoteModal';
 import { Helmet } from 'react-helmet';
 import '../../components/Orders/orderpage.css'; // ← new / updated stylesheet
 import DownloadDispatchListButton from '../../components/Orders/DownloadDispatchListButton';
-import OrderProgress from '../../components/Orders/OrderProgress';
+import OrderProgress, {
+  getOrderDispatchProgress,
+  OrderNextSteps,
+} from '../../components/Orders/OrderProgress';
+import RecordPaymentModal from '../../components/Accounts/RecordPaymentModal';
+import useCan from '../../utils/useCan';
+import { inr } from '../../utils/quotationMath';
 import OrderInvoicesCard from '../../components/Accounts/OrderInvoicesCard';
 import MarkDeliveredModal from '../../components/Orders/MarkDeliveredModal';
 import { useGetOrderPaymentsQuery } from '../../api/paymentsApi';
@@ -77,10 +99,39 @@ const ACTIVITY_TAG_COLOR = {
   ORDER_DELETED: 'red',
 };
 
+function OrderAddress({ title, address, customerName, onEdit }) {
+  return (
+    <section>
+      <div className="order-details-address-heading">
+        <Text strong>{title}</Text>
+        <Button type="link" size="small" icon={<EditOutlined />} onClick={onEdit}>
+          {address?.addressId ? 'Edit' : 'Add'}
+        </Button>
+      </div>
+      {address ? (
+        <div className="address-content">
+          <div className="address-name">{customerName}</div>
+          <div>{address.street || address.address || '—'}</div>
+          <div>
+            {[address.city, address.state, address.postalCode || address.zip]
+              .filter(Boolean)
+              .join(', ')}
+          </div>
+          <div>{address.country || 'India'}</div>
+        </div>
+      ) : (
+        <Text type="secondary">No address set</Text>
+      )}
+    </section>
+  );
+}
+
 const OrderPage = () => {
   const documentExportFilename = useDocumentExportFilename();
   const { id } = useParams();
   const navigate = useNavigate();
+  const can = useCan();
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
   // ── STATE ────────────────────────────────────────
@@ -105,7 +156,17 @@ const OrderPage = () => {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = documentExportFilename({ documentType: 'order', customerName: customer.displayName || customer.name || order.customer?.displayName || order.customer?.name || order.customer?.companyName, documentNumber: order.orderNo, date: order.createdAt });
+      link.download = documentExportFilename({
+        documentType: 'order',
+        customerName:
+          customer.displayName ||
+          customer.name ||
+          order.customer?.displayName ||
+          order.customer?.name ||
+          order.customer?.companyName,
+        documentNumber: order.orderNo,
+        date: order.createdAt,
+      });
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -206,8 +267,6 @@ const OrderPage = () => {
     skip: !quotationId,
   });
 
-  const { data: customersData } = useGetCustomersQuery({ limit: 10000 });
-
   const [deleteOrder, { isLoading: isDeletingOrder }] = useDeleteOrderMutation();
   const [addComment] = useAddCommentMutation();
   const [deleteComment, { isLoading: isDeletingComment }] = useDeleteCommentMutation();
@@ -293,26 +352,14 @@ const OrderPage = () => {
   const comments = useMemo(() => commentData?.comments || [], [commentData]);
   const totalComments = commentData?.totalCount || 0;
 
-  const quotationDetails = useMemo(
-    () => ({
-      quotationId: quotationId,
-      document_title: order.quotation?.document_title || 'N/A',
-      reference_number: order.quotation?.reference_number || 'N/A',
-      quotation_date: order.quotation?.quotation_date,
-      due_date: order.quotation?.due_date,
-      followupDates: order.quotation?.followupDates
-        ? typeof order.quotation.followupDates === 'string'
-          ? JSON.parse(order.quotation.followupDates)
-          : order.quotation.followupDates
-        : [],
-      finalAmount: parseFloat(order.quotation?.finalAmount || 0),
-    }),
-    [order, quotationId],
-  );
-
-  const billingAddress = addressesData?.find((a) => a.status === 'BILLING') || null;
+  const billingAddress =
+    addressesData?.find((a) => a.customerId === order.createdFor && a.status === 'BILLING') ||
+    customer.address ||
+    null;
   const shippingAddress =
-    addressesData?.find((a) => a.status === 'ADDITIONAL') || order.shippingAddress || null;
+    addressesData?.find((a) => a.customerId === order.createdFor && a.addressId === order.shipTo) ||
+    order.shippingAddress ||
+    null;
 
   const invoiceUrl = order.invoiceLink ? `${order.invoiceLink}` : null;
   const gatePassUrl = order.gatePassLink ? `${order.gatePassLink}` : null;
@@ -513,17 +560,6 @@ const OrderPage = () => {
     refetchCreditNotes();
   };
 
-  const menu = (
-    <Menu>
-      <Menu.Item key="edit" onClick={() => navigate(`/order/${id}/edit`)}>
-        Edit Order
-      </Menu.Item>
-      <Menu.Item key="delete" danger onClick={handleDeleteOrder}>
-        Delete Order
-      </Menu.Item>
-    </Menu>
-  );
-
   // ── CALCULATIONS (unchanged) ─────────────────────
   const lineItemsTotal = mergedProducts.reduce((sum, p) => sum + (parseFloat(p.total) || 0), 0);
   const finalAmount = parseFloat(order.finalAmount || 0);
@@ -548,1410 +584,1450 @@ const OrderPage = () => {
     );
   }
 
-  return (
-    <div className="page-wrapper">
-      <div className="content">
-        <Helmet>
-          <title>Order #{order.orderNo} | CM Trading</title>
-        </Helmet>
-
-        <Row gutter={[24, 24]}>
-          {/* ── MAIN CONTENT ──────────────────────────────────────────────── */}
-          <Col xs={24} lg={16} xl={18}>
-            {/* Products Card */}
-            <Card className="section-card products-card">
-              <div className="fv2-orderpage-64c054e2c7">
-                <Title className="fv2-orderpage-4c1b226847" level={3}>
-                  Order #{order.orderNo}{' '}
-                  <Badge
-                    status={
-                      order.status === 'DRAFT'
-                        ? 'warning'
-                        : order.status === 'ONHOLD'
-                          ? 'error'
-                          : 'success'
-                    }
-                    text={order.status?.replace(/_/g, ' ')}
-                  />
-                </Title>
-
-                {/* ← NEW: Dispatch + Credit Note buttons */}
-                <Space wrap>
-                  <Button
-                    icon={<DownloadOutlined />}
-                    loading={summaryDownloading}
-                    onClick={downloadSummary}
-                  >
-                    Download summary
-                  </Button>
-                  {canDispatchThisOrder && (
-                    <Button icon={<PrinterOutlined />} loading={pickBusy} onClick={openPickList}>
-                      Pick list
-                    </Button>
-                  )}
-                  {canDispatchThisOrder && (
-                    <Button
-                      type="primary"
-                      icon={<CarOutlined />}
-                      onClick={() => setShowDispatchModal(true)}
-                    >
-                      Dispatch
-                    </Button>
-                  )}
-                  {canCreateCreditNote && (
-                    <Button
-                      icon={<RollbackOutlined />}
-                      onClick={() => setShowCreditNoteModal(true)}
-                    >
-                      Add Credit Note
-                    </Button>
-                  )}
-                </Space>
-              </div>
-
-              <OrderProgress order={order} dispatches={dispatches} due={balance?.due || 0} />
-
-              <Table
-                dataSource={mergedProducts}
-                rowKey="productId"
-                scroll={{ x: 'max-content' }}
-                pagination={{
-                  current: productPage,
-                  pageSize: productPageSize,
-                  total: mergedProducts.length,
-                  onChange: (page) => setProductPage(page),
-                  showSizeChanger: false,
-                }}
-                columns={[
-                  {
-                    title: 'Product',
-                    key: 'product',
-                    render: (_, record) => (
-                      <div className="product-cell">
-                        <img
-                          src={record.image}
-                          alt={record.name}
-                          className="product-thumb"
-                          onError={(e) => (e.target.src = { noimg })}
-                        />
-                        <div>
-                          <div className="product-name">{record.name}</div>
-                          <div className="product-meta">{record.sku}</div>
-                        </div>
-                      </div>
-                    ),
-                  },
-                  {
-                    title: 'Qty',
-                    dataIndex: 'quantity',
-                    width: 80,
-                    align: 'center',
-                  },
-                  {
-                    title: 'Price',
-                    dataIndex: 'price',
-                    width: 100,
-                    render: (v) => `₹${parseFloat(v).toFixed(2)}`,
-                  },
-                  {
-                    title: 'Discount',
-                    key: 'discount',
-                    width: 110,
-                    align: 'center',
-                    render: (_, record) => {
-                      const discountVal = parseFloat(record.discount || 0);
-                      if (!discountVal) return <span className="no-discount">—</span>;
-                      const isPercent = record.discountType === 'percent';
-                      return (
-                        <span className="discount-tag">
-                          {isPercent ? `${discountVal}%` : `₹${discountVal.toFixed(2)}`}
-                        </span>
-                      );
-                    },
-                  },
-                  {
-                    title: 'Total',
-                    key: 'total',
-                    width: 120,
-                    align: 'right',
-                    render: (_, r) => <strong>₹{parseFloat(r.total).toFixed(2)}</strong>,
-                  },
-                ]}
-                footer={() => {
-                  const itemDiscountTotal = mergedProducts.reduce((sum, p) => {
-                    if (!p.discount) return sum;
-                    return (
-                      sum +
-                      (p.discountType === 'percent'
-                        ? (p.price * p.quantity * p.discount) / 100
-                        : p.discount)
-                    );
-                  }, 0);
-
-                  const globalDiscountValue = parseFloat(order.extraDiscountValue || 0);
-                  const globalDiscountFromQuotation = parseFloat(
-                    order.quotation?.discountAmount || order.quotationDetails?.discountAmount || 0,
-                  );
-                  const effectiveGlobalDiscount =
-                    globalDiscountValue > 0 ? globalDiscountValue : globalDiscountFromQuotation;
-                  const globalDiscountLabel =
-                    order.extraDiscountType === 'percent' && globalDiscountValue > 0
-                      ? `${order.extraDiscount || order.extraDiscountValue}%`
-                      : `₹${effectiveGlobalDiscount.toFixed(2)}`;
-
-                  return (
-                    <div className="table-summary">
-                      <div className="summary-row">
-                        <span>Subtotal</span>
-                        <strong>₹{lineItemsTotal.toFixed(2)}</strong>
-                      </div>
-
-                      {itemDiscountTotal > 0 && (
-                        <div className="summary-row discount">
-                          <span>Item Discounts</span>
-                          <span className="negative">-₹{itemDiscountTotal.toFixed(2)}</span>
-                        </div>
-                      )}
-
-                      {parseFloat(order.shipping || 0) > 0 && (
-                        <div className="summary-row">
-                          <span>Shipping</span>
-                          <span>+₹{parseFloat(order.shipping).toFixed(2)}</span>
-                        </div>
-                      )}
-
-                      {effectiveGlobalDiscount > 0 && (
-                        <div className="summary-row discount">
-                          <span>Global Discount</span>
-                          <span className="negative">-{globalDiscountLabel}</span>
-                        </div>
-                      )}
-
-                      <div className="summary-row final">
-                        <span>Final Amount</span>
-                        <strong className="final-amount">₹{finalAmount.toFixed(2)}</strong>
-                      </div>
-                    </div>
-                  );
+  const itemsPanel = (
+    <Table
+      dataSource={mergedProducts}
+      rowKey="productId"
+      scroll={{ x: 'max-content' }}
+      pagination={{
+        current: productPage,
+        pageSize: productPageSize,
+        total: mergedProducts.length,
+        onChange: (page) => setProductPage(page),
+        showSizeChanger: false,
+      }}
+      columns={[
+        {
+          title: 'Product',
+          key: 'product',
+          render: (_, record) => (
+            <div className="product-cell">
+              <img
+                src={record.image}
+                alt={record.name}
+                className="product-thumb"
+                onError={(event) => {
+                  if (event.currentTarget.getAttribute('src') !== noimg) {
+                    event.currentTarget.src = noimg;
+                  }
                 }}
               />
-            </Card>
+              <div>
+                <div className="product-name">{record.name}</div>
+                <div className="product-meta">{record.sku}</div>
+              </div>
+            </div>
+          ),
+        },
+        {
+          title: 'Qty',
+          dataIndex: 'quantity',
+          width: 80,
+          align: 'center',
+        },
+        {
+          title: 'Price',
+          dataIndex: 'price',
+          width: 100,
+          render: (v) => `₹${parseFloat(v).toFixed(2)}`,
+        },
+        {
+          title: 'Discount',
+          key: 'discount',
+          width: 110,
+          align: 'center',
+          render: (_, record) => {
+            const discountVal = parseFloat(record.discount || 0);
+            if (!discountVal) return <span className="no-discount">—</span>;
+            const isPercent = record.discountType === 'percent';
+            return (
+              <span className="discount-tag">
+                {isPercent ? `${discountVal}%` : `₹${discountVal.toFixed(2)}`}
+              </span>
+            );
+          },
+        },
+        {
+          title: 'Total',
+          key: 'total',
+          width: 120,
+          align: 'right',
+          render: (_, r) => <strong>₹{parseFloat(r.total).toFixed(2)}</strong>,
+        },
+      ]}
+      footer={() => {
+        const itemDiscountTotal = mergedProducts.reduce((sum, p) => {
+          if (!p.discount) return sum;
+          return (
+            sum +
+            (p.discountType === 'percent' ? (p.price * p.quantity * p.discount) / 100 : p.discount)
+          );
+        }, 0);
 
-            <OrderStockPanel orderId={id} status={order.status} />
+        const globalDiscountValue = parseFloat(order.extraDiscountValue || 0);
+        const globalDiscountFromQuotation = parseFloat(
+          order.quotation?.discountAmount || order.quotationDetails?.discountAmount || 0,
+        );
+        const effectiveGlobalDiscount =
+          globalDiscountValue > 0 ? globalDiscountValue : globalDiscountFromQuotation;
+        const globalDiscountLabel =
+          order.extraDiscountType === 'percent' && globalDiscountValue > 0
+            ? `${order.extraDiscount || order.extraDiscountValue}%`
+            : `₹${effectiveGlobalDiscount.toFixed(2)}`;
 
-            <OrderPaymentsCard orderId={id} customerName={order.customer?.name} />
+        return (
+          <div className="table-summary">
+            <div className="summary-row">
+              <span>Subtotal</span>
+              <strong>₹{lineItemsTotal.toFixed(2)}</strong>
+            </div>
 
-            <OrderInvoicesCard orderId={id} />
+            {itemDiscountTotal > 0 && (
+              <div className="summary-row discount">
+                <span>Item Discounts</span>
+                <span className="negative">-₹{itemDiscountTotal.toFixed(2)}</span>
+              </div>
+            )}
 
-            {/* Dispatch History */}
-            <Card
-              title={
-                <span>
-                  <CarOutlined /> Dispatch History
-                </span>
-              }
-              extra={
-                <DownloadDispatchListButton
-                  order={order}
-                  dispatches={dispatches}
-                  products={mergedProducts}
-                  customer={customer}
-                  // detailed // uncomment to also print each dispatch's line items
-                />
-              }
-              className="section-card fv2-orderpage-38fbb98077"
-            >
-              {dispatchesLoading ? (
-                <div className="fv2-orderpage-e80842e9ac">
-                  <Loader />
-                </div>
-              ) : dispatches.length === 0 ? (
-                <Empty
-                  description="No dispatches recorded yet"
-                  image={Empty.PRESENTED_IMAGE_SIMPLE}
-                />
-              ) : (
-                <Table
-                  dataSource={dispatches}
-                  rowKey="id"
-                  pagination={false}
-                  size="small"
-                  scroll={{ x: 'max-content' }}
-                  expandable={{
-                    defaultExpandAllRows: false,
+            {parseFloat(order.shipping || 0) > 0 && (
+              <div className="summary-row">
+                <span>Shipping</span>
+                <span>+₹{parseFloat(order.shipping).toFixed(2)}</span>
+              </div>
+            )}
 
-                    expandedRowRender: (record) => {
-                      const money = (value) =>
-                        Number(value || 0).toLocaleString('en-IN', {
-                          style: 'currency',
-                          currency: 'INR',
-                          maximumFractionDigits: 2,
-                        });
+            {effectiveGlobalDiscount > 0 && (
+              <div className="summary-row discount">
+                <span>Global Discount</span>
+                <span className="negative">-{globalDiscountLabel}</span>
+              </div>
+            )}
 
-                      return (
-                        <div className="fv2-orderpage-a901d3f564">
-                          <Table
-                            dataSource={record.items || []}
-                            rowKey={(item, index) => `${item.productId}-${index}`}
-                            pagination={false}
-                            size="small"
-                            bordered
-                            scroll={{ x: 'max-content' }}
-                            columns={[
-                              {
-                                title: 'Product',
-                                dataIndex: 'name',
-                                key: 'name',
-                                width: 280,
-                                fixed: 'left',
-                                render: (value, item) => (
-                                  <div>
-                                    <div className="fv2-orderpage-479c3f76d7">{value || '—'}</div>
+            <div className="summary-row final">
+              <span>Final Amount</span>
+              <strong className="final-amount">₹{finalAmount.toFixed(2)}</strong>
+            </div>
+          </div>
+        );
+      }}
+    />
+  );
 
-                                    {item.companyCode && (
-                                      <div className="text-muted small fv2-orderpage-a881445142">
-                                        {item.companyCode}
-                                      </div>
-                                    )}
-                                  </div>
-                                ),
-                              },
+  const invoiceDispatchPanel = (
+    <div className="order-detail-stack">
+      <OrderInvoicesCard orderId={id} />
+      {/* Dispatch History */}
+      <Card
+        title={
+          <span>
+            <CarOutlined /> Dispatch History
+          </span>
+        }
+        extra={
+          <DownloadDispatchListButton
+            order={order}
+            dispatches={dispatches}
+            products={mergedProducts}
+            customer={customer}
+            // detailed // uncomment to also print each dispatch's line items
+          />
+        }
+        className="section-card"
+      >
+        {dispatchesLoading ? (
+          <div className="fv2-orderpage-e80842e9ac">
+            <Loader />
+          </div>
+        ) : dispatches.length === 0 ? (
+          <Empty description="No dispatches recorded yet" image={Empty.PRESENTED_IMAGE_SIMPLE} />
+        ) : (
+          <Table
+            dataSource={dispatches}
+            rowKey="id"
+            pagination={false}
+            size="small"
+            scroll={{ x: 'max-content' }}
+            expandable={{
+              defaultExpandAllRows: false,
 
-                              {
-                                title: 'Qty',
-                                dataIndex: 'quantity',
-                                key: 'quantity',
-                                width: 80,
-                                align: 'center',
-                                render: (value) => <strong>{Number(value || 0)}</strong>,
-                              },
+              expandedRowRender: (record) => {
+                const money = (value) =>
+                  Number(value || 0).toLocaleString('en-IN', {
+                    style: 'currency',
+                    currency: 'INR',
+                    maximumFractionDigits: 2,
+                  });
 
-                              {
-                                title: 'Unit Price',
-                                dataIndex: 'price',
-                                key: 'price',
-                                width: 130,
-                                align: 'right',
-                                render: (value) => money(value),
-                              },
+                return (
+                  <div className="fv2-orderpage-a901d3f564">
+                    <Table
+                      dataSource={record.items || []}
+                      rowKey={(item, index) => `${item.productId}-${index}`}
+                      pagination={false}
+                      size="small"
+                      bordered
+                      scroll={{ x: 'max-content' }}
+                      columns={[
+                        {
+                          title: 'Product',
+                          dataIndex: 'name',
+                          key: 'name',
+                          width: 280,
+                          fixed: 'left',
+                          render: (value, item) => (
+                            <div>
+                              <div className="fv2-orderpage-479c3f76d7">{value || '—'}</div>
 
-                              {
-                                title: 'Discount',
-                                key: 'discount',
-                                width: 150,
-                                align: 'right',
-                                render: (_, item) => {
-                                  const discount = Number(item.discount || 0);
+                              {item.companyCode && (
+                                <div className="text-muted small fv2-orderpage-a881445142">
+                                  {item.companyCode}
+                                </div>
+                              )}
+                            </div>
+                          ),
+                        },
 
-                                  const discountAmount = Number(item.discountAmount || 0);
+                        {
+                          title: 'Qty',
+                          dataIndex: 'quantity',
+                          key: 'quantity',
+                          width: 80,
+                          align: 'center',
+                          render: (value) => <strong>{Number(value || 0)}</strong>,
+                        },
 
-                                  if (!discount && !discountAmount) {
-                                    return '—';
-                                  }
+                        {
+                          title: 'Unit Price',
+                          dataIndex: 'price',
+                          key: 'price',
+                          width: 130,
+                          align: 'right',
+                          render: (value) => money(value),
+                        },
 
-                                  return (
-                                    <div>
-                                      <div>
-                                        {item.discountType === 'percent'
-                                          ? `${discount}%`
-                                          : money(discount)}
-                                      </div>
+                        {
+                          title: 'Discount',
+                          key: 'discount',
+                          width: 150,
+                          align: 'right',
+                          render: (_, item) => {
+                            const discount = Number(item.discount || 0);
 
-                                      <div className="text-muted small fv2-orderpage-a881445142">
-                                        −{money(discountAmount)} / unit
-                                      </div>
-                                    </div>
-                                  );
-                                },
-                              },
+                            const discountAmount = Number(item.discountAmount || 0);
 
-                              {
-                                title: 'Net Unit',
-                                dataIndex: 'unitNetPrice',
-                                key: 'unitNetPrice',
-                                width: 130,
-                                align: 'right',
-                                render: (value) => money(value),
-                              },
+                            if (!discount && !discountAmount) {
+                              return '—';
+                            }
 
-                              {
-                                title: 'Final Unit',
-                                dataIndex: 'unitFinalPrice',
-                                key: 'unitFinalPrice',
-                                width: 140,
-                                align: 'right',
-                                render: (value) => <strong>{money(value)}</strong>,
-                              },
-
-                              {
-                                title: 'Subtotal',
-                                dataIndex: 'subtotal',
-                                key: 'subtotal',
-                                width: 140,
-                                align: 'right',
-                                render: (value, item) => {
-                                  const subtotal =
-                                    value !== undefined
-                                      ? value
-                                      : Number(item.price || 0) * Number(item.quantity || 0);
-
-                                  return money(subtotal);
-                                },
-                              },
-
-                              {
-                                title: 'Discount Total',
-                                dataIndex: 'totalDiscount',
-                                key: 'totalDiscount',
-                                width: 150,
-                                align: 'right',
-                                render: (value) =>
-                                  Number(value || 0) > 0 ? `-${money(value)}` : '—',
-                              },
-
-                              {
-                                title: 'Line Total',
-                                dataIndex: 'total',
-                                key: 'total',
-                                width: 150,
-                                align: 'right',
-                                render: (value) => <strong>{money(value)}</strong>,
-                              },
-                            ]}
-                          />
-
-                          {/* Dispatch Financial Summary */}
-                          <div className="fv2-orderpage-b51a90acc7">
-                            <div className="fv2-orderpage-99dcb807be">
-                              <div className="fv2-orderpage-353442f36d">
-                                <div className="fv2-orderpage-cd76c9452c">
-                                  <span>Subtotal</span>
-
-                                  <strong>
-                                    {money(record.subtotal ?? record.totalDispatchSubtotal ?? 0)}
-                                  </strong>
+                            return (
+                              <div>
+                                <div>
+                                  {item.discountType === 'percent'
+                                    ? `${discount}%`
+                                    : money(discount)}
                                 </div>
 
-                                <div className="fv2-orderpage-cd76c9452c">
-                                  <span>Discount</span>
-
-                                  <strong>
-                                    {Number(record.totalDiscount || 0) > 0
-                                      ? `-${money(record.totalDiscount)}`
-                                      : money(0)}
-                                  </strong>
-                                </div>
-
-                                <div className="fv2-orderpage-be82ac8e28">
-                                  <strong>Dispatch Total</strong>
-
-                                  <strong>{money(record.totalAmount)}</strong>
+                                <div className="text-muted small fv2-orderpage-a881445142">
+                                  −{money(discountAmount)} / unit
                                 </div>
                               </div>
-                            </div>
+                            );
+                          },
+                        },
+
+                        {
+                          title: 'Net Unit',
+                          dataIndex: 'unitNetPrice',
+                          key: 'unitNetPrice',
+                          width: 130,
+                          align: 'right',
+                          render: (value) => money(value),
+                        },
+
+                        {
+                          title: 'Final Unit',
+                          dataIndex: 'unitFinalPrice',
+                          key: 'unitFinalPrice',
+                          width: 140,
+                          align: 'right',
+                          render: (value) => <strong>{money(value)}</strong>,
+                        },
+
+                        {
+                          title: 'Subtotal',
+                          dataIndex: 'subtotal',
+                          key: 'subtotal',
+                          width: 140,
+                          align: 'right',
+                          render: (value, item) => {
+                            const subtotal =
+                              value !== undefined
+                                ? value
+                                : Number(item.price || 0) * Number(item.quantity || 0);
+
+                            return money(subtotal);
+                          },
+                        },
+
+                        {
+                          title: 'Discount Total',
+                          dataIndex: 'totalDiscount',
+                          key: 'totalDiscount',
+                          width: 150,
+                          align: 'right',
+                          render: (value) => (Number(value || 0) > 0 ? `-${money(value)}` : '—'),
+                        },
+
+                        {
+                          title: 'Line Total',
+                          dataIndex: 'total',
+                          key: 'total',
+                          width: 150,
+                          align: 'right',
+                          render: (value) => <strong>{money(value)}</strong>,
+                        },
+                      ]}
+                    />
+
+                    {/* Dispatch Financial Summary */}
+                    <div className="fv2-orderpage-b51a90acc7">
+                      <div className="fv2-orderpage-99dcb807be">
+                        <div className="fv2-orderpage-353442f36d">
+                          <div className="fv2-orderpage-cd76c9452c">
+                            <span>Subtotal</span>
+
+                            <strong>
+                              {money(record.subtotal ?? record.totalDispatchSubtotal ?? 0)}
+                            </strong>
                           </div>
 
-                          {/* Dispatch Metadata */}
-                          <div className="fv2-orderpage-0480b04f82">
-                            <div>
-                              <div className="text-muted small">Carrier</div>
+                          <div className="fv2-orderpage-cd76c9452c">
+                            <span>Discount</span>
 
-                              <div>{record.carrier || '—'}</div>
-                            </div>
+                            <strong>
+                              {Number(record.totalDiscount || 0) > 0
+                                ? `-${money(record.totalDiscount)}`
+                                : money(0)}
+                            </strong>
+                          </div>
 
-                            <div>
-                              <div className="text-muted small">Tracking Number</div>
+                          <div className="fv2-orderpage-be82ac8e28">
+                            <strong>Dispatch Total</strong>
 
-                              <div>{record.trackingNumber || '—'}</div>
-                            </div>
-
-                            <div>
-                              <div className="text-muted small">Dispatched On</div>
-
-                              <div>
-                                {record.dispatchDate
-                                  ? new Date(record.dispatchDate).toLocaleString('en-IN', {
-                                      day: '2-digit',
-                                      month: 'short',
-                                      year: 'numeric',
-                                      hour: '2-digit',
-                                      minute: '2-digit',
-                                    })
-                                  : '—'}
-                              </div>
-                            </div>
-
-                            <div>
-                              <div className="text-muted small">Dispatched By</div>
-
-                              <div>
-                                {record.dispatcher?.name || record.dispatcher?.username || '—'}
-                              </div>
-                            </div>
-
-                            <div>
-                              <div className="text-muted small">Status</div>
-
-                              <div>
-                                <Tag
-                                  color={
-                                    record.status === 'DISPATCHED'
-                                      ? 'green'
-                                      : record.status === 'DELIVERED'
-                                        ? 'blue'
-                                        : record.status === 'RETURNED'
-                                          ? 'red'
-                                          : 'orange'
-                                  }
-                                >
-                                  {record.status || '—'}
-                                </Tag>
-                              </div>
-                            </div>
-
-                            <div>
-                              <div className="text-muted small">Total Quantity</div>
-
-                              <div>
-                                <strong>{record.totalQuantity || 0}</strong> unit(s)
-                              </div>
-                            </div>
-
-                            <div>
-                              <div className="text-muted small">Invoice</div>
-
-                              <div>
-                                {record.invoiceLink ? (
-                                  <a
-                                    href={record.invoiceLink}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                  >
-                                    View / Download Invoice
-                                  </a>
-                                ) : (
-                                  '—'
-                                )}
-                              </div>
-                            </div>
-
-                            <div>
-                              <div className="text-muted small">Gate-Pass</div>
-
-                              <div>
-                                {record.gatePassLink ? (
-                                  <a
-                                    href={record.gatePassLink}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                  >
-                                    View / Download Gate-Pass
-                                  </a>
-                                ) : (
-                                  '—'
-                                )}
-                              </div>
-                            </div>
-
-                            {record.remarks && (
-                              <div className="fv2-orderpage-3b3d07d2bb">
-                                <div className="text-muted small">Remarks</div>
-
-                                <div>{record.remarks}</div>
-                              </div>
-                            )}
+                            <strong>{money(record.totalAmount)}</strong>
                           </div>
                         </div>
-                      );
-                    },
+                      </div>
+                    </div>
 
-                    rowExpandable: (record) =>
-                      Array.isArray(record.items) && record.items.length > 0,
-                  }}
-                  columns={[
-                    {
-                      title: 'Dispatch #',
-                      dataIndex: 'dispatchNumber',
-                      key: 'dispatchNumber',
-                      width: 100,
-                      fixed: 'left',
-                      render: (value, record) => (
-                        <Button type="link" onClick={() => navigate(`/dispatch/${record.id}`)}>
-                          #{value}
-                        </Button>
-                      ),
-                    },
+                    {/* Dispatch Metadata */}
+                    <div className="fv2-orderpage-0480b04f82">
+                      <div>
+                        <div className="text-muted small">Carrier</div>
 
-                    {
-                      title: 'Date',
-                      dataIndex: 'dispatchDate',
-                      key: 'dispatchDate',
-                      width: 170,
-                      render: (value) =>
-                        value
-                          ? new Date(value).toLocaleString('en-IN', {
-                              day: '2-digit',
-                              month: 'short',
-                              year: 'numeric',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })
-                          : '—',
-                    },
+                        <div>{record.carrier || '—'}</div>
+                      </div>
 
-                    {
-                      title: 'Products',
-                      key: 'productCount',
-                      width: 110,
-                      align: 'center',
-                      render: (_, record) => {
-                        const count = Array.isArray(record.items) ? record.items.length : 0;
+                      <div>
+                        <div className="text-muted small">Tracking Number</div>
 
-                        return (
-                          <Tag>
-                            {count} {count === 1 ? 'Product' : 'Products'}
+                        <div>{record.trackingNumber || '—'}</div>
+                      </div>
+
+                      <div>
+                        <div className="text-muted small">Dispatched On</div>
+
+                        <div>
+                          {record.dispatchDate
+                            ? new Date(record.dispatchDate).toLocaleString('en-IN', {
+                                day: '2-digit',
+                                month: 'short',
+                                year: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })
+                            : '—'}
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="text-muted small">Dispatched By</div>
+
+                        <div>{record.dispatcher?.name || record.dispatcher?.username || '—'}</div>
+                      </div>
+
+                      <div>
+                        <div className="text-muted small">Status</div>
+
+                        <div>
+                          <Tag
+                            color={
+                              record.status === 'DISPATCHED'
+                                ? 'green'
+                                : record.status === 'DELIVERED'
+                                  ? 'blue'
+                                  : record.status === 'RETURNED'
+                                    ? 'red'
+                                    : 'orange'
+                            }
+                          >
+                            {record.status || '—'}
                           </Tag>
-                        );
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="text-muted small">Total Quantity</div>
+
+                        <div>
+                          <strong>{record.totalQuantity || 0}</strong> unit(s)
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="text-muted small">Invoice</div>
+
+                        <div>
+                          {record.invoiceLink ? (
+                            <a href={record.invoiceLink} target="_blank" rel="noopener noreferrer">
+                              View / Download Invoice
+                            </a>
+                          ) : (
+                            '—'
+                          )}
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="text-muted small">Gate-Pass</div>
+
+                        <div>
+                          {record.gatePassLink ? (
+                            <a href={record.gatePassLink} target="_blank" rel="noopener noreferrer">
+                              View / Download Gate-Pass
+                            </a>
+                          ) : (
+                            '—'
+                          )}
+                        </div>
+                      </div>
+
+                      {record.remarks && (
+                        <div className="fv2-orderpage-3b3d07d2bb">
+                          <div className="text-muted small">Remarks</div>
+
+                          <div>{record.remarks}</div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              },
+
+              rowExpandable: (record) => Array.isArray(record.items) && record.items.length > 0,
+            }}
+            columns={[
+              {
+                title: 'Dispatch #',
+                dataIndex: 'dispatchNumber',
+                key: 'dispatchNumber',
+                width: 100,
+                fixed: 'left',
+                render: (value, record) => (
+                  <Button type="link" onClick={() => navigate(`/dispatch/${record.id}`)}>
+                    #{value}
+                  </Button>
+                ),
+              },
+
+              {
+                title: 'Date',
+                dataIndex: 'dispatchDate',
+                key: 'dispatchDate',
+                width: 170,
+                render: (value) =>
+                  value
+                    ? new Date(value).toLocaleString('en-IN', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })
+                    : '—',
+              },
+
+              {
+                title: 'Products',
+                key: 'productCount',
+                width: 110,
+                align: 'center',
+                render: (_, record) => {
+                  const count = Array.isArray(record.items) ? record.items.length : 0;
+
+                  return (
+                    <Tag>
+                      {count} {count === 1 ? 'Product' : 'Products'}
+                    </Tag>
+                  );
+                },
+              },
+
+              {
+                title: 'Qty',
+                dataIndex: 'totalQuantity',
+                key: 'totalQuantity',
+                width: 80,
+                align: 'center',
+                render: (value) => <strong>{value || 0}</strong>,
+              },
+
+              {
+                title: 'Subtotal',
+                dataIndex: 'subtotal',
+                key: 'subtotal',
+                width: 140,
+                align: 'right',
+                render: (value, record) => {
+                  const calculated = Array.isArray(record.items)
+                    ? record.items.reduce(
+                        (sum, item) =>
+                          sum +
+                          Number(
+                            item.subtotal ?? Number(item.price || 0) * Number(item.quantity || 0),
+                          ),
+                        0,
+                      )
+                    : 0;
+
+                  return Number(value ?? calculated).toLocaleString('en-IN', {
+                    style: 'currency',
+                    currency: 'INR',
+                    maximumFractionDigits: 2,
+                  });
+                },
+              },
+
+              {
+                title: 'Discount',
+                dataIndex: 'totalDiscount',
+                key: 'totalDiscount',
+                width: 130,
+                align: 'right',
+                render: (value) => {
+                  const amount = Number(value || 0);
+
+                  return amount > 0
+                    ? `-${amount.toLocaleString('en-IN', {
+                        style: 'currency',
+                        currency: 'INR',
+                        maximumFractionDigits: 2,
+                      })}`
+                    : '—';
+                },
+              },
+
+              {
+                title: 'Tax',
+                dataIndex: 'totalTax',
+                key: 'totalTax',
+                width: 130,
+                align: 'right',
+                render: (value) =>
+                  Number(value || 0).toLocaleString('en-IN', {
+                    style: 'currency',
+                    currency: 'INR',
+                    maximumFractionDigits: 2,
+                  }),
+              },
+
+              {
+                title: 'Amount',
+                dataIndex: 'totalAmount',
+                key: 'totalAmount',
+                width: 150,
+                align: 'right',
+                render: (value) => (
+                  <strong>
+                    {Number(value || 0).toLocaleString('en-IN', {
+                      style: 'currency',
+                      currency: 'INR',
+                      maximumFractionDigits: 2,
+                    })}
+                  </strong>
+                ),
+              },
+
+              {
+                title: 'Transport',
+                key: 'transport',
+                width: 170,
+                render: (_, r) => (
+                  <div className="fv2-orderpage-c06ffaac1f">
+                    <div>{r.vehicleNo || r.transporter || r.carrier || '—'}</div>
+                    {(r.driverName || r.driverPhone) && (
+                      <div className="text-muted small">
+                        {[r.driverName, r.driverPhone].filter(Boolean).join(' · ')}
+                      </div>
+                    )}
+                  </div>
+                ),
+              },
+
+              {
+                title: 'LR / e-way bill',
+                key: 'lr',
+                width: 150,
+                render: (_, r) => (
+                  <div className="fv2-orderpage-c06ffaac1f">
+                    <div>{r.lrNumber || r.trackingNumber || '—'}</div>
+                    {r.ewayBillNo && <div className="text-muted small">EWB {r.ewayBillNo}</div>}
+                  </div>
+                ),
+              },
+
+              {
+                title: 'Status',
+                dataIndex: 'status',
+                key: 'status',
+                width: 130,
+                render: (value) => (
+                  <Tag
+                    color={
+                      value === 'DISPATCHED'
+                        ? 'green'
+                        : value === 'DELIVERED'
+                          ? 'blue'
+                          : value === 'RETURNED'
+                            ? 'red'
+                            : 'orange'
+                    }
+                  >
+                    {value || '—'}
+                  </Tag>
+                ),
+              },
+
+              {
+                title: 'Delivery',
+                key: 'delivery',
+                width: 170,
+                render: (_, r) =>
+                  r.sourceQuotationDispatch ? (
+                    <Button type="link" onClick={() => navigate(`/dispatch/${r.id}`)}>
+                      Open dispatch
+                    </Button>
+                  ) : r.status === 'DELIVERED' ? (
+                    <div className="fv2-orderpage-c06ffaac1f">
+                      <div>
+                        {r.deliveredAt
+                          ? new Date(r.deliveredAt).toLocaleDateString('en-IN', {
+                              day: 'numeric',
+                              month: 'short',
+                            })
+                          : 'Delivered'}
+                        {r.receivedBy ? ` · ${r.receivedBy}` : ''}
+                      </div>
+                      {r.deliveryProofLink && (
+                        <a
+                          href={r.deliveryProofLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="small"
+                        >
+                          Proof
+                        </a>
+                      )}
+                    </div>
+                  ) : r.status === 'DISPATCHED' ? (
+                    <Button size="small" onClick={() => setDeliveredFor(r)}>
+                      Mark delivered
+                    </Button>
+                  ) : (
+                    '—'
+                  ),
+              },
+
+              {
+                title: 'Invoice',
+                key: 'invoice',
+                width: 100,
+                render: (_, record) =>
+                  record.invoiceLink ? (
+                    <a
+                      className="fv2-orderpage-241eddd7c3"
+                      href={record.invoiceLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      View
+                    </a>
+                  ) : (
+                    '—'
+                  ),
+              },
+
+              {
+                title: 'Gate-Pass',
+                key: 'gatePass',
+                width: 110,
+                render: (_, record) =>
+                  record.gatePassLink ? (
+                    <a
+                      className="fv2-orderpage-241eddd7c3"
+                      href={record.gatePassLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      View
+                    </a>
+                  ) : (
+                    '—'
+                  ),
+              },
+            ]}
+          />
+        )}
+      </Card>
+      {/* Credit Note History */}
+      <Card
+        title={
+          <span>
+            <RollbackOutlined /> Credit Notes
+          </span>
+        }
+        className="section-card"
+      >
+        {creditNotesLoading ? (
+          <div className="fv2-orderpage-e80842e9ac">
+            <Loader />
+          </div>
+        ) : creditNotes.length === 0 ? (
+          <Empty description="No credit notes recorded yet" image={Empty.PRESENTED_IMAGE_SIMPLE} />
+        ) : (
+          <Table
+            dataSource={creditNotes}
+            rowKey="id"
+            pagination={false}
+            size="small"
+            scroll={{ x: 'max-content' }}
+            expandable={{
+              defaultExpandAllRows: false,
+
+              expandedRowRender: (record) => (
+                <div className="fv2-orderpage-3b571f874c">
+                  <Table
+                    dataSource={record.items || []}
+                    rowKey="id"
+                    pagination={false}
+                    size="small"
+                    bordered
+                    columns={[
+                      {
+                        title: 'Product',
+                        dataIndex: 'name',
+                        key: 'name',
+                        render: (value, item) => (
+                          <div>
+                            <div className="fv2-orderpage-8d45a95a5a">{value || '—'}</div>
+
+                            {item.productCode && (
+                              <div className="fv2-orderpage-dce1c2afd6">{item.productCode}</div>
+                            )}
+                          </div>
+                        ),
                       },
-                    },
 
-                    {
-                      title: 'Qty',
-                      dataIndex: 'totalQuantity',
-                      key: 'totalQuantity',
-                      width: 80,
-                      align: 'center',
-                      render: (value) => <strong>{value || 0}</strong>,
-                    },
-
-                    {
-                      title: 'Subtotal',
-                      dataIndex: 'subtotal',
-                      key: 'subtotal',
-                      width: 140,
-                      align: 'right',
-                      render: (value, record) => {
-                        const calculated = Array.isArray(record.items)
-                          ? record.items.reduce(
-                              (sum, item) =>
-                                sum +
-                                Number(
-                                  item.subtotal ??
-                                    Number(item.price || 0) * Number(item.quantity || 0),
-                                ),
-                              0,
-                            )
-                          : 0;
-
-                        return Number(value ?? calculated).toLocaleString('en-IN', {
-                          style: 'currency',
-                          currency: 'INR',
-                          maximumFractionDigits: 2,
-                        });
+                      {
+                        title: 'Qty Returned',
+                        dataIndex: 'quantity',
+                        key: 'quantity',
+                        width: 130,
+                        align: 'center',
+                        render: (value) => Number(value || 0).toFixed(2),
                       },
-                    },
 
-                    {
-                      title: 'Discount',
-                      dataIndex: 'totalDiscount',
-                      key: 'totalDiscount',
-                      width: 130,
-                      align: 'right',
-                      render: (value) => {
-                        const amount = Number(value || 0);
-
-                        return amount > 0
-                          ? `-${amount.toLocaleString('en-IN', {
-                              style: 'currency',
-                              currency: 'INR',
-                              maximumFractionDigits: 2,
-                            })}`
-                          : '—';
-                      },
-                    },
-
-                    {
-                      title: 'Tax',
-                      dataIndex: 'totalTax',
-                      key: 'totalTax',
-                      width: 130,
-                      align: 'right',
-                      render: (value) =>
-                        Number(value || 0).toLocaleString('en-IN', {
-                          style: 'currency',
-                          currency: 'INR',
-                          maximumFractionDigits: 2,
-                        }),
-                    },
-
-                    {
-                      title: 'Amount',
-                      dataIndex: 'totalAmount',
-                      key: 'totalAmount',
-                      width: 150,
-                      align: 'right',
-                      render: (value) => (
-                        <strong>
-                          {Number(value || 0).toLocaleString('en-IN', {
+                      {
+                        title: 'Price',
+                        dataIndex: 'price',
+                        key: 'price',
+                        width: 140,
+                        align: 'right',
+                        render: (value) =>
+                          Number(value || 0).toLocaleString('en-IN', {
                             style: 'currency',
                             currency: 'INR',
                             maximumFractionDigits: 2,
-                          })}
-                        </strong>
-                      ),
-                    },
+                          }),
+                      },
 
-                    {
-                      title: 'Transport',
-                      key: 'transport',
-                      width: 170,
-                      render: (_, r) => (
-                        <div className="fv2-orderpage-c06ffaac1f">
-                          <div>{r.vehicleNo || r.transporter || r.carrier || '—'}</div>
-                          {(r.driverName || r.driverPhone) && (
-                            <div className="text-muted small">
-                              {[r.driverName, r.driverPhone].filter(Boolean).join(' · ')}
-                            </div>
-                          )}
-                        </div>
-                      ),
-                    },
+                      {
+                        title: 'Discount',
+                        dataIndex: 'discount',
+                        key: 'discount',
+                        width: 110,
+                        align: 'right',
+                        render: (value, item) => {
+                          const discount = Number(value || 0);
 
-                    {
-                      title: 'LR / e-way bill',
-                      key: 'lr',
-                      width: 150,
-                      render: (_, r) => (
-                        <div className="fv2-orderpage-c06ffaac1f">
-                          <div>{r.lrNumber || r.trackingNumber || '—'}</div>
-                          {r.ewayBillNo && (
-                            <div className="text-muted small">EWB {r.ewayBillNo}</div>
-                          )}
-                        </div>
-                      ),
-                    },
-
-                    {
-                      title: 'Status',
-                      dataIndex: 'status',
-                      key: 'status',
-                      width: 130,
-                      render: (value) => (
-                        <Tag
-                          color={
-                            value === 'DISPATCHED'
-                              ? 'green'
-                              : value === 'DELIVERED'
-                                ? 'blue'
-                                : value === 'RETURNED'
-                                  ? 'red'
-                                  : 'orange'
-                          }
-                        >
-                          {value || '—'}
-                        </Tag>
-                      ),
-                    },
-
-                    {
-                      title: 'Delivery',
-                      key: 'delivery',
-                      width: 170,
-                      render: (_, r) =>
-                        r.sourceQuotationDispatch ? (
-                          <Button type="link" onClick={() => navigate(`/dispatch/${r.id}`)}>
-                            Open dispatch
-                          </Button>
-                        ) : r.status === 'DELIVERED' ? (
-                          <div className="fv2-orderpage-c06ffaac1f">
-                            <div>
-                              {r.deliveredAt
-                                ? new Date(r.deliveredAt).toLocaleDateString('en-IN', {
-                                    day: 'numeric',
-                                    month: 'short',
-                                  })
-                                : 'Delivered'}
-                              {r.receivedBy ? ` · ${r.receivedBy}` : ''}
-                            </div>
-                            {r.deliveryProofLink && (
-                              <a
-                                href={r.deliveryProofLink}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="small"
-                              >
-                                Proof
-                              </a>
-                            )}
-                          </div>
-                        ) : r.status === 'DISPATCHED' ? (
-                          <Button size="small" onClick={() => setDeliveredFor(r)}>
-                            Mark delivered
-                          </Button>
-                        ) : (
-                          '—'
-                        ),
-                    },
-
-                    {
-                      title: 'Invoice',
-                      key: 'invoice',
-                      width: 100,
-                      render: (_, record) =>
-                        record.invoiceLink ? (
-                          <a
-                            className="fv2-orderpage-241eddd7c3"
-                            href={record.invoiceLink}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            View
-                          </a>
-                        ) : (
-                          '—'
-                        ),
-                    },
-
-                    {
-                      title: 'Gate-Pass',
-                      key: 'gatePass',
-                      width: 110,
-                      render: (_, record) =>
-                        record.gatePassLink ? (
-                          <a
-                            className="fv2-orderpage-241eddd7c3"
-                            href={record.gatePassLink}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            View
-                          </a>
-                        ) : (
-                          '—'
-                        ),
-                    },
-                  ]}
-                />
-              )}
-            </Card>
-            {/* Credit Note History */}
-            <Card
-              title={
-                <span>
-                  <RollbackOutlined /> Credit Notes
-                </span>
-              }
-              className="section-card fv2-orderpage-38fbb98077"
-            >
-              {creditNotesLoading ? (
-                <div className="fv2-orderpage-e80842e9ac">
-                  <Loader />
-                </div>
-              ) : creditNotes.length === 0 ? (
-                <Empty
-                  description="No credit notes recorded yet"
-                  image={Empty.PRESENTED_IMAGE_SIMPLE}
-                />
-              ) : (
-                <Table
-                  dataSource={creditNotes}
-                  rowKey="id"
-                  pagination={false}
-                  size="small"
-                  scroll={{ x: 'max-content' }}
-                  expandable={{
-                    defaultExpandAllRows: false,
-
-                    expandedRowRender: (record) => (
-                      <div className="fv2-orderpage-3b571f874c">
-                        <Table
-                          dataSource={record.items || []}
-                          rowKey="id"
-                          pagination={false}
-                          size="small"
-                          bordered
-                          columns={[
-                            {
-                              title: 'Product',
-                              dataIndex: 'name',
-                              key: 'name',
-                              render: (value, item) => (
-                                <div>
-                                  <div className="fv2-orderpage-8d45a95a5a">{value || '—'}</div>
-
-                                  {item.productCode && (
-                                    <div className="fv2-orderpage-dce1c2afd6">
-                                      {item.productCode}
-                                    </div>
-                                  )}
-                                </div>
-                              ),
-                            },
-
-                            {
-                              title: 'Qty Returned',
-                              dataIndex: 'quantity',
-                              key: 'quantity',
-                              width: 130,
-                              align: 'center',
-                              render: (value) => Number(value || 0).toFixed(2),
-                            },
-
-                            {
-                              title: 'Price',
-                              dataIndex: 'price',
-                              key: 'price',
-                              width: 140,
-                              align: 'right',
-                              render: (value) =>
-                                Number(value || 0).toLocaleString('en-IN', {
-                                  style: 'currency',
-                                  currency: 'INR',
-                                  maximumFractionDigits: 2,
-                                }),
-                            },
-
-                            {
-                              title: 'Discount',
-                              dataIndex: 'discount',
-                              key: 'discount',
-                              width: 110,
-                              align: 'right',
-                              render: (value, item) => {
-                                const discount = Number(value || 0);
-
-                                return item.discountType === 'percent'
-                                  ? `${discount.toFixed(2)}%`
-                                  : discount.toLocaleString('en-IN', {
-                                      style: 'currency',
-                                      currency: 'INR',
-                                      maximumFractionDigits: 2,
-                                    });
-                              },
-                            },
-
-                            {
-                              title: 'Amount',
-                              dataIndex: 'total',
-                              key: 'total',
-                              width: 140,
-                              align: 'right',
-                              render: (value) =>
-                                Number(value || 0).toLocaleString('en-IN', {
-                                  style: 'currency',
-                                  currency: 'INR',
-                                  maximumFractionDigits: 2,
-                                }),
-                            },
-                          ]}
-                        />
-
-                        {/* Credit note metadata */}
-                        <div className="fv2-orderpage-21b3c1d4be">
-                          <div>
-                            <div className="text-muted small">Credit Note Date</div>
-                            <div>
-                              {record.creditNoteDate
-                                ? new Date(record.creditNoteDate).toLocaleString('en-IN', {
-                                    day: '2-digit',
-                                    month: 'short',
-                                    year: 'numeric',
-                                    hour: '2-digit',
-                                    minute: '2-digit',
-                                  })
-                                : '—'}
-                            </div>
-                          </div>
-
-                          <div>
-                            <div className="text-muted small">Issued On</div>
-                            <div>
-                              {record.createdAt
-                                ? new Date(record.createdAt).toLocaleString('en-IN', {
-                                    day: '2-digit',
-                                    month: 'short',
-                                    year: 'numeric',
-                                    hour: '2-digit',
-                                    minute: '2-digit',
-                                  })
-                                : '—'}
-                            </div>
-                          </div>
-
-                          <div>
-                            <div className="text-muted small">Status</div>
-                            <div>
-                              <Tag
-                                color={
-                                  record.status === 'CANCELED'
-                                    ? 'red'
-                                    : record.status === 'ISSUED'
-                                      ? 'purple'
-                                      : 'default'
-                                }
-                              >
-                                {record.status || 'ISSUED'}
-                              </Tag>
-                            </div>
-                          </div>
-
-                          <div>
-                            <div className="text-muted small">Total Quantity</div>
-                            <div>{Number(record.totalQuantity || 0).toFixed(2)}</div>
-                          </div>
-
-                          <div>
-                            <div className="text-muted small">Total Amount</div>
-                            <div className="fv2-orderpage-479c3f76d7">
-                              {Number(record.totalAmount || 0).toLocaleString('en-IN', {
+                          return item.discountType === 'percent'
+                            ? `${discount.toFixed(2)}%`
+                            : discount.toLocaleString('en-IN', {
                                 style: 'currency',
                                 currency: 'INR',
                                 maximumFractionDigits: 2,
-                              })}
-                            </div>
-                          </div>
+                              });
+                        },
+                      },
 
-                          <div>
-                            <div className="text-muted small">Document</div>
-                            <div>
-                              {record.creditNoteLink ? (
-                                <a
-                                  href={record.creditNoteLink}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                >
-                                  View Credit Note
-                                </a>
-                              ) : (
-                                '—'
-                              )}
-                            </div>
-                          </div>
+                      {
+                        title: 'Amount',
+                        dataIndex: 'total',
+                        key: 'total',
+                        width: 140,
+                        align: 'right',
+                        render: (value) =>
+                          Number(value || 0).toLocaleString('en-IN', {
+                            style: 'currency',
+                            currency: 'INR',
+                            maximumFractionDigits: 2,
+                          }),
+                      },
+                    ]}
+                  />
 
-                          {record.reason && (
-                            <div>
-                              <div className="text-muted small">Reason</div>
-                              <div>{record.reason}</div>
-                            </div>
-                          )}
-
-                          {record.remarks && (
-                            <div>
-                              <div className="text-muted small">Remarks</div>
-                              <div>{record.remarks}</div>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    ),
-
-                    rowExpandable: (record) =>
-                      Array.isArray(record.items) && record.items.length > 0,
-                  }}
-                  columns={[
-                    {
-                      title: 'Credit Note #',
-                      dataIndex: 'creditNoteNumber',
-                      key: 'creditNoteNumber',
-                      width: 180,
-                      render: (value) => <strong>#{value || '—'}</strong>,
-                    },
-
-                    {
-                      title: 'Date',
-                      dataIndex: 'creditNoteDate',
-                      key: 'creditNoteDate',
-                      width: 170,
-                      render: (value) =>
-                        value
-                          ? new Date(value).toLocaleString('en-IN', {
+                  {/* Credit note metadata */}
+                  <div className="fv2-orderpage-21b3c1d4be">
+                    <div>
+                      <div className="text-muted small">Credit Note Date</div>
+                      <div>
+                        {record.creditNoteDate
+                          ? new Date(record.creditNoteDate).toLocaleString('en-IN', {
                               day: '2-digit',
                               month: 'short',
                               year: 'numeric',
                               hour: '2-digit',
                               minute: '2-digit',
                             })
-                          : '—',
-                    },
+                          : '—'}
+                      </div>
+                    </div>
 
-                    {
-                      title: 'Items',
-                      key: 'itemCount',
-                      width: 90,
-                      align: 'center',
-                      render: (_, record) => <Tag>{(record.items || []).length}</Tag>,
-                    },
+                    <div>
+                      <div className="text-muted small">Issued On</div>
+                      <div>
+                        {record.createdAt
+                          ? new Date(record.createdAt).toLocaleString('en-IN', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })
+                          : '—'}
+                      </div>
+                    </div>
 
-                    {
-                      title: 'Qty Returned',
-                      dataIndex: 'totalQuantity',
-                      key: 'totalQuantity',
-                      width: 120,
-                      align: 'center',
-                      render: (value) => Number(value || 0).toFixed(2),
-                    },
+                    <div>
+                      <div className="text-muted small">Status</div>
+                      <div>
+                        <Tag
+                          color={
+                            record.status === 'CANCELED'
+                              ? 'red'
+                              : record.status === 'ISSUED'
+                                ? 'purple'
+                                : 'default'
+                          }
+                        >
+                          {record.status || 'ISSUED'}
+                        </Tag>
+                      </div>
+                    </div>
 
-                    {
-                      title: 'Amount',
-                      dataIndex: 'totalAmount',
-                      key: 'totalAmount',
-                      width: 140,
-                      align: 'right',
-                      render: (value) =>
-                        Number(value || 0).toLocaleString('en-IN', {
+                    <div>
+                      <div className="text-muted small">Total Quantity</div>
+                      <div>{Number(record.totalQuantity || 0).toFixed(2)}</div>
+                    </div>
+
+                    <div>
+                      <div className="text-muted small">Total Amount</div>
+                      <div className="fv2-orderpage-479c3f76d7">
+                        {Number(record.totalAmount || 0).toLocaleString('en-IN', {
                           style: 'currency',
                           currency: 'INR',
                           maximumFractionDigits: 2,
-                        }),
-                    },
+                        })}
+                      </div>
+                    </div>
 
-                    {
-                      title: 'Status',
-                      dataIndex: 'status',
-                      key: 'status',
-                      width: 120,
-                      render: (value) => (
-                        <Tag
-                          color={
-                            value === 'CANCELED' ? 'red' : value === 'ISSUED' ? 'purple' : 'default'
-                          }
-                        >
-                          {value || 'ISSUED'}
-                        </Tag>
-                      ),
-                    },
-
-                    {
-                      title: 'Document',
-                      key: 'document',
-                      width: 140,
-                      render: (_, record) =>
-                        record.creditNoteLink ? (
+                    <div>
+                      <div className="text-muted small">Document</div>
+                      <div>
+                        {record.creditNoteLink ? (
                           <a href={record.creditNoteLink} target="_blank" rel="noopener noreferrer">
-                            View
+                            View Credit Note
                           </a>
                         ) : (
                           '—'
-                        ),
-                    },
-                  ]}
-                />
-              )}
-            </Card>
-
-            {/* Addresses */}
-            <Row className="fv2-orderpage-38fbb98077" gutter={16}>
-              <Col xs={24} md={12}>
-                <Card
-                  title="Billing Address"
-                  extra={
-                    <Button
-                      type="link"
-                      icon={<EditOutlined />}
-                      onClick={() => setIsBillingModalVisible(true)}
-                    >
-                      {billingAddress ? 'Edit' : 'Add'}
-                    </Button>
-                  }
-                  className="address-card"
-                >
-                  {billingAddress ? (
-                    <div className="address-content">
-                      <div className="address-name">{customer.name || '—'}</div>
-                      <div>{billingAddress.street || '—'}</div>
-                      <div>
-                        {billingAddress.city}, {billingAddress.state} {billingAddress.postalCode}
+                        )}
                       </div>
-                      <div>{billingAddress.country || 'India'}</div>
                     </div>
-                  ) : (
-                    <Text type="secondary">No billing address set</Text>
-                  )}
-                </Card>
-              </Col>
 
-              <Col xs={24} md={12}>
-                <Card
-                  title="Shipping Address"
-                  extra={
-                    <Button
-                      type="link"
-                      icon={<EditOutlined />}
-                      onClick={() => setIsShippingModalVisible(true)}
-                    >
-                      {shippingAddress ? 'Edit' : 'Add'}
-                    </Button>
-                  }
-                  className="address-card"
-                >
-                  {shippingAddress ? (
-                    <div className="address-content">
-                      <div className="address-name">{customer.name || '—'}</div>
-                      <div>{shippingAddress.street || shippingAddress.address || '—'}</div>
+                    {record.reason && (
                       <div>
-                        {shippingAddress.city}, {shippingAddress.state} {shippingAddress.postalCode}
-                      </div>
-                      <div>{shippingAddress.country || 'India'}</div>
-                    </div>
-                  ) : (
-                    <Text type="secondary">No shipping address set</Text>
-                  )}
-                </Card>
-              </Col>
-            </Row>
-          </Col>
-
-          {/* ── SIDEBAR ───────────────────────────────────────────────────── */}
-          <Col xs={24} lg={8} xl={6}>
-            <Space className="fv2-orderpage-3cef3f5740" direction="vertical" size={20}>
-              {/* Customer */}
-              <Card className="info-card">
-                <div className="customer-info">
-                  <div className="avatar-circle">{customer.name?.[0]?.toUpperCase() || '?'}</div>
-                  <div>
-                    <div className="customer-name">{customer.name || '—'}</div>
-                    <div className="customer-contact">{customer.email || '—'}</div>
-                    <div className="customer-contact">{customer.mobileNumber || '—'}</div>
-                  </div>
-                </div>
-              </Card>
-
-              {/* Order Summary */}
-              <Card title="Order Summary" className="info-card">
-                <dl className="summary-list">
-                  <dt>Order No</dt>
-                  <dd>{order.orderNo}</dd>
-                  <dt>Created</dt>
-                  <dd>{new Date(order.createdAt).toLocaleDateString()}</dd>
-                  <dt>Final Amount</dt>
-                  <dd className="highlight">₹{finalAmount.toFixed(2)}</dd>
-                </dl>
-              </Card>
-
-              {/* Documents */}
-              <Card title="Documents" className="documents-card">
-                <div className="document-item">
-                  <div className="document-label">
-                    <FilePdfOutlined /> Invoice
-                  </div>
-                  {invoiceUrl ? (
-                    <Space>
-                      <a href={invoiceUrl} target="_blank" rel="noopener noreferrer">
-                        View
-                      </a>
-                      <Button
-                        icon={<DownloadOutlined />}
-                        size="small"
-                        onClick={() => handleDownloadFile('invoice')}
-                      >
-                        Download
-                      </Button>
-                    </Space>
-                  ) : (
-                    <Upload
-                      accept="application/pdf"
-                      beforeUpload={() => false}
-                      onChange={handleInvoiceChange}
-                      fileList={invoiceFile ? [{ name: invoiceFile.name, status: 'done' }] : []}
-                    >
-                      <Button size="small">Upload Invoice</Button>
-                    </Upload>
-                  )}
-                  {invoiceFile && (
-                    <Button
-                      className="fv2-orderpage-152e04ca83"
-                      type="primary"
-                      size="small"
-                      onClick={handleInvoiceSubmit}
-                      loading={isUploading}
-                    >
-                      Confirm Upload
-                    </Button>
-                  )}
-                </div>
-
-                <div className="document-item fv2-orderpage-5bdf204e0a">
-                  <div className="document-label">
-                    <FilePdfOutlined /> Gate Pass
-                  </div>
-                  {gatePassUrl ? (
-                    <Space>
-                      <a href={gatePassUrl} target="_blank" rel="noopener noreferrer">
-                        View
-                      </a>
-                      <Button
-                        icon={<DownloadOutlined />}
-                        size="small"
-                        onClick={() => handleDownloadFile('gatepass')}
-                      >
-                        Download
-                      </Button>
-                    </Space>
-                  ) : isDispatched ? (
-                    <Text type="secondary">Dispatched – cannot modify</Text>
-                  ) : (
-                    <Upload
-                      accept="application/pdf,image/*"
-                      beforeUpload={() => false}
-                      onChange={handleGatePassChange}
-                      fileList={gatePassFile ? [{ name: gatePassFile.name, status: 'done' }] : []}
-                    >
-                      <Button size="small">Upload Gate Pass</Button>
-                    </Upload>
-                  )}
-                  {gatePassFile && !isDispatched && (
-                    <Button
-                      className="fv2-orderpage-152e04ca83"
-                      type="primary"
-                      size="small"
-                      onClick={handleGatePassSubmit}
-                      loading={isGatePassUploading}
-                    >
-                      Confirm Upload
-                    </Button>
-                  )}
-                </div>
-
-                {/* ← NEW: Receiving Document */}
-                <div className="document-item fv2-orderpage-5bdf204e0a">
-                  <div className="document-label">
-                    <FilePdfOutlined /> Receiving Document
-                  </div>
-                  {receivingDocUrl ? (
-                    <Space>
-                      <a href={receivingDocUrl} target="_blank" rel="noopener noreferrer">
-                        View
-                      </a>
-                    </Space>
-                  ) : (
-                    <Upload
-                      accept="application/pdf,image/*"
-                      beforeUpload={() => false}
-                      onChange={handleReceivingDocChange}
-                      fileList={
-                        receivingDocFile ? [{ name: receivingDocFile.name, status: 'done' }] : []
-                      }
-                    >
-                      <Button size="small">Upload Receiving Doc</Button>
-                    </Upload>
-                  )}
-                  {receivingDocFile && (
-                    <Button
-                      className="fv2-orderpage-152e04ca83"
-                      type="primary"
-                      size="small"
-                      onClick={handleReceivingDocSubmit}
-                      loading={isReceivingDocUploading}
-                    >
-                      Confirm Upload
-                    </Button>
-                  )}
-                </div>
-              </Card>
-
-              {/* ← NEW: Order Activity */}
-              <Card
-                title={
-                  <span>
-                    <HistoryOutlined /> Order Activity
-                  </span>
-                }
-                className="info-card"
-              >
-                {activityLoading ? (
-                  <div className="fv2-orderpage-8c88e20768">
-                    <Loader size="small" />
-                  </div>
-                ) : activities.length === 0 ? (
-                  <Empty description="No activity yet" image={Empty.PRESENTED_IMAGE_SIMPLE} />
-                ) : (
-                  <>
-                    <Timeline
-                      items={activities.map((a) => ({
-                        color: ACTIVITY_TAG_COLOR[a.action] || 'gray',
-                        children: (
-                          <div key={a.id}>
-                            <Tag color={ACTIVITY_TAG_COLOR[a.action] || 'default'}>
-                              {a.action?.replace(/_/g, ' ')}
-                            </Tag>
-                            <div className="fv2-orderpage-deec0bd174">{a.description}</div>
-                            <Text className="fv2-orderpage-f9b44163b4" type="secondary">
-                              {new Date(a.createdAt).toLocaleString()}
-                            </Text>
-                          </div>
-                        ),
-                      }))}
-                    />
-                    {activityTotal > activityLimit && (
-                      <div className="fv2-orderpage-a19ba16f28">
-                        <Pagination
-                          size="small"
-                          current={activityPage}
-                          pageSize={activityLimit}
-                          total={activityTotal}
-                          onChange={setActivityPage}
-                          showSizeChanger={false}
-                        />
+                        <div className="text-muted small">Reason</div>
+                        <div>{record.reason}</div>
                       </div>
                     )}
-                  </>
+
+                    {record.remarks && (
+                      <div>
+                        <div className="text-muted small">Remarks</div>
+                        <div>{record.remarks}</div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ),
+
+              rowExpandable: (record) => Array.isArray(record.items) && record.items.length > 0,
+            }}
+            columns={[
+              {
+                title: 'Credit Note #',
+                dataIndex: 'creditNoteNumber',
+                key: 'creditNoteNumber',
+                width: 180,
+                render: (value) => <strong>#{value || '—'}</strong>,
+              },
+
+              {
+                title: 'Date',
+                dataIndex: 'creditNoteDate',
+                key: 'creditNoteDate',
+                width: 170,
+                render: (value) =>
+                  value
+                    ? new Date(value).toLocaleString('en-IN', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })
+                    : '—',
+              },
+
+              {
+                title: 'Items',
+                key: 'itemCount',
+                width: 90,
+                align: 'center',
+                render: (_, record) => <Tag>{(record.items || []).length}</Tag>,
+              },
+
+              {
+                title: 'Qty Returned',
+                dataIndex: 'totalQuantity',
+                key: 'totalQuantity',
+                width: 120,
+                align: 'center',
+                render: (value) => Number(value || 0).toFixed(2),
+              },
+
+              {
+                title: 'Amount',
+                dataIndex: 'totalAmount',
+                key: 'totalAmount',
+                width: 140,
+                align: 'right',
+                render: (value) =>
+                  Number(value || 0).toLocaleString('en-IN', {
+                    style: 'currency',
+                    currency: 'INR',
+                    maximumFractionDigits: 2,
+                  }),
+              },
+
+              {
+                title: 'Status',
+                dataIndex: 'status',
+                key: 'status',
+                width: 120,
+                render: (value) => (
+                  <Tag
+                    color={value === 'CANCELED' ? 'red' : value === 'ISSUED' ? 'purple' : 'default'}
+                  >
+                    {value || 'ISSUED'}
+                  </Tag>
+                ),
+              },
+
+              {
+                title: 'Document',
+                key: 'document',
+                width: 140,
+                render: (_, record) =>
+                  record.creditNoteLink ? (
+                    <a href={record.creditNoteLink} target="_blank" rel="noopener noreferrer">
+                      View
+                    </a>
+                  ) : (
+                    '—'
+                  ),
+              },
+            ]}
+          />
+        )}
+      </Card>
+    </div>
+  );
+
+  const activityPanel = (
+    <div className="order-detail-stack">
+      <Card
+        title={
+          <span>
+            <HistoryOutlined /> Order Activity
+          </span>
+        }
+        className="info-card"
+      >
+        {activityLoading ? (
+          <div className="fv2-orderpage-8c88e20768">
+            <Loader size="small" />
+          </div>
+        ) : activities.length === 0 ? (
+          <Empty description="No activity yet" image={Empty.PRESENTED_IMAGE_SIMPLE} />
+        ) : (
+          <>
+            <Timeline
+              items={activities.map((a) => ({
+                color: ACTIVITY_TAG_COLOR[a.action] || 'gray',
+                children: (
+                  <div key={a.id}>
+                    <Tag color={ACTIVITY_TAG_COLOR[a.action] || 'default'}>
+                      {a.action?.replace(/_/g, ' ')}
+                    </Tag>
+                    <div className="fv2-orderpage-deec0bd174">{a.description}</div>
+                    <Text className="fv2-orderpage-f9b44163b4" type="secondary">
+                      {new Date(a.createdAt).toLocaleString()}
+                    </Text>
+                  </div>
+                ),
+              }))}
+            />
+            {activityTotal > activityLimit && (
+              <div className="fv2-orderpage-a19ba16f28">
+                <Pagination
+                  size="small"
+                  current={activityPage}
+                  pageSize={activityLimit}
+                  total={activityTotal}
+                  onChange={setActivityPage}
+                  showSizeChanger={false}
+                />
+              </div>
+            )}
+          </>
+        )}
+      </Card>
+      <Card
+        title={<span className="fv2-orderpage-276616ef8e">Comments</span>}
+        className="comments-section"
+
+        bodyStyle={{ padding: 16 }}
+      >
+        {/* Input Section */}
+        <div className="fv2-orderpage-9d737679a0">
+          <Input.TextArea
+            className="fv2-orderpage-a280f45889"
+            rows={2}
+            placeholder="Write a comment..."
+            value={newComment}
+            onChange={(e) => setNewComment(e.target.value)}
+          />
+
+          <Button
+            className="fv2-orderpage-004506b66e"
+            type="primary"
+            icon={<SendOutlined />}
+            onClick={handleAddComment}
+            disabled={!newComment.trim()}
+          >
+            Send
+          </Button>
+        </div>
+
+        {/* Content Section */}
+        {commentLoading ? (
+          <div className="fv2-orderpage-e80842e9ac">
+            <Loader />
+          </div>
+        ) : comments.length === 0 ? (
+          <Text className="fv2-orderpage-012af863c2" type="secondary">
+            No comments yet.
+          </Text>
+        ) : (
+          <div className="comments-list fv2-orderpage-cc5cf43db9">
+            {commentData?.comments?.map((c) => (
+              <div className="fv2-orderpage-add6f2e5a0" key={c._id}>
+                <CommentRow
+                  comment={c}
+                  onDelete={handleDeleteComment}
+                  currentUserId={String(user.userId || '').trim()}
+                />
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+
+  const documentsPanel = (
+    <Card title="Documents" className="documents-card">
+      <div className="document-item">
+        <div className="document-label">
+          <FilePdfOutlined /> Invoice
+        </div>
+        {invoiceUrl ? (
+          <Space>
+            <a href={invoiceUrl} target="_blank" rel="noopener noreferrer">
+              View
+            </a>
+            <Button
+              icon={<DownloadOutlined />}
+              size="small"
+              onClick={() => handleDownloadFile('invoice')}
+            >
+              Download
+            </Button>
+          </Space>
+        ) : (
+          <Upload
+            accept="application/pdf"
+            beforeUpload={() => false}
+            onChange={handleInvoiceChange}
+            fileList={invoiceFile ? [{ name: invoiceFile.name, status: 'done' }] : []}
+          >
+            <Button size="small">Upload Invoice</Button>
+          </Upload>
+        )}
+        {invoiceFile && (
+          <Button
+            className="fv2-orderpage-152e04ca83"
+            type="primary"
+            size="small"
+            onClick={handleInvoiceSubmit}
+            loading={isUploading}
+          >
+            Confirm Upload
+          </Button>
+        )}
+      </div>
+
+      <div className="document-item fv2-orderpage-5bdf204e0a">
+        <div className="document-label">
+          <FilePdfOutlined /> Gate Pass
+        </div>
+        {gatePassUrl ? (
+          <Space>
+            <a href={gatePassUrl} target="_blank" rel="noopener noreferrer">
+              View
+            </a>
+            <Button
+              icon={<DownloadOutlined />}
+              size="small"
+              onClick={() => handleDownloadFile('gatepass')}
+            >
+              Download
+            </Button>
+          </Space>
+        ) : isDispatched ? (
+          <Text type="secondary">Dispatched – cannot modify</Text>
+        ) : (
+          <Upload
+            accept="application/pdf,image/*"
+            beforeUpload={() => false}
+            onChange={handleGatePassChange}
+            fileList={gatePassFile ? [{ name: gatePassFile.name, status: 'done' }] : []}
+          >
+            <Button size="small">Upload Gate Pass</Button>
+          </Upload>
+        )}
+        {gatePassFile && !isDispatched && (
+          <Button
+            className="fv2-orderpage-152e04ca83"
+            type="primary"
+            size="small"
+            onClick={handleGatePassSubmit}
+            loading={isGatePassUploading}
+          >
+            Confirm Upload
+          </Button>
+        )}
+      </div>
+
+      {/* ← NEW: Receiving Document */}
+      <div className="document-item fv2-orderpage-5bdf204e0a">
+        <div className="document-label">
+          <FilePdfOutlined /> Receiving Document
+        </div>
+        {receivingDocUrl ? (
+          <Space>
+            <a href={receivingDocUrl} target="_blank" rel="noopener noreferrer">
+              View
+            </a>
+          </Space>
+        ) : (
+          <Upload
+            accept="application/pdf,image/*"
+            beforeUpload={() => false}
+            onChange={handleReceivingDocChange}
+            fileList={receivingDocFile ? [{ name: receivingDocFile.name, status: 'done' }] : []}
+          >
+            <Button size="small">Upload Receiving Doc</Button>
+          </Upload>
+        )}
+        {receivingDocFile && (
+          <Button
+            className="fv2-orderpage-152e04ca83"
+            type="primary"
+            size="small"
+            onClick={handleReceivingDocSubmit}
+            loading={isReceivingDocUploading}
+          >
+            Confirm Upload
+          </Button>
+        )}
+      </div>
+    </Card>
+  );
+
+  const customerName = customer.name || order.customer?.name || '—';
+  const { ordered, shipped, remainingQty } = getOrderDispatchProgress(mergedProducts, dispatches);
+  const canRecordPayment = can('orders', 'edit') && balance?.billable && balance.due > 0;
+  const moreActions = [
+    ...(canDispatchThisOrder
+      ? [
+          {
+            key: 'pick',
+            label: pickBusy ? 'Preparing pick list…' : 'Pick list',
+            icon: <PrinterOutlined />,
+            disabled: pickBusy,
+            onClick: openPickList,
+          },
+        ]
+      : []),
+    {
+      key: 'summary',
+      label: summaryDownloading ? 'Downloading summary…' : 'Download summary',
+      icon: <DownloadOutlined />,
+      disabled: summaryDownloading,
+      onClick: downloadSummary,
+    },
+    ...(canCreateCreditNote
+      ? [
+          {
+            key: 'credit',
+            label: 'Add credit note',
+            icon: <RollbackOutlined />,
+            onClick: () => setShowCreditNoteModal(true),
+          },
+        ]
+      : []),
+    ...(can('orders', 'edit')
+      ? [
+          {
+            key: 'edit',
+            label: 'Edit order',
+            icon: <EditOutlined />,
+            onClick: () => navigate('/order/' + id + '/edit'),
+          },
+        ]
+      : []),
+    ...(can('orders', 'delete')
+      ? [{ key: 'delete', label: 'Delete order', danger: true, onClick: handleDeleteOrder }]
+      : []),
+  ];
+
+  return (
+    <div className="page-wrapper">
+      <div className="content order-details">
+        <Helmet>
+          <title>Order #{order.orderNo} | CM Trading</title>
+        </Helmet>
+        <Breadcrumb
+          items={[
+            { title: <Link to="/orders/list">Orders</Link> },
+            { title: 'Order #' + order.orderNo },
+          ]}
+        />
+
+        <Card>
+          <div className="fv2-orderpage-64c054e2c7">
+            <div>
+              <Space wrap size="middle">
+                <Title level={3} className="fv2-orderpage-4c1b226847">
+                  Order #{order.orderNo}
+                </Title>
+                <Badge
+                  status={
+                    order.status === 'ONHOLD'
+                      ? 'warning'
+                      : order.status === 'CANCELED'
+                        ? 'error'
+                        : order.status === 'DRAFT'
+                          ? 'default'
+                          : order.status === 'CLOSED'
+                            ? 'success'
+                            : 'processing'
+                  }
+                  text={order.status?.replace(/_/g, ' ')}
+                />
+              </Space>
+              <Space className="order-details-meta" wrap size="middle">
+                <Text type="secondary">
+                  Customer <Text strong>{customerName}</Text>
+                </Text>
+                <Text type="secondary">
+                  Created{' '}
+                  <Text strong>
+                    {order.createdAt ? new Date(order.createdAt).toLocaleDateString() : '—'}
+                  </Text>
+                </Text>
+                <Text type="secondary">
+                  Final amount <Text strong>{inr(finalAmount)}</Text>
+                </Text>
+              </Space>
+            </div>
+            <Space wrap>
+              {canDispatchThisOrder && (
+                <Button
+                  type="primary"
+                  icon={<CarOutlined />}
+                  onClick={() => setShowDispatchModal(true)}
+                >
+                  Dispatch
+                </Button>
+              )}
+              {canRecordPayment && (
+                <Button onClick={() => setShowPaymentModal(true)}>Record payment</Button>
+              )}
+              <Dropdown menu={{ items: moreActions }} trigger={['click']}>
+                <Button icon={<EllipsisOutlined />}>More</Button>
+              </Dropdown>
+            </Space>
+          </div>
+          <OrderProgress order={order} ordered={ordered} shipped={shipped} />
+        </Card>
+
+        <OrderNextSteps order={order} remainingQty={remainingQty} due={balance?.due || 0} />
+
+        <Row gutter={[12, 12]} aria-label="Order summary" className="order-details-summary">
+          {['Billed', 'Paid', 'Due'].map((label) => (
+            <Col xs={12} lg={6} key={label}>
+              <Card size="small">
+                <Statistic
+                  title={label}
+                  value={balance ? inr(balance[label.toLowerCase()]) : '—'}
+                />
+                {label === 'Billed' && balance?.credited > 0 && (
+                  <Text type="secondary">After credit notes of {inr(balance.credited)}</Text>
                 )}
               </Card>
-            </Space>
+            </Col>
+          ))}
+          <Col xs={12} lg={6}>
+            <Card size="small">
+              <Statistic title="Items dispatched" value={shipped + ' of ' + ordered} />
+              <Progress
+                percent={ordered ? Math.round((shipped / ordered) * 100) : 0}
+                size="small"
+                showInfo={false}
+              />
+            </Card>
           </Col>
         </Row>
 
-        {/* ── COMMENTS ──────────────────────────────────────────────────── */}
-        <Card
-          title={<span className="fv2-orderpage-276616ef8e">Comments</span>}
-          className="comments-section fv2-orderpage-3a7e90c01f"
-
-          bodyStyle={{ padding: 16 }}
-        >
-          {/* Input Section */}
-          <div className="fv2-orderpage-9d737679a0">
-            <Input.TextArea
-              className="fv2-orderpage-a280f45889"
-              rows={2}
-              placeholder="Write a comment..."
-              value={newComment}
-              onChange={(e) => setNewComment(e.target.value)}
-            />
-
-            <Button
-              className="fv2-orderpage-004506b66e"
-              type="primary"
-              icon={<SendOutlined />}
-              onClick={handleAddComment}
-              disabled={!newComment.trim()}
-            >
-              Send
-            </Button>
-          </div>
-
-          {/* Content Section */}
-          {commentLoading ? (
-            <div className="fv2-orderpage-e80842e9ac">
-              <Loader />
-            </div>
-          ) : comments.length === 0 ? (
-            <Text className="fv2-orderpage-012af863c2" type="secondary">
-              No comments yet.
-            </Text>
-          ) : (
-            <div className="comments-list fv2-orderpage-cc5cf43db9">
-              {commentData?.comments?.map((c) => (
-                <div className="fv2-orderpage-add6f2e5a0" key={c._id}>
-                  <CommentRow
-                    comment={c}
-                    onDelete={handleDeleteComment}
-                    currentUserId={String(user.userId || '').trim()}
-                  />
+        <Row gutter={[16, 16]} align="top">
+          <Col xs={24} lg={16} xl={18}>
+            <Card className="order-detail-workspace">
+              <Tabs
+                items={[
+                  { key: 'items', label: 'Items', children: itemsPanel },
+                  {
+                    key: 'stock',
+                    label: 'Stock',
+                    children: <OrderStockPanel orderId={id} status={order.status} />,
+                  },
+                  {
+                    key: 'payments',
+                    label: 'Payments',
+                    children: (
+                      <OrderPaymentsCard
+                        orderId={id}
+                        onRecordPayment={() => setShowPaymentModal(true)}
+                      />
+                    ),
+                  },
+                  {
+                    key: 'invoice-dispatch',
+                    label: 'Invoice & dispatch',
+                    children: invoiceDispatchPanel,
+                  },
+                  { key: 'activity', label: 'Activity', children: activityPanel },
+                ]}
+              />
+            </Card>
+          </Col>
+          <Col xs={24} lg={8} xl={6}>
+            <aside className="order-detail-stack" aria-label="Customer and documents">
+              <Card title="Customer" className="info-card">
+                <div className="customer-info">
+                  <div className="avatar-circle">
+                    {customerName === '—' ? '?' : customerName[0].toUpperCase()}
+                  </div>
+                  <div className="order-details-customer">
+                    <div className="customer-name">{customerName}</div>
+                    {customer.email && <div className="customer-contact">{customer.email}</div>}
+                    {customer.mobileNumber && (
+                      <div className="customer-contact">{customer.mobileNumber}</div>
+                    )}
+                  </div>
                 </div>
-              ))}
-            </div>
-          )}
-        </Card>
+                <Divider />
+                <OrderAddress
+                  title="Billing address"
+                  address={billingAddress}
+                  customerName={customerName}
+                  onEdit={() => setIsBillingModalVisible(true)}
+                />
+                <Divider />
+                <OrderAddress
+                  title="Shipping address"
+                  address={shippingAddress}
+                  customerName={customerName}
+                  onEdit={() => {
+                    if (shippingAddress?.addressId) setIsShippingModalVisible(true);
+                    else navigate(`/order/${id}/edit`);
+                  }}
+                />
+              </Card>
+              {documentsPanel}
+            </aside>
+          </Col>
+        </Row>
+
+        {showPaymentModal && balance && (
+          <RecordPaymentModal
+            open
+            onClose={() => setShowPaymentModal(false)}
+            orders={[{ ...balance, id, customerName }]}
+          />
+        )}
         {/* MODALS */}
         <DeleteModal
           item={deleteTarget}
@@ -1968,7 +2044,7 @@ const OrderPage = () => {
             visible={isBillingModalVisible}
             onClose={() => setIsBillingModalVisible(false)}
             onSave={refetchAddresses}
-            existingAddress={billingAddress}
+            existingAddress={billingAddress?.addressId ? billingAddress : undefined}
             selectedCustomer={order.createdFor}
           />
         )}

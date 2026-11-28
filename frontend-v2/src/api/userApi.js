@@ -18,6 +18,10 @@ export const userApi = baseApi.injectEndpoints({
       query: () => '/user/',
       providesTags: ['Users'],
     }),
+    getUsersByRole: builder.query({
+      query: ({ roleId, page, limit }) => ({ url: '/user/', params: { roleId, page, limit } }),
+      providesTags: ['Users'],
+    }),
     searchUser: builder.query({
       query: (query) => `/user/search?query=${query}`,
       providesTags: ['Users'],
@@ -103,6 +107,7 @@ export const {
   useGetProfileQuery,
   useUpdateProfileMutation,
   useGetAllUsersQuery,
+  useGetUsersByRoleQuery,
   useSearchUserQuery,
   useGetUserByIdQuery,
   useDeleteUserMutation,

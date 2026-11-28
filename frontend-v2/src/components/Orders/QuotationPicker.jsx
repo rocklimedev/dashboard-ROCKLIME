@@ -10,6 +10,7 @@ import dayjs from 'dayjs';
 import { quotationApi, useGetAllQuotationsQuery } from '../../api/quotationApi';
 import { orderStateFromQuotation } from '../Quotation/convertToOrder';
 import { QuotationStatusTag } from '../Quotation/QuotationPipeline';
+import QuotationOrderModal from './QuotationOrderModal';
 
 const { Text } = Typography;
 const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
@@ -45,10 +46,13 @@ export function QuotationPickList({ onPicked }) {
     setBusy(row.quotationId);
     try {
       const full = await dispatch(
-        quotationApi.endpoints.getQuotationById.initiate(row.quotationId, { forceRefetch: true }),
+        quotationApi.endpoints.getQuotationById.initiate(row.quotationId, {
+          forceRefetch: true,
+          subscribe: false,
+        }),
       ).unwrap();
-      onPicked?.();
-      navigate('/order/add', { state: orderStateFromQuotation(full) });
+      if (onPicked) onPicked(full);
+      else navigate('/order/add', { state: orderStateFromQuotation(full) });
     } catch (e) {
       toast.error(e?.data?.message || 'Could not open the quotation');
     } finally {
@@ -153,17 +157,31 @@ export function QuotationPickList({ onPicked }) {
   );
 }
 
-/** "New order" dialog: start from a quotation (one click) or a blank cart. */
 export default function NewOrderModal({ open, onClose }) {
+  return open ? <NewOrderPicker onClose={onClose} /> : null;
+}
+
+function NewOrderPicker({ onClose }) {
   const navigate = useNavigate();
+  const [quotation, setQuotation] = useState(null);
+
+  if (quotation) {
+    return (
+      <QuotationOrderModal
+        quotation={quotation}
+        onBack={() => setQuotation(null)}
+        onClose={onClose}
+      />
+    );
+  }
+
   return (
     <ModalShell
-      open={open}
+      open
       onCancel={onClose}
       width={760}
       title="New order"
       footer={null}
-      destroyOnClose
     >
       <div className="fv2-quotationpicker-3c2182b967">
         <Button
@@ -176,10 +194,9 @@ export default function NewOrderModal({ open, onClose }) {
         </Button>
       </div>
       <Text className="fv2-quotationpicker-f1abcbada3" type="secondary">
-        Pick the quotation the customer agreed to. The order opens with its products, prices,
-        discounts and GST.
+        Pick the agreed quotation, then choose the assignees and shipping address.
       </Text>
-      <QuotationPickList onPicked={onClose} />
+      <QuotationPickList onPicked={setQuotation} />
     </ModalShell>
   );
 }

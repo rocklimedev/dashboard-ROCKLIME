@@ -16,6 +16,10 @@ export function orderStateFromQuotation(q) {
     const unit = discountType === 'percent' ? price * (1 - discount / 100) : price - discount;
     return {
       id: item.productId,
+      name: item.name,
+      companyCode: item.companyCode,
+      productCode: item.productCode,
+      imageUrl: item.imageUrl,
       price: Number(price.toFixed(2)),
       quantity: qty,
       discount,

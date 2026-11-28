@@ -1,10 +1,12 @@
 import ModalShell from '../Common/ModalShell';
 import './DispatchModal.styles.css';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Radio, Table, InputNumber, Input, Upload, Button } from 'antd';
+import { Radio, Table, InputNumber, Input, Upload, Button, Tag, Space } from 'antd';
 import { toast } from 'sonner';
-import { UploadOutlined, FilePdfOutlined } from '@ant-design/icons';
+import { UploadOutlined, FilePdfOutlined, ReloadOutlined } from '@ant-design/icons';
 import { useCreateDispatchMutation, useGetOrderDispatchesQuery } from '../../api/orderApi';
+import { useGetOrderStockQuery } from '../../api/stockApi';
+import { fmtQty } from '../Stock/stockLabels';
 
 const { TextArea } = Input;
 
@@ -26,7 +28,7 @@ const { TextArea } = Input;
  */
 const DispatchModal = ({ visible, order, onClose, onSuccess }) => {
   const [dispatchType, setDispatchType] = useState('full');
-  const [quantities, setQuantities] = useState({});
+  const [partialQuantities, setPartialQuantities] = useState({});
 
   const [carrier, setCarrier] = useState('');
   const [trackingNumber, setTrackingNumber] = useState('');
@@ -43,14 +45,34 @@ const DispatchModal = ({ visible, order, onClose, onSuccess }) => {
   const [invoiceFile, setInvoiceFile] = useState(null);
   const [gatePassFile, setGatePassFile] = useState(null);
 
-  const { data: dispatchesData, isFetching: loadingDispatches } = useGetOrderDispatchesQuery(
-    order?.id,
-    {
-      skip: !visible || !order?.id,
-    },
-  );
+  const {
+    currentData: dispatchesData,
+    isFetching: loadingDispatches,
+    refetch: refreshDispatches,
+  } = useGetOrderDispatchesQuery(order?.id, {
+    skip: !visible || !order?.id,
+  });
 
   const [createDispatch, { isLoading: isSubmitting }] = useCreateDispatchMutation();
+  const {
+    currentData: orderStock,
+    isFetching: loadingStock,
+    isError: stockError,
+    refetch: refreshStock,
+  } = useGetOrderStockQuery(order?.id, {
+    skip: !visible || !order?.id,
+    refetchOnMountOrArgChange: true,
+  });
+
+  const reloadData = async () => {
+    const results = await Promise.allSettled([
+      refreshDispatches().unwrap(),
+      refreshStock().unwrap(),
+    ]);
+    if (results.some((result) => result.status === 'rejected')) {
+      toast.error('Could not refresh all dispatch data. Try again.');
+    }
+  };
 
   // ------------------------------------------------------------
   // Document availability — always requires a fresh file for
@@ -86,9 +108,11 @@ const DispatchModal = ({ visible, order, onClose, onSuccess }) => {
 
   const lines = useMemo(() => {
     const products = order?.products || [];
+    const stockByProduct = new Map((orderStock?.lines || []).map((line) => [line.productId, line]));
 
     return products.map((p) => {
       const productId = p.productId || p.id;
+      const stock = stockByProduct.get(productId);
 
       const orderedQty = Number(p.quantity) || 0;
 
@@ -99,14 +123,15 @@ const DispatchModal = ({ visible, order, onClose, onSuccess }) => {
       return {
         productId,
         name: p.name || 'Unknown Product',
-        productCode: p.productCode || '',
+        companyCode: p.companyCode || stock?.companyCode || '',
+        dispatchableNow: stock?.dispatchableNow,
         price: Number(p.price) || 0,
         orderedQty,
         dispatchedSoFar,
         remaining,
       };
     });
-  }, [order, alreadyDispatchedMap]);
+  }, [order, alreadyDispatchedMap, orderStock]);
 
   const hasAnythingRemaining = lines.some((line) => line.remaining > 0);
 
@@ -118,6 +143,7 @@ const DispatchModal = ({ visible, order, onClose, onSuccess }) => {
     if (!visible) return;
 
     setDispatchType('full');
+    setPartialQuantities({});
     setCarrier('');
     setTrackingNumber('');
     setRemarks('');
@@ -130,32 +156,15 @@ const DispatchModal = ({ visible, order, onClose, onSuccess }) => {
   }, [visible, order?.id]);
 
   // ------------------------------------------------------------
-  // Default quantities
+  // Use refreshed history to cap the pending selection.
   // ------------------------------------------------------------
 
-  useEffect(() => {
-    if (!visible) return;
-
-    if (dispatchType === 'full') {
-      const full = {};
-
-      lines.forEach((line) => {
-        full[line.productId] = line.remaining;
-      });
-
-      setQuantities(full);
-    } else {
-      const zeroed = {};
-
-      lines.forEach((line) => {
-        zeroed[line.productId] = 0;
-      });
-
-      setQuantities(zeroed);
-    }
-
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dispatchType, visible, dispatchesData]);
+  const quantities = Object.fromEntries(
+    lines.map(({ productId, remaining }) => [
+      productId,
+      dispatchType === 'full' ? remaining : Math.min(partialQuantities[productId] ?? 0, remaining),
+    ]),
+  );
 
   // ------------------------------------------------------------
   // Quantity change
@@ -164,7 +173,7 @@ const DispatchModal = ({ visible, order, onClose, onSuccess }) => {
   const handleQuantityChange = (productId, value, maxRemaining) => {
     const clamped = Math.max(0, Math.min(Number(value) || 0, maxRemaining));
 
-    setQuantities((prev) => ({
+    setPartialQuantities((prev) => ({
       ...prev,
       [productId]: clamped,
     }));
@@ -304,6 +313,27 @@ const DispatchModal = ({ visible, order, onClose, onSuccess }) => {
       title: 'Product',
       dataIndex: 'name',
     },
+    {
+      title: 'Company code',
+      dataIndex: 'companyCode',
+      render: (value) => value || '—',
+    },
+    {
+      title: 'Stock',
+      key: 'stock',
+      render: (_, { dispatchableNow, remaining }) => {
+        if (!remaining) return '—';
+        if (loadingStock) return <Tag>Checking stock…</Tag>;
+        if (stockError || dispatchableNow == null) return <Tag>Stock unknown</Tag>;
+        if (dispatchableNow <= 0) return <Tag color="red">No stock</Tag>;
+        const available = Math.min(dispatchableNow, remaining);
+        return (
+          <Tag color={available < remaining ? 'orange' : 'green'}>
+            {fmtQty(available)} of {fmtQty(remaining)} available
+          </Tag>
+        );
+      },
+    },
 
     {
       title: 'Ordered',
@@ -355,11 +385,22 @@ const DispatchModal = ({ visible, order, onClose, onSuccess }) => {
       footer={hasAnythingRemaining ? undefined : null}
       okButtonProps={{
         loading: isSubmitting,
-        disabled: !hasAnythingRemaining || totalSelectedQty === 0 || !documentsReady,
+        disabled:
+          loadingDispatches || !hasAnythingRemaining || totalSelectedQty === 0 || !documentsReady,
       }}
-      width={720}
+      width={900}
       destroyOnClose
     >
+      <Space wrap className="fv2-dispatchmodal-b54871c723">
+        <Button
+          icon={<ReloadOutlined />}
+          loading={loadingDispatches || loadingStock}
+          disabled={!order?.id || isSubmitting}
+          onClick={reloadData}
+        >
+          Reload
+        </Button>
+      </Space>
       {!hasAnythingRemaining && !loadingDispatches ? (
         <div className="text-muted py-3">
           {lines.length === 0
@@ -375,7 +416,10 @@ const DispatchModal = ({ visible, order, onClose, onSuccess }) => {
           <Radio.Group
             className="fv2-dispatchmodal-b54871c723"
             value={dispatchType}
-            onChange={(e) => setDispatchType(e.target.value)}
+            onChange={(e) => {
+              setDispatchType(e.target.value);
+              setPartialQuantities({});
+            }}
           >
             <Radio.Button value="full">Full Dispatch</Radio.Button>
 
@@ -393,6 +437,7 @@ const DispatchModal = ({ visible, order, onClose, onSuccess }) => {
             dataSource={lines}
             pagination={false}
             loading={loadingDispatches}
+            scroll={{ x: 'max-content' }}
             size="small"
           />
 

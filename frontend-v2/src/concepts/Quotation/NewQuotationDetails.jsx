@@ -6,9 +6,9 @@ import './NewQuotationDetails.styles.css';
 // shown as the same PDF the customer receives (the Chhabra Marble format).
 import { useCallback, useEffect, useRef, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Button, Space, Typography, Alert, Select, Tag, Checkbox, Table } from 'antd';
+import { Button, Space, Typography, Alert, Select, Tag, Checkbox, Table, Tabs } from 'antd';
 import { toast } from 'sonner';
-import { ArrowLeftOutlined, FileExcelFilled } from '@ant-design/icons';
+import { ArrowLeftOutlined, FileExcelFilled, SettingOutlined } from '@ant-design/icons';
 import { Helmet } from 'react-helmet';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
@@ -68,8 +68,7 @@ export default function NewQuotationsDetails() {
   const [pdfStyle, setPdfStyle] = useState('detailed');
   const [pdfCover, setPdfCover] = useState(true);
   const [exportOptions, setExportOptions] = useState({ hidden: [] });
-  const [organizerOpen, setOrganizerOpen] = useState(false);
-  const [termsOpen, setTermsOpen] = useState(false);
+  const [exportView, setExportView] = useState(null);
   const [saveExportSettings, { isLoading: savingSettings }] =
     useSaveQuotationExportSettingsMutation();
   const { currentData: exportSettingsData, error: exportSettingsError } =
@@ -220,16 +219,92 @@ export default function NewQuotationsDetails() {
     );
 
   const pdfVersion = version !== 'current' ? version : null;
+  const formatTerms = (
+    <>
+      <p>Select Bold for any term to emphasize it in the quotation preview and PDF.</p>
+      {exportSettingsError ? (
+        <Alert type="error" message="Could not load quotation terms" />
+      ) : !exportSettingsData ? (
+        <Text>Loading terms…</Text>
+      ) : (exportSettingsData.terms || []).length === 0 ? (
+        <Text>No terms configured in company settings.</Text>
+      ) : (
+        <Space direction="vertical" size="middle">
+          {(exportSettingsData.terms || []).map((term, index) => (
+            <div key={`${index}:${term}`}>
+              <Checkbox
+                checked={(exportOptions.boldTerms || []).includes(term)}
+                onChange={(event) => {
+                  const checked = event.target.checked;
+                  setExportOptions((current) => ({
+                    ...current,
+                    boldTerms: checked
+                      ? [...new Set([...(current.boldTerms || []), term])]
+                      : (current.boldTerms || []).filter((value) => value !== term),
+                  }));
+                }}
+              >
+                Bold term {index + 1}
+              </Checkbox>
+              <div>
+                <Text strong={(exportOptions.boldTerms || []).includes(term)}>{term}</Text>
+              </div>
+            </div>
+          ))}
+        </Space>
+      )}
+    </>
+  );
+  const exportOptionProps = {
+    pdfOnly: true,
+    hasRooms: hasRoomAssignments(items),
+    exportOptions,
+    setExportOptions,
+    pages,
+    pageOrder,
+    setPageOrder,
+    setPdfCover,
+  };
   return (
     <>
       <QuotationExportOrganizer
-        open={organizerOpen}
-        onClose={() => setOrganizerOpen(false)}
+        open={exportView !== null}
+        expanded={exportView === 'expanded'}
+        onBack={() => setExportView('pages')}
+        onClose={() => setExportView(null)}
+        options={
+          <Tabs
+            className="quotation-export-sections"
+            tabPosition="left"
+            activeKey={exportView === 'expanded' ? 'pages' : exportView ?? 'fields'}
+            onChange={setExportView}
+            items={[
+              {
+                key: 'fields',
+                label: 'PDF Fields',
+                children: <DocumentExportOptions {...exportOptionProps} section="fields" />,
+              },
+              { key: 'terms', label: 'Format Terms', children: formatTerms },
+              {
+                key: 'pages',
+                label: 'PDF Pages',
+                children: (
+                  <DocumentExportOptions
+                    {...exportOptionProps}
+                    section="pages"
+                    onExpand={() => setExportView('expanded')}
+                  />
+                ),
+              },
+            ]}
+          />
+        }
         pages={pages}
         floors={asList(shown.floors)}
         pageOrder={pageOrder}
         setPageOrder={setPageOrder}
         saving={savingSettings}
+        saveDisabled={!exportSettingsData || Boolean(exportSettingsError)}
         downloading={downloading}
         onSave={async () => {
           try {
@@ -426,18 +501,9 @@ export default function NewQuotationsDetails() {
                     ]}
                   />
                 )}
-                <DocumentExportOptions
-                  onFormatTerms={() => setTermsOpen(true)}
-                  onExpand={() => setOrganizerOpen(true)}
-                  pdfOnly
-                  hasRooms={hasRoomAssignments(items)}
-                  exportOptions={exportOptions}
-                  setExportOptions={setExportOptions}
-                  pages={pages}
-                  pageOrder={pageOrder}
-                  setPageOrder={setPageOrder}
-                  setPdfCover={setPdfCover}
-                />
+                <Button icon={<SettingOutlined />} onClick={() => setExportView('fields')}>
+                  Export options
+                </Button>
                 <QuotationPdfActions
                   quotationId={id}
                   version={pdfVersion}
@@ -521,84 +587,6 @@ export default function NewQuotationsDetails() {
             />
           </div>
 
-          <ModalShell
-            title="Format quotation terms"
-            open={termsOpen}
-            onCancel={() => setTermsOpen(false)}
-            footer={
-              <Button
-                type="primary"
-                loading={savingSettings}
-                disabled={!exportSettingsData || !!exportSettingsError}
-                onClick={async () => {
-                  try {
-                    await saveExportSettings({
-                      id,
-                      version,
-                      settings: {
-                        style: pdfStyle,
-                        cover: pdfCover,
-                        hidden: exportOptions.hidden,
-                        boldTerms: exportOptions.boldTerms || [],
-                        pageLabels: pageOrder
-                          ? [
-                              ...new Set(
-                                pageOrder
-                                  .map((pageId) =>
-                                    pages
-                                      .find((p) => p.id === pageId)
-                                      ?.label.replace(/ \(continued \d+\)$/, ''),
-                                  )
-                                  .filter(Boolean),
-                              ),
-                            ]
-                          : null,
-                      },
-                    }).unwrap();
-                    toast.success('Term formatting saved');
-                    setTermsOpen(false);
-                  } catch (error) {
-                    toast.error(error?.data?.message || 'Could not save term formatting');
-                  }
-                }}
-              >
-                Save formatting
-              </Button>
-            }
-          >
-            <p>Select Bold for any term to emphasize it in the quotation preview and PDF.</p>
-            {exportSettingsError ? (
-              <Alert type="error" message="Could not load quotation terms" />
-            ) : !exportSettingsData ? (
-              <Text>Loading terms…</Text>
-            ) : (exportSettingsData.terms || []).length === 0 ? (
-              <Text>No terms configured in company settings.</Text>
-            ) : (
-              <Space direction="vertical" size="middle">
-                {(exportSettingsData.terms || []).map((term, index) => (
-                  <div key={`${index}:${term}`}>
-                    <Checkbox
-                      checked={(exportOptions.boldTerms || []).includes(term)}
-                      onChange={(event) => {
-                        const checked = event.target.checked;
-                        setExportOptions((current) => ({
-                          ...current,
-                          boldTerms: checked
-                            ? [...new Set([...(current.boldTerms || []), term])]
-                            : (current.boldTerms || []).filter((value) => value !== term),
-                        }));
-                      }}
-                    >
-                      Bold term {index + 1}
-                    </Checkbox>
-                    <div>
-                      <Text strong={(exportOptions.boldTerms || []).includes(term)}>{term}</Text>
-                    </div>
-                  </div>
-                ))}
-              </Space>
-            )}
-          </ModalShell>
           {/* The quotation exactly as the customer receives it */}
           <div className="fv2-newquotationdetails-b9e8e31578">
             <div className="fv2-newquotationdetails-8948c5d53f">

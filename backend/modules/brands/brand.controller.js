@@ -4,7 +4,25 @@ const { Brand, Product, sequelize } = models;
 const { replaceBrandCategories } = require('./brand-category-membership');
 const { ActivityLog } = require('../../models');
 const logActivity = require('../../utils/activityLogger');
+const sharp = require('sharp');
+const { uploadToFtp } = require('../../middleware/upload');
 const ADMIN_USER_ID = '2ef0f07a-a275-4fe1-832d-fe9a5d145f60';
+
+async function storeBrandLogo(file, existingValue) {
+  if (!file) return existingValue;
+
+  const image = await sharp(file.buffer).metadata().catch(() => null);
+  if (!image || !['jpeg', 'png', 'gif', 'webp'].includes(image.format)) {
+    throw Object.assign(new Error('Choose a JPG, PNG, GIF, or WebP image.'), { status: 400 });
+  }
+
+  try {
+    return await uploadToFtp(file.buffer, `logo.${image.format}`, { remoteDir: '/brand_logos' });
+  } catch (error) {
+    console.error('Brand logo upload failed:', error);
+    throw Object.assign(new Error('Could not upload the brand logo. Try again.'), { status: 502 });
+  }
+}
 
 // Get total products of a brand
 const getTotalProductOfBrand = async (req, res) => {
@@ -25,10 +43,11 @@ const getTotalProductOfBrand = async (req, res) => {
 const createBrand = async (req, res) => {
   try {
     const { brandName, brandSlug, logo } = req.body;
+    const logoUrl = await storeBrandLogo(req.file, logo);
 
     const brand = await sequelize.transaction(async (transaction) => {
       const created = await Brand.create(
-        { brandName, brandSlug, logo: logo || null },
+        { brandName, brandSlug, logo: logoUrl || null },
         { transaction },
       );
       await replaceBrandCategories(models, created.id, req.body.parentCategoryIds, transaction);
@@ -123,7 +142,8 @@ const updateBrand = async (req, res) => {
 
     if (brandName !== undefined) updateData.brandName = brandName;
     if (brandSlug !== undefined) updateData.brandSlug = brandSlug;
-    if (logo !== undefined) updateData.logo = logo;
+    const logoUrl = await storeBrandLogo(req.file, logo);
+    if (logoUrl !== undefined) updateData.logo = logoUrl;
 
     await sequelize.transaction(async (transaction) => {
       await brand.reload({ transaction, lock: transaction.LOCK.UPDATE });

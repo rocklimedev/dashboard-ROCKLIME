@@ -354,11 +354,18 @@ exports.getAllUsers = async (req, res) => {
       searchTerm = '',
       sortBy = 'Recently Added',
       status = 'All',
+      roleId,
     } = req.query;
     const offset = (page - 1) * limit;
 
     // Build where clause for filtering
     const where = {};
+    if (roleId !== undefined) {
+      if (typeof roleId !== 'string' || !roleId.trim()) {
+        return res.status(400).json({ message: 'Select a valid role.' });
+      }
+      where.roleId = roleId;
+    }
     if (searchTerm) {
       where[Op.or] = [
         { username: { [Op.like]: `%${searchTerm}%` } },
@@ -411,6 +418,7 @@ exports.getAllUsers = async (req, res) => {
 
     res.status(200).json({
       users: users.rows,
+      ...(where.roleId && { roleId: where.roleId }),
       total: users.count,
       page: parseInt(page),
       totalPages: Math.ceil(users.count / limit),

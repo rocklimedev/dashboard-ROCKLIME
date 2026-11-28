@@ -1,5 +1,19 @@
 import { baseApi } from '../store/baseApi';
 import { saveBrandCategories } from './saveBrandCategories';
+
+function brandRequestBody({ logoFile, ...brandData }) {
+  if (!logoFile) return brandData;
+
+  const body = new FormData();
+  body.append('logo', logoFile);
+  for (const field of ['brandName', 'brandSlug']) {
+    if (brandData[field] !== undefined) body.append(field, brandData[field]);
+  }
+  if (brandData.parentCategoryIds !== undefined)
+    body.append('parentCategoryIds', JSON.stringify(brandData.parentCategoryIds));
+  return body;
+}
+
 export const brandApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     saveBrandParentCategories: builder.mutation({
@@ -18,7 +32,7 @@ export const brandApi = baseApi.injectEndpoints({
       query: (brandData) => ({
         url: '/brands/add',
         method: 'POST',
-        body: brandData,
+        body: brandRequestBody(brandData),
       }),
       invalidatesTags: ['Brands', { type: 'BPC', id: 'LIST' }], // Refresh category memberships too
     }),
@@ -26,7 +40,7 @@ export const brandApi = baseApi.injectEndpoints({
       query: ({ id, ...brandData }) => ({
         url: `/brands/${id}`,
         method: 'PUT',
-        body: brandData,
+        body: brandRequestBody(brandData),
       }),
       invalidatesTags: ['Brands', { type: 'BPC', id: 'LIST' }], // Refresh category memberships too
     }),

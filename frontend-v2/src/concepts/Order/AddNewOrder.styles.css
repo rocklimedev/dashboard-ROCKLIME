@@ -65,3 +65,28 @@
   align-items: center;
   margin-bottom: 16px;
 }
+.order-editor-actions {
+  margin: 12px 0;
+}
+
+.order-editor-actions > .ant-card-body,
+.order-editor-tab-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.order-editor-actions .ant-breadcrumb,
+.order-editor-tab-next {
+  margin-inline-start: auto;
+}
+
+.order-editor-tab-actions {
+  margin-top: 16px;
+}
+
+.order-products-table {
+  display: flex;
+  min-width: 0;
+}

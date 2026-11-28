@@ -156,6 +156,11 @@
   font-size: var(--fv2-font-12px);
 }
 
+.qs-section-footer {
+  padding: 8px 12px;
+  border-top: 1px solid var(--fv2-color-f0f0f0);
+}
+
 .qs-section-empty {
   padding: 18px;
   text-align: center;
@@ -209,6 +214,9 @@
 .qs-readonly {
   color: var(--fv2-color-555);
 }
+.qs-price-cell {
+  white-space: nowrap;
+}
 .qs-total-cell {
   font-weight: 600;
 }
@@ -226,6 +234,10 @@
 }
 
 .qs-cell-input {
+  width: 100%;
+}
+
+.qs-product-code-search {
   width: 100%;
 }
 

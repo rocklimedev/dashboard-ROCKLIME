@@ -301,23 +301,41 @@ exports.productDetail = async (req, res) => {
 // GET /api/stock/orders/:orderId
 // ---------------------------------------------------------------------------
 async function readOrderStock(orderId) {
-  const { Order, StockReservation, Product } = m();
+  const { Order, StockReservation, Product, StockBalance, Warehouse } = m();
   const order = await Order.findByPk(orderId);
   if (!order) throw new stock.StockError('Order not found', 404);
   const needs = await stock.orderNeeds(order);
   const res = await StockReservation.findAll({ where: { orderId, status: 'ACTIVE' } });
   const reserved = res.reduce(
-    (a, r) => ({ ...a, [r.productId]: (a[r.productId] || 0) + r.quantity }),
+    (a, r) => ({ ...a, [r.productId]: (a[r.productId] || 0) + Number(r.quantity) }),
     {},
   );
   const holds = stock.HOLDING_STATUSES.includes(order.status);
   const products = needs.length
     ? await Product.findAll({
         where: { productId: needs.map((n) => n.productId) },
-        attributes: ['productId', 'name', 'quantity'],
+        attributes: ['productId', 'name', 'quantity', 'meta'],
       })
     : [];
   const pmap = Object.fromEntries(products.map((p) => [p.productId, p]));
+  const warehouse = needs.length
+    ? await Warehouse.findOne({
+        where: { active: true },
+        order: [['isDefault', 'DESC'], ['createdAt', 'ASC']],
+      })
+    : null;
+  const balances = warehouse
+    ? await StockBalance.findAll({
+        where: { warehouseId: warehouse.id, productId: needs.map((line) => line.productId) },
+        attributes: ['productId', 'onHand', 'reserved'],
+      })
+    : [];
+  const freeByProduct = new Map(
+    balances.map((balance) => [
+      balance.productId,
+      Math.max(0, Number(balance.onHand) - Number(balance.reserved)),
+    ]),
+  );
   return {
     orderId,
     orderNo: order.orderNo,
@@ -326,7 +344,9 @@ async function readOrderStock(orderId) {
     lines: needs.map((n) => ({
       ...n,
       name: pmap[n.productId]?.name,
+      companyCode: productCompanyCode(pmap[n.productId]) || null,
       reserved: reserved[n.productId] || 0,
+      dispatchableNow: (reserved[n.productId] || 0) + (freeByProduct.get(n.productId) || 0),
       backordered: holds ? Math.max(n.needed - (reserved[n.productId] || 0), 0) : 0,
       availableNow: Number(pmap[n.productId]?.quantity || 0),
     })),

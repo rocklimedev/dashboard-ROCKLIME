@@ -189,3 +189,48 @@
   background: var(--fv2-color-fafafa);
   border: 1px solid var(--fv2-color-f0f0f0);
 }
+.order-details {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.order-details-meta {
+  margin-top: 8px;
+}
+
+.order-details-summary .ant-card {
+  height: 100%;
+}
+
+.order-details-summary .ant-statistic-content {
+  font-size: var(--fv2-font-20px);
+  overflow-wrap: anywhere;
+}
+
+.order-detail-stack {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.order-detail-workspace .section-card {
+  margin-bottom: 0;
+}
+
+.order-details-customer {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.order-details .avatar-circle {
+  flex-shrink: 0;
+}
+
+.order-details-address-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}

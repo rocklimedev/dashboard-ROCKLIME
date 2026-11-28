@@ -25,6 +25,14 @@ export const rolesApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Roles'],
     }),
+    renameRole: builder.mutation({
+      query: ({ roleId, roleName }) => ({
+        url: `/roles/${roleId}`,
+        method: 'PATCH',
+        body: { roleName },
+      }),
+      invalidatesTags: ['Roles', 'Users'],
+    }),
     deleteRole: builder.mutation({
       query: (roleId) => ({
         url: `/roles/${roleId}`,
@@ -55,6 +63,7 @@ export const {
   useGetRolesQuery,
   useCreateRoleMutation,
   useUpdateRolePermissionsMutation,
+  useRenameRoleMutation,
   useDeleteRoleMutation,
   useAssignPermissionsToRoleMutation,
   useGetRoleQuery,

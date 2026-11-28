@@ -37,6 +37,21 @@ export const productApi = baseApi.injectEndpoints({
       ],
     }),
 
+    uploadProductPrimaryImage: builder.mutation({
+      query: ({ productId, file }) => {
+        const body = new FormData();
+        body.append('images', file);
+        return {
+          url: `/products/${encodeURIComponent(productId)}/primary-image`,
+          method: 'PATCH',
+          body,
+          formData: true,
+        };
+      },
+      invalidatesTags: (result, error, { productId }) =>
+        result ? ['Product', { type: 'Product', id: productId }] : [],
+    }),
+
     // REPLACE ALL KEYWORDS — CRITICAL ENDPOINT
     replaceAllKeywordsForProduct: builder.mutation({
       query: ({ productId, keywordIds = [] }) => ({
@@ -277,6 +292,7 @@ export const productApi = baseApi.injectEndpoints({
 export const {
   useCreateProductMutation,
   useUpdateProductMutation,
+  useUploadProductPrimaryImageMutation,
   useGetAllProductsQuery,
   useGetCompanyCodesQuery,
   useLazyGetAllProductsQuery, // ← useful for pagination

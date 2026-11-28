@@ -609,6 +609,40 @@ exports.deleteProduct = async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 // Update isFeatured status
 // ─────────────────────────────────────────────────────────────────────────────
+exports.uploadPrimaryImage = async (req, res) => {
+  if (req.files?.length !== 1) {
+    return res.status(400).json({ message: 'Choose one JPG, PNG, GIF, or WebP image.' });
+  }
+
+  try {
+    const imageUrl = await sequelize.transaction(async (transaction) => {
+      const product = await Product.findByPk(req.params.productId, {
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+      if (!product) return null;
+
+      const [file] = req.files;
+      const url = await uploadToFtp(file.buffer, file.originalname, {
+        remoteDir: '/product_images',
+      });
+      const images = parseJsonSafely(product.images, [], 'existing images');
+      const existingImages = Array.isArray(images) ? images : [];
+      await product.update(
+        { images: [url, ...existingImages.filter((image) => image && image !== url)] },
+        { transaction },
+      );
+      return url;
+    });
+
+    if (!imageUrl) return res.status(404).json({ message: 'Product not found' });
+    return res.json({ imageUrl });
+  } catch (error) {
+    console.error('Product image upload failed:', error);
+    return res.status(500).json({ message: 'Could not upload the product image. Try again.' });
+  }
+};
+
 exports.updateProductFeatured = async (req, res) => {
   const { productId } = req.params;
   const { isFeatured } = req.body;

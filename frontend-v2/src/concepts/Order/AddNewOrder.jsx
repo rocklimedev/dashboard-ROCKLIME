@@ -4,6 +4,9 @@ import { useNavigate, useParams, Link, useLocation } from 'react-router-dom';
 import { PlusOutlined, DeleteOutlined, UserAddOutlined, WarningOutlined } from '@ant-design/icons';
 import {
   Select,
+  Breadcrumb,
+  Card,
+  Tabs,
   Button,
   Input,
   Radio,
@@ -37,6 +40,7 @@ import AddAddress from '../../components/Address/AddAddressModal';
 import DatePicker from 'react-datepicker';
 import LowStockProductsModal from '../../components/Orders/LowStockProductsModal';
 import CreditAlert from '../../components/Customers/CreditAlert';
+import OrderProductsTable from '../../components/Orders/OrderProductsTable';
 const { Option } = Select;
 const { Text } = Typography;
 const { Panel } = Collapse;
@@ -84,9 +88,8 @@ const AddNewOrder = ({ adminName }) => {
   const [createCustomer] = useCreateCustomerMutation();
 
   const quotationData = location.state?.quotationData || {};
-  const [products, setProducts] = useState(
-    quotationData.products || [], // ← Pre-fill if from quotation
-  );
+  const [activeTab, setActiveTab] = useState('customer');
+  const hydratedOrderId = useRef(null);
   const [formData, setFormData] = useState({
     createdFor: quotationData.createdFor || '',
     createdBy: '',
@@ -105,7 +108,7 @@ const AddNewOrder = ({ adminName }) => {
     quotationId: quotationData.quotationId || '',
     masterPipelineNo: null,
     previousOrderNo: null,
-    shipTo: null,
+    shipTo: quotationData.shipTo || null,
     extraDiscountType: 'fixed',
     gst: quotationData.gst ? parseFloat(quotationData.gst) : null,
     extraDiscount: quotationData.extraDiscount ? parseFloat(quotationData.extraDiscount) : null,
@@ -114,7 +117,7 @@ const AddNewOrder = ({ adminName }) => {
   });
 
   /* ────────────────────── Queries (no loading) ────────────────────── */
-  const { data: orderData } = useOrderByIdQuery(id, {
+  const { currentData: orderData, isError: orderLoadError } = useOrderByIdQuery(id, {
     skip: !isEditMode || !id,
   });
   const { data: teamsData, refetch: refetchTeams } = useGetAllTeamsQuery();
@@ -128,6 +131,7 @@ const AddNewOrder = ({ adminName }) => {
   );
 
   const order = orderData?.order;
+  const products = (isEditMode ? order?.products : quotationData.products) ?? [];
   const teams = useMemo(
     () => (Array.isArray(teamsData?.teams) ? teamsData.teams : []),
     [teamsData],
@@ -199,7 +203,8 @@ const AddNewOrder = ({ adminName }) => {
   /* ────────────────────── Effects ────────────────────── */
   // populate edit mode
   useEffect(() => {
-    if (isEditMode && order && formData.orderNo !== order.orderNo) {
+    if (isEditMode && order && hydratedOrderId.current !== id) {
+      hydratedOrderId.current = id;
       setFormData({
         createdFor: order.createdFor || '',
         createdBy: order.createdBy || user.userId || '',
@@ -227,7 +232,7 @@ const AddNewOrder = ({ adminName }) => {
       setDescriptionLength((order.description || '').length);
       setAssignmentType(order.assignedTeamId ? 'team' : 'users');
     }
-  }, [isEditMode, order, user.userId]);
+  }, [id, isEditMode, order, user.userId]);
 
   // set createdBy
   useEffect(() => {
@@ -362,7 +367,8 @@ const AddNewOrder = ({ adminName }) => {
       description: '',
       invoiceLink: isEditMode ? '' : null,
       // orderNo removed
-      quotationId: '',
+      orderNo: formData.orderNo,
+      quotationId: formData.quotationId,
       masterPipelineNo: null,
       previousOrderNo: null,
       shipTo: null,
@@ -407,29 +413,41 @@ const AddNewOrder = ({ adminName }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (submissionInFlight.current) return;
+    if (isEditMode && hydratedOrderId.current !== id) return;
+    if (!isEditMode && !products.length) {
+      setActiveTab('products');
+      return toast.error('Start from a quotation or add products in the order cart.');
+    }
 
     // ---------- validation ----------
-    if (!formData.createdFor) return toast.error('Please select a Customer.');
+    const showValidation = (tab, message) => {
+      setActiveTab(tab);
+      toast.error(message);
+    };
+    if (!formData.createdFor) return showValidation('customer', 'Please select a Customer.');
     if (formData.secondaryUserId && !users.some((u) => u.userId === formData.secondaryUserId))
-      return toast.error('Selected Secondary User does not exist.');
+      return showValidation('team', 'Selected Secondary User does not exist.');
     if (formData.sourceType && !formData.source)
-      return toast.error('Please select a Source Customer for the selected Source Type.');
+      return showValidation(
+        'notes',
+        'Please select a Source Customer for the selected Source Type.',
+      );
 
     if (assignmentType === 'team' && !formData.assignedTeamId)
-      return toast.error('Please select a Team for assignment.');
+      return showValidation('team', 'Please select a Team for assignment.');
     if (assignmentType === 'users' && !formData.assignedUserId)
-      return toast.error('Please select at least a Primary User for assignment.');
+      return showValidation('team', 'Please select at least a Primary User for assignment.');
     if (
       assignmentType === 'users' &&
       formData.assignedUserId &&
       formData.secondaryUserId &&
       formData.assignedUserId === formData.secondaryUserId
     )
-      return toast.error('Primary and Secondary Users cannot be the same.');
+      return showValidation('team', 'Primary and Secondary Users cannot be the same.');
 
-    if (!formData.dueDate) return toast.error('Please select a due date.');
+    if (!formData.dueDate) return showValidation('customer', 'Please select a due date.');
     if (!validateFollowupDates())
-      return toast.error('Timeline dates cannot be after the due date.');
+      return showValidation('notes', 'Timeline dates cannot be after the due date.');
 
     if (formData.masterPipelineNo && !/^\d{1,2}\d{1,2}25\d{3,}$/.test(formData.masterPipelineNo))
       return toast.error('Master Pipeline Number must be DDMM25XXX.');
@@ -442,19 +460,14 @@ const AddNewOrder = ({ adminName }) => {
       return toast.error('Previous Order Number does not match any existing order.');
 
     if (!formData.shipTo && !useBillingAddress)
-      return toast.error('Please select a shipping address.');
+      return showValidation('customer', 'Please select a shipping address.');
 
     // ---------- payload ----------
     const sanitize = (v) => (v === '' || v == null ? null : v);
     const payload = {
       createdFor: formData.createdFor,
       createdBy: formData.createdBy,
-      products:
-        quotationData.products && quotationData.products.length > 0
-          ? quotationData.products
-          : products.length > 0
-            ? products
-            : [],
+      ...(!isEditMode ? { products } : {}),
       assignedTeamId:
         assignmentType === 'team' && formData.assignedTeamId ? formData.assignedTeamId : null,
       assignedUserId:
@@ -541,6 +554,508 @@ const AddNewOrder = ({ adminName }) => {
   };
 
   /* ────────────────────── JSX (no loading UI) ────────────────────── */
+  const customerAndSchedulePanel = (
+    <Row gutter={[16, 12]}>
+      {/* ---------- Customer ---------- */}
+      <Col xs={24} md={12}>
+        <FormSection>
+          <Text strong>
+            Customer <span className="fv2-addneworder-9dfaff592b">*</span>
+          </Text>
+          <Space className="fv2-addneworder-2ade9eb7d5" direction="horizontal">
+            <CompactSelect
+              className="fv2-addneworder-e007c174fc"
+              showSearch
+              value={formData.createdFor || undefined}
+              onChange={(v) => {
+                handleChange('createdFor', v);
+                handleChange('shipTo', null);
+                setUseBillingAddress(false);
+              }}
+              onSearch={debouncedCustomerSearch}
+              placeholder="Select a customer"
+              filterOption={false}
+            >
+              {filteredCustomers.length ? (
+                filteredCustomers.map((c) => (
+                  <Option key={c.customerId} value={c.customerId}>
+                    {c.name} ({c.email})
+                  </Option>
+                ))
+              ) : (
+                <Option disabled>No customers available</Option>
+              )}
+            </CompactSelect>
+
+            <Button type="primary" onClick={handleAddCustomer}>
+              +
+            </Button>
+          </Space>
+        </FormSection>
+      </Col>
+
+      {/* ---------- Shipping Address ---------- */}
+      <Col xs={24} md={12}>
+        <FormSection>
+          <Text strong>
+            Shipping Address <span className="fv2-addneworder-9dfaff592b">*</span>
+          </Text>
+          <Space className="fv2-addneworder-2ade9eb7d5" direction="horizontal">
+            <CompactSelect
+              className="fv2-addneworder-e007c174fc"
+              value={useBillingAddress ? 'sameAsBilling' : formData.shipTo || undefined}
+              onChange={handleAddressChange}
+              placeholder="Select shipping address"
+              disabled={!formData.createdFor}
+            >
+              {formData.createdFor && defaultAddress && (
+                <Option value="sameAsBilling">Same as Billing Address</Option>
+              )}
+              {!formData.createdFor ? (
+                <Option disabled>Please select a customer first</Option>
+              ) : filteredAddresses.length === 0 ? (
+                <Option disabled>No addresses available</Option>
+              ) : (
+                filteredAddresses.map((a) => (
+                  <Option key={a.addressId} value={a.addressId}>
+                    {`${a.street}, ${a.city}, ${a.state || ''}, ${
+                      a.postalCode
+                    }, ${a.country || 'India'}`}
+                  </Option>
+                ))
+              )}
+            </CompactSelect>
+
+            <Button
+              type="primary"
+              onClick={() => {
+                setShowAddAddressModal(true);
+              }}
+              disabled={!formData.createdFor}
+            >
+              +
+            </Button>
+          </Space>
+        </FormSection>
+      </Col>
+      {/* ---------- Due Date ---------- */}
+      <Col xs={24} md={12}>
+        <FormSection>
+          <Text strong>
+            Due Date <span className="fv2-addneworder-9dfaff592b">*</span>
+          </Text>
+          <DatePicker
+            selected={momentToDate(moment(formData.dueDate))}
+            onChange={(d) => handleChange('dueDate', dateToMomentStr(d))}
+            dateFormat="yyyy-MM-dd"
+            minDate={new Date()}
+            placeholderText="yyyy-mm-dd"
+            className="ant-input"
+            wrapperClassName="w-100"
+            customInput={<CompactInput />}
+          />
+        </FormSection>
+      </Col>
+
+      {/* ---------- Status ---------- */}
+      <Col xs={24} md={12}>
+        <FormSection>
+          <Text strong>Status</Text>
+          <CompactSelect
+            value={formData.status}
+            onChange={(v) => handleChange('status', v)}
+            placeholder="Select status"
+          >
+            {STATUS_VALUES.map((s) => (
+              <Option key={s} value={s}>
+                {s.charAt(0) + s.slice(1).toLowerCase().replace('_', ' ')}
+              </Option>
+            ))}
+          </CompactSelect>
+        </FormSection>
+      </Col>
+
+      {/* ---------- Priority ---------- */}
+      <Col xs={24} md={12}>
+        <FormSection>
+          <Text strong>Priority</Text>
+          <CompactSelect
+            value={formData.priority || undefined}
+            onChange={(v) => handleChange('priority', v)}
+            placeholder="Select priority"
+          >
+            <Option value="high">High</Option>
+            <Option value="medium">Medium</Option>
+            <Option value="low">Low</Option>
+          </CompactSelect>
+        </FormSection>
+      </Col>
+    </Row>
+  );
+  const teamPanel = (
+    <Row gutter={[16, 12]}>
+      {/* ---------- Assignment Type ---------- */}
+      <Col xs={24}>
+        <FormSection>
+          <Text strong>Assigned To</Text>
+          <Radio.Group
+            value={assignmentType}
+            onChange={(e) => {
+              const value = e.target.value;
+              setAssignmentType(value);
+
+              setFormData((p) => ({
+                ...p,
+                ...(value === 'team'
+                  ? { assignedUserId: '', secondaryUserId: '' }
+                  : { assignedTeamId: '' }),
+              }));
+            }}
+          >
+            <Radio value="team">Team</Radio>
+            <Radio value="users">Users</Radio>
+          </Radio.Group>
+        </FormSection>
+      </Col>
+
+      {/* ---------- Team / Users ---------- */}
+      {assignmentType === 'team' ? (
+        <Col xs={24}>
+          <FormSection>
+            <Text strong>Team</Text>
+            <Space className="fv2-addneworder-2ade9eb7d5" size={4}>
+              <CompactSelect
+                className="fv2-addneworder-e007c174fc"
+                value={formData.assignedTeamId || undefined}
+                onChange={(v) => handleChange('assignedTeamId', v)}
+                placeholder="Select team"
+              >
+                {teams.length ? (
+                  teams.map((t) => (
+                    <Option key={t.id} value={t.id}>
+                      {t.teamName} (
+                      {t.teammembers?.length
+                        ? t.teammembers.map((m) => m.userName).join(', ')
+                        : 'No members'}
+                      )
+                    </Option>
+                  ))
+                ) : (
+                  <Option disabled>No teams available</Option>
+                )}
+              </CompactSelect>
+              <Button type="primary" onClick={() => setShowNewTeamModal(true)}>
+                <PlusOutlined />
+              </Button>
+            </Space>
+          </FormSection>
+        </Col>
+      ) : (
+        <>
+          <Col xs={24} md={12}>
+            <FormSection>
+              <Text strong>
+                Primary User <span className="fv2-addneworder-9dfaff592b">*</span>
+              </Text>
+              <CompactSelect
+                value={formData.assignedUserId || undefined}
+                onChange={(v) => handleChange('assignedUserId', v)}
+                placeholder="Select primary user"
+              >
+                {users
+                  .filter((u) => u.userId !== formData.secondaryUserId)
+                  .map((u) => (
+                    <Option key={u.userId} value={u.userId}>
+                      {u.name || '—'}
+                    </Option>
+                  ))}
+                {users.length === 0 && <Option disabled>No users available</Option>}
+              </CompactSelect>
+            </FormSection>
+          </Col>
+          <Col xs={24} md={12}>
+            <FormSection>
+              <Text strong>Secondary User (Optional)</Text>
+              <CompactSelect
+                value={formData.secondaryUserId || undefined}
+                onChange={(v) => handleChange('secondaryUserId', v)}
+                placeholder="Select secondary user"
+                allowClear
+                disabled={!formData.assignedUserId}
+              >
+                {users
+                  .filter((u) => u.userId !== formData.assignedUserId)
+                  .map((u) => (
+                    <Option key={u.userId} value={u.userId}>
+                      {u.name || '—'}
+                    </Option>
+                  ))}
+                {users.length === 0 && <Option disabled>No users available</Option>}
+              </CompactSelect>
+            </FormSection>
+          </Col>
+        </>
+      )}
+    </Row>
+  );
+  const notesPanel = (
+    <Row gutter={[16, 12]}>
+      {/* ---------- Description ---------- */}
+      <Col xs={24}>
+        <FormSection>
+          <Text strong>Description</Text>
+          <CompactTextArea
+            value={formData.description}
+            onChange={(e) => {
+              handleChange('description', e.target.value);
+              setDescriptionLength(e.target.value?.length || 0);
+            }}
+            rows={3}
+            placeholder="Enter description"
+            maxLength={60}
+          />
+          <Text
+            style={{
+              color: descriptionLength > 60 ? 'red' : 'inherit',
+            }}
+          >
+            {descriptionLength}/60 Characters
+          </Text>
+        </FormSection>
+      </Col>
+
+      {/* ---------- Advanced Options ---------- */}
+      <Col xs={24}>
+        <Divider orientation="left">
+          <Button type="link" onClick={() => setAdvancedOpen(!advancedOpen)}>
+            Advanced Options {advancedOpen ? 'Hide' : 'Show'}
+          </Button>
+        </Divider>
+        <Collapse activeKey={advancedOpen ? ['1'] : []}>
+          <Panel header="" key="1">
+            <Row gutter={[16, 12]}>
+              {/* Source Type & Customer */}
+              <Col xs={24} md={12}>
+                <FormSection>
+                  <Text strong>Source Type</Text>
+                  <CompactSelect
+                    value={formData.sourceType || undefined}
+                    onChange={(v) => {
+                      handleChange('sourceType', v);
+                      handleChange('source', '');
+                    }}
+                    placeholder="Select source type"
+                    allowClear
+                  >
+                    {SOURCE_TYPES.map((t) => (
+                      <Option key={t} value={t}>
+                        {t}
+                      </Option>
+                    ))}
+                  </CompactSelect>
+                </FormSection>
+              </Col>
+              <Col xs={24} md={12}>
+                <FormSection>
+                  <Text strong>Source Customer</Text>
+                  <CompactSelect
+                    value={formData.source || undefined}
+                    onChange={(v) => handleChange('source', v)}
+                    placeholder="Select source customer"
+                    disabled={!formData.sourceType}
+                    allowClear
+                  >
+                    {sourceCustomers.map((c) => (
+                      <Option key={c.customerId} value={c.customerId}>
+                        {c.name} ({c.email})
+                      </Option>
+                    ))}
+                  </CompactSelect>
+                </FormSection>
+              </Col>
+
+              {/* Master & Previous */}
+              <Col xs={24} md={12}>
+                <FormSection>
+                  <Text strong>Master Pipeline Number</Text>
+                  <CompactSelect
+                    value={formData.masterPipelineNo || undefined}
+                    onChange={(v) => handleChange('masterPipelineNo', v)}
+                    placeholder="Select master order"
+                    allowClear
+                  >
+                    {orders
+                      .filter((o) => o.orderNo && o.orderNo !== formData.orderNo)
+                      .map((o) => (
+                        <Option key={o.orderNo} value={o.orderNo}>
+                          {o.orderNo}
+                        </Option>
+                      ))}
+                  </CompactSelect>
+                </FormSection>
+              </Col>
+              <Col xs={24} md={12}>
+                <FormSection>
+                  <Text strong>Previous Order Number</Text>
+                  <CompactSelect
+                    value={formData.previousOrderNo || undefined}
+                    onChange={(v) => handleChange('previousOrderNo', v)}
+                    placeholder="Select previous order"
+                    allowClear
+                  >
+                    {orders
+                      .filter((o) => o.orderNo && o.orderNo !== formData.orderNo)
+                      .map((o) => (
+                        <Option key={o.orderNo} value={o.orderNo}>
+                          {o.orderNo}
+                        </Option>
+                      ))}
+                  </CompactSelect>
+                </FormSection>
+              </Col>
+
+              {/* Shipping, GST, Discount */}
+              <Col xs={24} md={12}>
+                <FormSection>
+                  <Text strong>Shipping Cost</Text>
+                  <InputNumber
+                    className="fv2-addneworder-2ade9eb7d5"
+                    min={0}
+                    step={0.01}
+                    precision={2}
+
+                    value={formData.shipping}
+                    onChange={(v) => handleNumericChange('shipping', v)}
+                    placeholder="0.00"
+                    addonBefore="₹"
+                  />
+                </FormSection>
+              </Col>
+              <Col xs={24} md={12}>
+                <FormSection>
+                  <Text strong>GST (%)</Text>
+                  <InputNumber
+                    className="fv2-addneworder-2ade9eb7d5"
+                    min={0}
+                    max={100}
+                    step={0.01}
+                    precision={2}
+
+                    value={formData.gst}
+                    onChange={(v) => handleNumericChange('gst', v)}
+                    placeholder="18.00"
+                    addonAfter="%"
+                  />
+                </FormSection>
+              </Col>
+              <Col xs={24} md={12}>
+                <FormSection>
+                  <Text strong>Extra Discount</Text>
+                  <InputNumber
+                    value={formData.extraDiscount}
+                    onChange={(v) => {
+                      handleNumericChange('extraDiscount', v);
+                    }}
+                    min={0}
+                    precision={2}
+                    stringMode={false}
+                  />
+                </FormSection>
+              </Col>
+              <Col xs={24} md={12}>
+                <FormSection>
+                  <Text strong>Discount Type</Text>
+                  <Radio.Group
+                    value={formData.extraDiscountType}
+                    onChange={(e) => handleChange('extraDiscountType', e.target.value)}
+                  >
+                    <Radio value="fixed">Fixed (₹)</Radio>
+                    <Radio value="percent">Percent (%)</Radio>
+                  </Radio.Group>
+                </FormSection>
+              </Col>
+
+              {/* Invoice Link (edit only) */}
+              {isEditMode && (
+                <Col xs={24} md={12}>
+                  <FormSection>
+                    <Text strong>Invoice Link</Text>
+                    <CompactInput
+                      value={formData.invoiceLink || ''}
+                      onChange={(e) => handleChange('invoiceLink', e.target.value)}
+                      placeholder="Enter invoice link"
+                      disabled={!INVOICE_EDITABLE_STATUSES.includes(formData.status)}
+                    />
+                  </FormSection>
+                </Col>
+              )}
+
+              {/* Timeline Dates */}
+              <Col xs={24}>
+                <FormSection>
+                  <Text strong>Timeline Dates</Text>
+                  {formData.followupDates.map((d, i) => (
+                    <Space className="fv2-addneworder-8e2eeeb643" key={i} align="center" size={4}>
+                      <DatePicker
+                        selected={momentToDate(moment(d))}
+                        onChange={(date) => handleFollowupDateChange(i, moment(date))}
+                        dateFormat="yyyy-MM-dd"
+                        minDate={new Date()}
+                        maxDate={formData.dueDate ? moment(formData.dueDate).toDate() : null}
+                        placeholderText="yyyy-mm-dd"
+                        className="ant-input"
+                        wrapperClassName="w-100"
+                        customInput={<CompactInput />}
+                      />
+                      <Button
+                        type="text"
+                        danger
+                        icon={<DeleteOutlined />}
+                        onClick={() => removeFollowupDate(i)}
+                      />
+                    </Space>
+                  ))}
+                  <Button type="primary" onClick={addFollowupDate} icon={<PlusOutlined />}>
+                    Add Timeline Date
+                  </Button>
+                </FormSection>
+              </Col>
+            </Row>
+          </Panel>
+        </Collapse>
+      </Col>
+    </Row>
+  );
+
+  const orderTabs = [
+    {
+      key: 'customer',
+      label: 'Customer, address & schedule',
+      children: customerAndSchedulePanel,
+    },
+    {
+      key: 'products',
+      label: 'Products',
+      children: (
+        <>
+          {formData.quotationId && (
+            <Typography.Paragraph>
+              <Link to={'/quotation/' + formData.quotationId}>View source quotation</Link>
+            </Typography.Paragraph>
+          )}
+          {!isEditMode && !products.length && (
+            <Typography.Paragraph>
+              <Link to="/cart/order">Add products in the order cart</Link>
+            </Typography.Paragraph>
+          )}
+          <OrderProductsTable products={products} />
+        </>
+      ),
+    },
+    { key: 'team', label: 'Team', children: teamPanel },
+    { key: 'notes', label: 'Notes & advanced', children: notesPanel },
+  ];
+
   return (
     <div className="page-wrapper">
       <div className="content">
@@ -552,533 +1067,79 @@ const AddNewOrder = ({ adminName }) => {
               </Typography.Title>
               <Typography.Text type="secondary">Fill out the order details</Typography.Text>
             </div>
-            <Space>
+            <Space wrap>
               <Button danger icon={<WarningOutlined />} onClick={() => setShowLowStockModal(true)}>
                 Low Stock Products
               </Button>
               <Link to="/orders/list">
                 <Button type="default">Back</Button>
               </Link>
-
-              <Button type="default" onClick={clearForm}>
-                Clear
-              </Button>
             </Space>
           </HeaderContainer>
 
+          {formData.createdFor && (
+            <CreditAlert
+              className="fv2-addneworder-53e3541e7d"
+              customerId={formData.createdFor}
+              amount={products.reduce((sum, line) => sum + Number(line.total || 0), 0)}
+            />
+          )}
           <form onSubmit={handleSubmit}>
-            <Row gutter={[16, 12]}>
-              {/* ---------- Customer ---------- */}
-              <Col xs={24} md={12}>
-                <FormSection>
-                  <Text strong>
-                    Customer <span className="fv2-addneworder-9dfaff592b">*</span>
-                  </Text>
-                  <Space className="fv2-addneworder-2ade9eb7d5" direction="horizontal">
-                    <CompactSelect
-                      className="fv2-addneworder-e007c174fc"
-                      showSearch
-                      value={formData.createdFor || undefined}
-                      onChange={(v) => {
-                        handleChange('createdFor', v);
-                        handleChange('shipTo', null);
-                        setUseBillingAddress(false);
-                      }}
-                      onSearch={debouncedCustomerSearch}
-                      placeholder="Select a customer"
-                      filterOption={false}
-                    >
-                      {filteredCustomers.length ? (
-                        filteredCustomers.map((c) => (
-                          <Option key={c.customerId} value={c.customerId}>
-                            {c.name} ({c.email})
-                          </Option>
-                        ))
-                      ) : (
-                        <Option disabled>No customers available</Option>
-                      )}
-                    </CompactSelect>
-
-                    <Button type="primary" onClick={handleAddCustomer}>
-                      +
-                    </Button>
-                  </Space>
-                </FormSection>
-              </Col>
-
-              {formData.createdFor && (
-                <Col xs={24}>
-                  <CreditAlert
-                    className="fv2-addneworder-53e3541e7d"
-                    customerId={formData.createdFor}
-                    amount={
-                      quotationData.finalAmount ||
-                      products.reduce(
-                        (a, p) =>
-                          a +
-                          (Number(p.total) || (Number(p.price) || 0) * (Number(p.quantity) || 0)),
-                        0,
-                      )
-                    }
-                  />
-                </Col>
-              )}
-
-              {/* ---------- Shipping Address ---------- */}
-              <Col xs={24} md={12}>
-                <FormSection>
-                  <Text strong>
-                    Shipping Address <span className="fv2-addneworder-9dfaff592b">*</span>
-                  </Text>
-                  <Space className="fv2-addneworder-2ade9eb7d5" direction="horizontal">
-                    <CompactSelect
-                      className="fv2-addneworder-e007c174fc"
-                      value={useBillingAddress ? 'sameAsBilling' : formData.shipTo || undefined}
-                      onChange={handleAddressChange}
-                      placeholder="Select shipping address"
-                      disabled={!formData.createdFor}
-                    >
-                      {formData.createdFor && defaultAddress && (
-                        <Option value="sameAsBilling">Same as Billing Address</Option>
-                      )}
-                      {!formData.createdFor ? (
-                        <Option disabled>Please select a customer first</Option>
-                      ) : filteredAddresses.length === 0 ? (
-                        <Option disabled>No addresses available</Option>
-                      ) : (
-                        filteredAddresses.map((a) => (
-                          <Option key={a.addressId} value={a.addressId}>
-                            {`${a.street}, ${a.city}, ${a.state || ''}, ${
-                              a.postalCode
-                            }, ${a.country || 'India'}`}
-                          </Option>
-                        ))
-                      )}
-                    </CompactSelect>
-
-                    <Button
-                      type="primary"
-                      onClick={() => {
-                        setShowAddAddressModal(true);
-                      }}
-                      disabled={!formData.createdFor}
-                    >
-                      +
-                    </Button>
-                  </Space>
-                </FormSection>
-              </Col>
-
-              {/* ---------- Due Date ---------- */}
-              <Col xs={24} md={12}>
-                <FormSection>
-                  <Text strong>
-                    Due Date <span className="fv2-addneworder-9dfaff592b">*</span>
-                  </Text>
-                  <DatePicker
-                    selected={momentToDate(moment(formData.dueDate))}
-                    onChange={(d) => handleChange('dueDate', dateToMomentStr(d))}
-                    dateFormat="yyyy-MM-dd"
-                    minDate={new Date()}
-                    placeholderText="yyyy-mm-dd"
-                    className="ant-input"
-                    wrapperClassName="w-100"
-                    customInput={<CompactInput />}
-                  />
-                </FormSection>
-              </Col>
-
-              {/* ---------- Status ---------- */}
-              <Col xs={24} md={12}>
-                <FormSection>
-                  <Text strong>Status</Text>
-                  <CompactSelect
-                    value={formData.status}
-                    onChange={(v) => handleChange('status', v)}
-                    placeholder="Select status"
-                  >
-                    {STATUS_VALUES.map((s) => (
-                      <Option key={s} value={s}>
-                        {s.charAt(0) + s.slice(1).toLowerCase().replace('_', ' ')}
-                      </Option>
-                    ))}
-                  </CompactSelect>
-                </FormSection>
-              </Col>
-
-              {/* ---------- Priority ---------- */}
-              <Col xs={24} md={12}>
-                <FormSection>
-                  <Text strong>Priority</Text>
-                  <CompactSelect
-                    value={formData.priority || undefined}
-                    onChange={(v) => handleChange('priority', v)}
-                    placeholder="Select priority"
-                  >
-                    <Option value="high">High</Option>
-                    <Option value="medium">Medium</Option>
-                    <Option value="low">Low</Option>
-                  </CompactSelect>
-                </FormSection>
-              </Col>
-
-              {/* ---------- Assignment Type ---------- */}
-              <Col xs={24}>
-                <FormSection>
-                  <Text strong>Assigned To</Text>
-                  <Radio.Group
-                    value={assignmentType}
-                    onChange={(e) => {
-                      const value = e.target.value;
-                      setAssignmentType(value);
-
-                      setFormData((p) => ({
-                        ...p,
-                        ...(value === 'team'
-                          ? { assignedUserId: '', secondaryUserId: '' }
-                          : { assignedTeamId: '' }),
-                      }));
-                    }}
-                  >
-                    <Radio value="team">Team</Radio>
-                    <Radio value="users">Users</Radio>
-                  </Radio.Group>
-                </FormSection>
-              </Col>
-
-              {/* ---------- Team / Users ---------- */}
-              {assignmentType === 'team' ? (
-                <Col xs={24}>
-                  <FormSection>
-                    <Text strong>Team</Text>
-                    <Space className="fv2-addneworder-2ade9eb7d5" size={4}>
-                      <CompactSelect
-                        className="fv2-addneworder-e007c174fc"
-                        value={formData.assignedTeamId || undefined}
-                        onChange={(v) => handleChange('assignedTeamId', v)}
-                        placeholder="Select team"
-                      >
-                        {teams.length ? (
-                          teams.map((t) => (
-                            <Option key={t.id} value={t.id}>
-                              {t.teamName} (
-                              {t.teammembers?.length
-                                ? t.teammembers.map((m) => m.userName).join(', ')
-                                : 'No members'}
-                              )
-                            </Option>
-                          ))
-                        ) : (
-                          <Option disabled>No teams available</Option>
-                        )}
-                      </CompactSelect>
-                      <Button type="primary" onClick={() => setShowNewTeamModal(true)}>
-                        <PlusOutlined />
-                      </Button>
-                    </Space>
-                  </FormSection>
-                </Col>
-              ) : (
-                <>
-                  <Col xs={24} md={12}>
-                    <FormSection>
-                      <Text strong>
-                        Primary User <span className="fv2-addneworder-9dfaff592b">*</span>
-                      </Text>
-                      <CompactSelect
-                        value={formData.assignedUserId || undefined}
-                        onChange={(v) => handleChange('assignedUserId', v)}
-                        placeholder="Select primary user"
-                      >
-                        {users
-                          .filter((u) => u.userId !== formData.secondaryUserId)
-                          .map((u) => (
-                            <Option key={u.userId} value={u.userId}>
-                              {u.name || '—'}
-                            </Option>
-                          ))}
-                        {users.length === 0 && <Option disabled>No users available</Option>}
-                      </CompactSelect>
-                    </FormSection>
-                  </Col>
-                  <Col xs={24} md={12}>
-                    <FormSection>
-                      <Text strong>Secondary User (Optional)</Text>
-                      <CompactSelect
-                        value={formData.secondaryUserId || undefined}
-                        onChange={(v) => handleChange('secondaryUserId', v)}
-                        placeholder="Select secondary user"
-                        allowClear
-                        disabled={!formData.assignedUserId}
-                      >
-                        {users
-                          .filter((u) => u.userId !== formData.assignedUserId)
-                          .map((u) => (
-                            <Option key={u.userId} value={u.userId}>
-                              {u.name || '—'}
-                            </Option>
-                          ))}
-                        {users.length === 0 && <Option disabled>No users available</Option>}
-                      </CompactSelect>
-                    </FormSection>
-                  </Col>
-                </>
-              )}
-
-              {/* ---------- Description ---------- */}
-              <Col xs={24}>
-                <FormSection>
-                  <Text strong>Description</Text>
-                  <CompactTextArea
-                    value={formData.description}
-                    onChange={(e) => {
-                      handleChange('description', e.target.value);
-                      setDescriptionLength(e.target.value?.length || 0);
-                    }}
-                    rows={3}
-                    placeholder="Enter description"
-                    maxLength={60}
-                  />
-                  <Text
-                    style={{
-                      color: descriptionLength > 60 ? 'red' : 'inherit',
-                    }}
-                  >
-                    {descriptionLength}/60 Characters
-                  </Text>
-                </FormSection>
-              </Col>
-
-              {/* ---------- Advanced Options ---------- */}
-              <Col xs={24}>
-                <Divider orientation="left">
-                  <Button type="link" onClick={() => setAdvancedOpen(!advancedOpen)}>
-                    Advanced Options {advancedOpen ? 'Hide' : 'Show'}
-                  </Button>
-                </Divider>
-                <Collapse activeKey={advancedOpen ? ['1'] : []}>
-                  <Panel header="" key="1">
-                    <Row gutter={[16, 12]}>
-                      {/* Source Type & Customer */}
-                      <Col xs={24} md={12}>
-                        <FormSection>
-                          <Text strong>Source Type</Text>
-                          <CompactSelect
-                            value={formData.sourceType || undefined}
-                            onChange={(v) => {
-                              handleChange('sourceType', v);
-                              handleChange('source', '');
-                            }}
-                            placeholder="Select source type"
-                            allowClear
-                          >
-                            {SOURCE_TYPES.map((t) => (
-                              <Option key={t} value={t}>
-                                {t}
-                              </Option>
-                            ))}
-                          </CompactSelect>
-                        </FormSection>
-                      </Col>
-                      <Col xs={24} md={12}>
-                        <FormSection>
-                          <Text strong>Source Customer</Text>
-                          <CompactSelect
-                            value={formData.source || undefined}
-                            onChange={(v) => handleChange('source', v)}
-                            placeholder="Select source customer"
-                            disabled={!formData.sourceType}
-                            allowClear
-                          >
-                            {sourceCustomers.map((c) => (
-                              <Option key={c.customerId} value={c.customerId}>
-                                {c.name} ({c.email})
-                              </Option>
-                            ))}
-                          </CompactSelect>
-                        </FormSection>
-                      </Col>
-
-                      {/* Master & Previous */}
-                      <Col xs={24} md={12}>
-                        <FormSection>
-                          <Text strong>Master Pipeline Number</Text>
-                          <CompactSelect
-                            value={formData.masterPipelineNo || undefined}
-                            onChange={(v) => handleChange('masterPipelineNo', v)}
-                            placeholder="Select master order"
-                            allowClear
-                          >
-                            {orders
-                              .filter((o) => o.orderNo && o.orderNo !== formData.orderNo)
-                              .map((o) => (
-                                <Option key={o.orderNo} value={o.orderNo}>
-                                  {o.orderNo}
-                                </Option>
-                              ))}
-                          </CompactSelect>
-                        </FormSection>
-                      </Col>
-                      <Col xs={24} md={12}>
-                        <FormSection>
-                          <Text strong>Previous Order Number</Text>
-                          <CompactSelect
-                            value={formData.previousOrderNo || undefined}
-                            onChange={(v) => handleChange('previousOrderNo', v)}
-                            placeholder="Select previous order"
-                            allowClear
-                          >
-                            {orders
-                              .filter((o) => o.orderNo && o.orderNo !== formData.orderNo)
-                              .map((o) => (
-                                <Option key={o.orderNo} value={o.orderNo}>
-                                  {o.orderNo}
-                                </Option>
-                              ))}
-                          </CompactSelect>
-                        </FormSection>
-                      </Col>
-
-                      {/* Shipping, GST, Discount */}
-                      <Col xs={24} md={12}>
-                        <FormSection>
-                          <Text strong>Shipping Cost</Text>
-                          <InputNumber
-                            className="fv2-addneworder-2ade9eb7d5"
-                            min={0}
-                            step={0.01}
-                            precision={2}
-
-                            value={formData.shipping}
-                            onChange={(v) => handleNumericChange('shipping', v)}
-                            placeholder="0.00"
-                            addonBefore="₹"
-                          />
-                        </FormSection>
-                      </Col>
-                      <Col xs={24} md={12}>
-                        <FormSection>
-                          <Text strong>GST (%)</Text>
-                          <InputNumber
-                            className="fv2-addneworder-2ade9eb7d5"
-                            min={0}
-                            max={100}
-                            step={0.01}
-                            precision={2}
-
-                            value={formData.gst}
-                            onChange={(v) => handleNumericChange('gst', v)}
-                            placeholder="18.00"
-                            addonAfter="%"
-                          />
-                        </FormSection>
-                      </Col>
-                      <Col xs={24} md={12}>
-                        <FormSection>
-                          <Text strong>Extra Discount</Text>
-                          <InputNumber
-                            value={formData.extraDiscount}
-                            onChange={(v) => {
-                              handleNumericChange('extraDiscount', v);
-                            }}
-                            min={0}
-                            precision={2}
-                            stringMode={false}
-                          />
-                        </FormSection>
-                      </Col>
-                      <Col xs={24} md={12}>
-                        <FormSection>
-                          <Text strong>Discount Type</Text>
-                          <Radio.Group
-                            value={formData.extraDiscountType}
-                            onChange={(e) => handleChange('extraDiscountType', e.target.value)}
-                          >
-                            <Radio value="fixed">Fixed (₹)</Radio>
-                            <Radio value="percent">Percent (%)</Radio>
-                          </Radio.Group>
-                        </FormSection>
-                      </Col>
-
-                      {/* Invoice Link (edit only) */}
-                      {isEditMode && (
-                        <Col xs={24} md={12}>
-                          <FormSection>
-                            <Text strong>Invoice Link</Text>
-                            <CompactInput
-                              value={formData.invoiceLink || ''}
-                              onChange={(e) => handleChange('invoiceLink', e.target.value)}
-                              placeholder="Enter invoice link"
-                              disabled={!INVOICE_EDITABLE_STATUSES.includes(formData.status)}
-                            />
-                          </FormSection>
-                        </Col>
-                      )}
-
-                      {/* Timeline Dates */}
-                      <Col xs={24}>
-                        <FormSection>
-                          <Text strong>Timeline Dates</Text>
-                          {formData.followupDates.map((d, i) => (
-                            <Space
-                              className="fv2-addneworder-8e2eeeb643"
-                              key={i}
-                              align="center"
-                              size={4}
-                            >
-                              <DatePicker
-                                selected={momentToDate(moment(d))}
-                                onChange={(date) => handleFollowupDateChange(i, moment(date))}
-                                dateFormat="yyyy-MM-dd"
-                                minDate={new Date()}
-                                maxDate={
-                                  formData.dueDate ? moment(formData.dueDate).toDate() : null
-                                }
-                                placeholderText="yyyy-mm-dd"
-                                className="ant-input"
-                                wrapperClassName="w-100"
-                                customInput={<CompactInput />}
-                              />
-                              <Button
-                                type="text"
-                                danger
-                                icon={<DeleteOutlined />}
-                                onClick={() => removeFollowupDate(i)}
-                              />
-                            </Space>
-                          ))}
-                          <Button type="primary" onClick={addFollowupDate} icon={<PlusOutlined />}>
-                            Add Timeline Date
+            <Card size="small" className="order-editor-actions">
+              <Space wrap>
+                <Button onClick={clearForm}>Clear</Button>
+                <Button onClick={() => navigate('/orders/list')}>Cancel</Button>
+                <Button
+                  type="primary"
+                  htmlType="submit"
+                  loading={isSubmitting}
+                  disabled={isSubmitting || (isEditMode && (!order || orderLoadError))}
+                >
+                  {isEditMode ? 'Update Order' : 'Create Order'}
+                </Button>
+              </Space>
+              <Breadcrumb
+                items={[
+                  { title: <Link to="/orders/list">Orders</Link> },
+                  { title: isEditMode ? 'Edit order' : 'New order' },
+                ]}
+              />
+            </Card>
+            {orderLoadError && <Alert type="error" showIcon message="Could not load this order." />}
+            <Card>
+              <Tabs
+                activeKey={activeTab}
+                onChange={setActiveTab}
+                items={orderTabs.map((tab, index) => ({
+                  ...tab,
+                  children: (
+                    <>
+                      {tab.children}
+                      <div className="order-editor-tab-actions">
+                        {index > 0 && (
+                          <Button onClick={() => setActiveTab(orderTabs[index - 1].key)}>
+                            Back
                           </Button>
-                        </FormSection>
-                      </Col>
-                    </Row>
-                  </Panel>
-                </Collapse>
-              </Col>
-
-              {/* ---------- Submit ---------- */}
-              <Col xs={24}>
-                <Space className="fv2-addneworder-0281ac6e4b">
-                  <Button type="default" onClick={() => navigate('/orders/list')}>
-                    Cancel
-                  </Button>
-                  <Button
-                    type="primary"
-                    htmlType="submit"
-                    loading={isSubmitting}
-                    disabled={isSubmitting}
-                  >
-                    {isEditMode ? 'Update Order' : 'Create Order'}
-                  </Button>
-                </Space>
-              </Col>
-            </Row>
+                        )}
+                        {index + 1 < orderTabs.length && (
+                          <Button
+                            className="order-editor-tab-next"
+                            onClick={() => setActiveTab(orderTabs[index + 1].key)}
+                          >
+                            Next: {orderTabs[index + 1].label}
+                          </Button>
+                        )}
+                      </div>
+                    </>
+                  ),
+                }))}
+              />
+            </Card>
           </form>
           <LowStockProductsModal
             visible={showLowStockModal}
             orderId={isEditMode ? id : null}
-            products={quotationData.products?.length > 0 ? quotationData.products : products}
+            products={products}
             onClose={() => setShowLowStockModal(false)}
           />
           {/* ---------- Modals ---------- */}

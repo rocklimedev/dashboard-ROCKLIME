@@ -90,6 +90,7 @@ router.get('/:productId', productController.getProductById);
 router.put('/:productId', withUpload(productController.updateProduct));
 router.delete('/:productId', productController.deleteProduct);
 router.patch('/:productId/featured', productController.updateProductFeatured);
+router.patch('/:productId/primary-image', withUpload(productController.uploadPrimaryImage));
 
 // 6. STOCK MANAGEMENT
 router.post('/:productId/add-stock', productController.addStock);

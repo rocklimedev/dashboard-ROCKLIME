@@ -1,25 +1,10 @@
 import './OrderPaymentsCard.styles.css';
-import { useState } from 'react';
-import {
-  Alert,
-  Button,
-  Card,
-  Col,
-  Input,
-  Modal,
-  Row,
-  Space,
-  Statistic,
-  Table,
-  Tag,
-  Typography,
-} from 'antd';
+import { Alert, Button, Card, Input, Modal, Space, Table, Tag, Typography } from 'antd';
 import { toast } from 'sonner';
 import { WalletOutlined } from '@ant-design/icons';
 import { useCancelPaymentMutation, useGetOrderPaymentsQuery } from '../../api/paymentsApi';
 import { inr } from '../../utils/quotationMath';
 import useCan from '../../utils/useCan';
-import RecordPaymentModal from './RecordPaymentModal';
 import { modeLabel } from './paymentModes';
 
 const { Text } = Typography;
@@ -29,7 +14,7 @@ const fmt = (d) =>
     : '—';
 
 /** Billed / paid / due for one order, its payments, and recording a new one. */
-export default function OrderPaymentsCard({ orderId, customerName }) {
+export default function OrderPaymentsCard({ orderId, onRecordPayment }) {
   const can = useCan();
   const canEdit = can('orders', 'edit');
   const { data, isFetching } = useGetOrderPaymentsQuery(orderId, {
@@ -37,7 +22,6 @@ export default function OrderPaymentsCard({ orderId, customerName }) {
     refetchOnMountOrArgChange: true,
   });
   const [cancel] = useCancelPaymentMutation();
-  const [open, setOpen] = useState(false);
 
   const doCancel = (p) => {
     let reason = '';
@@ -77,10 +61,11 @@ export default function OrderPaymentsCard({ orderId, customerName }) {
         </span>
       }
       extra={
+        onRecordPayment &&
         canEdit &&
         data?.billable &&
         data?.due > 0 && (
-          <Button type="primary" size="small" onClick={() => setOpen(true)}>
+          <Button type="primary" size="small" onClick={onRecordPayment}>
             Record payment
           </Button>
         )
@@ -90,36 +75,9 @@ export default function OrderPaymentsCard({ orderId, customerName }) {
         <Alert type="info" showIcon message="Draft and cancelled orders are not billed." />
       ) : (
         <>
-          <Row className="fv2-orderpaymentscard-f9ffda6f15" gutter={12}>
-            <Col span={8}>
-              <Statistic
-                title="Billed"
-                value={inr(data?.billed || 0)}
-                valueStyle={{ fontSize: 18 }}
-              />
-              {data?.credited > 0 && (
-                <Text className="fv2-orderpaymentscard-b660e2a307" type="secondary">
-                  after credit notes {inr(data.credited)}
-                </Text>
-              )}
-            </Col>
-            <Col span={8}>
-              <Statistic
-                title="Paid"
-                value={inr(data?.paid || 0)}
-                valueStyle={{ fontSize: 18, color: '#389e0d' }}
-              />
-            </Col>
-            <Col span={8}>
-              <Statistic
-                title="Due"
-                value={inr(data?.due || 0)}
-                valueStyle={{ fontSize: 18, color: data?.due > 0 ? '#cf1322' : undefined }}
-              />
-            </Col>
-          </Row>
           <Table
             size="small"
+            scroll={{ x: 'max-content' }}
             rowKey="id"
             loading={isFetching}
             pagination={false}
@@ -165,24 +123,6 @@ export default function OrderPaymentsCard({ orderId, customerName }) {
           />
         </>
       )}
-      <RecordPaymentModal
-        open={open}
-        onClose={() => setOpen(false)}
-        orders={
-          data
-            ? [
-                {
-                  id: data.orderId,
-                  orderNo: data.orderNo,
-                  customerName,
-                  billed: data.billed,
-                  paid: data.paid,
-                  due: data.due,
-                },
-              ]
-            : []
-        }
-      />
     </Card>
   );
 }

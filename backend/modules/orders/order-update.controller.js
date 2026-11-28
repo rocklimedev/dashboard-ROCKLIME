@@ -398,6 +398,12 @@ exports.updateOrderById = async (req, res) => {
     let stockStatus = null;
     await sequelize.transaction(async (t) => {
       await order.update(updates, { transaction: t });
+      if (updates.products !== undefined) {
+        const lines = await stock.orderNeeds(order, t);
+        if (lines.some(({ ordered, dispatched }) => ordered < dispatched)) {
+          throw new stock.StockError('Order quantities cannot be lower than quantities already dispatched.', 400);
+        }
+      }
       stockStatus = await stock.syncOrder(order.id, {
         t,
         userId: req.user?.userId || null,
