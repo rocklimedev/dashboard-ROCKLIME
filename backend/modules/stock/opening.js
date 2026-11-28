@@ -1,14 +1,3 @@
-// Builds the first stock balances from the old single `products.quantity`.
-//
-// Until now, creating an order took stock off `quantity` straight away, even
-// though nothing had left the godown. So what is physically on hand is
-//   quantity + everything still undispatched on orders that are not
-//   cancelled and not yet dispatched/delivered/closed.
-// Confirmed orders then reserve their undispatched quantities again; drafts
-// give theirs back. Open purchase orders become Incoming.
-//
-// This is a best guess from the records. At go-live, a physical count
-// (Inventory -> Stock count) sets the real figures.
 const { Op } = require('sequelize');
 const stock = require('./stock.service');
 

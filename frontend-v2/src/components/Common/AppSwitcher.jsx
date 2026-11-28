@@ -24,18 +24,20 @@ export default function AppSwitcher() {
           </span>
           Home
         </Link>
-        {apps.filter(app => !app.locked).map((app) => (
-          <Link
-            key={app.key}
-            to={app.home}
-            className={`app-switcher__item ${current?.key === app.key ? 'is-current' : ''}`}
-          >
-            <span className="app-switcher__icon" style={{ background: 'transparent' }}>
-              {app.icon}
-            </span>
-            {app.name}
-          </Link>
-        ))}
+        {apps
+          .filter((app) => !app.locked)
+          .map((app) => (
+            <Link
+              key={app.key}
+              to={app.home}
+              className={`app-switcher__item ${current?.key === app.key ? 'is-current' : ''}`}
+            >
+              <span className="app-switcher__icon" style={{ background: 'transparent' }}>
+                {app.icon}
+              </span>
+              {app.name}
+            </Link>
+          ))}
       </div>
     </div>
   );

@@ -1,5 +1,3 @@
-// "My day" on the Home screen: the short list of things that need doing today.
-// Admins and managers see everyone's work; others see their own.
 const { QueryTypes } = require('sequelize');
 const { can } = require('../../middleware/permission');
 

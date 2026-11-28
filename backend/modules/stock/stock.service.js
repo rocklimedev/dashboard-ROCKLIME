@@ -1,26 +1,3 @@
-// ---------------------------------------------------------------------------
-// Stock engine
-//
-// Every product has, per godown (warehouse):
-//   onHand    good stock physically in the godown
-//   reserved  part of onHand held for confirmed orders, not yet dispatched
-//   incoming  on confirmed purchase orders, not yet received
-//   damaged   returned/broken pieces kept apart
-//   available = onHand - reserved   (what sales can still promise)
-//
-// All changes go through post(), which locks the balance row, refuses to let
-// any number go negative (or available below zero), writes one stock_ledger
-// line, and keeps products.quantity equal to the total AVAILABLE stock so the
-// existing screens show what can still be sold.
-//
-// Order rules:
-//   - DRAFT orders reserve nothing.
-//   - Confirmed orders (PREPARING ... PARTIALLY_DISPATCHED, ONHOLD) reserve up
-//     to what they still need (ordered - dispatched), as far as stock allows;
-//     the rest is a backorder that fills automatically when goods arrive.
-//   - Dispatch takes stock out of onHand (and out of the order's reservation).
-//   - Cancelling / closing / delivering releases whatever is still reserved.
-// ---------------------------------------------------------------------------
 const { Op } = require('sequelize');
 
 const HOLDING_STATUSES = [

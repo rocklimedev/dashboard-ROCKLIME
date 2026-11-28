@@ -11,6 +11,8 @@ const labels = {
   Product: 'Product variants',
 };
 const parse = (value) => (typeof value === 'string' ? JSON.parse(value) : value);
+const blocksDeletion = (category) => /^(Quotation|Order|PurchaseOrder)/.test(category);
+const removedWithProduct = new Set(['InventoryHistory', 'StockBalance', 'StockReservation']);
 
 async function mongoReferences(ids) {
   if (require('mongoose').connection.readyState !== 1)
@@ -178,6 +180,14 @@ function createProductDeletionService(models, loadMongo = mongoReferences) {
       category,
       label: labels[category] || category.replace(/([a-z])([A-Z])/g, '$1 $2'),
       count: entries.size,
+      blocking: blocksDeletion(category),
+      action: blocksDeletion(category)
+        ? 'Prevents deletion'
+        : removedWithProduct.has(category)
+          ? 'Removed with product'
+          : category === 'Product'
+            ? 'Detached from deleted parent'
+            : 'Preserved; does not prevent deletion',
       records: [...entries.values()],
     }));
     return {
@@ -186,10 +196,10 @@ function createProductDeletionService(models, loadMongo = mongoReferences) {
         name: product.name,
       })),
       references,
-      canDelete: references.every((group) => group.count === 0),
+      canDelete: references.every((group) => !group.blocking || group.count === 0),
       checkedAt: new Date().toISOString(),
       impact:
-        'Referenced documents and inventory history are preserved. Products with references cannot be deleted. For unreferenced products, the product and its keyword links are permanently removed.',
+        'Quotation, order and purchase order references prevent deletion. Otherwise, the product, keyword links, inventory history, stock balances and reservations are permanently removed. Child products are detached. Other records are preserved.',
     };
   }
   async function remove(ids) {
@@ -198,7 +208,7 @@ function createProductDeletionService(models, loadMongo = mongoReferences) {
       if (!report.canDelete)
         throw Object.assign(
           fail(
-            'Products are referenced by other records. Review the references before deleting.',
+            'Products are referenced by quotations, orders or purchase orders. Review the references before deleting.',
             409,
           ),
           { references: report.references },
@@ -207,6 +217,20 @@ function createProductDeletionService(models, loadMongo = mongoReferences) {
         where: { productId: { [Op.in]: ids } },
         transaction,
       });
+      for (const name of removedWithProduct) {
+        if (models[name])
+          await models[name].destroy({
+            where: { productId: { [Op.in]: ids } },
+            transaction,
+          });
+      }
+      await Product.update(
+        { masterProductId: null },
+        {
+          where: { masterProductId: { [Op.in]: ids } },
+          transaction,
+        },
+      );
       await Product.destroy({
         where: { productId: { [Op.in]: ids } },
         transaction,

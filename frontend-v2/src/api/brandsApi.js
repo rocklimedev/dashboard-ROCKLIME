@@ -1,6 +1,11 @@
 import { baseApi } from '../store/baseApi';
+import { saveBrandCategories } from './saveBrandCategories';
 export const brandApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
+    saveBrandParentCategories: builder.mutation({
+      queryFn: (args, _api, _options, baseQuery) => saveBrandCategories(args, baseQuery),
+      invalidatesTags: ['BPC', 'BPC_BRANDS', 'BPC_TREE', 'Brands'],
+    }),
     getAllBrands: builder.query({
       query: () => '/brands',
       providesTags: ['Brands'], // Tag to allow invalidation
@@ -15,7 +20,7 @@ export const brandApi = baseApi.injectEndpoints({
         method: 'POST',
         body: brandData,
       }),
-      invalidatesTags: ['Brands'], // Invalidate to refetch brands
+      invalidatesTags: ['Brands', { type: 'BPC', id: 'LIST' }], // Refresh category memberships too
     }),
     updateBrand: builder.mutation({
       query: ({ id, ...brandData }) => ({
@@ -23,7 +28,7 @@ export const brandApi = baseApi.injectEndpoints({
         method: 'PUT',
         body: brandData,
       }),
-      invalidatesTags: ['Brands'], // Invalidate to refetch brands
+      invalidatesTags: ['Brands', { type: 'BPC', id: 'LIST' }], // Refresh category memberships too
     }),
     deleteBrand: builder.mutation({
       query: (id) => ({
@@ -39,6 +44,7 @@ export const {
   useGetAllBrandsQuery,
   useGetBrandByIdQuery,
   useCreateBrandMutation,
+  useSaveBrandParentCategoriesMutation,
   useUpdateBrandMutation,
   useDeleteBrandMutation,
 } = brandApi;

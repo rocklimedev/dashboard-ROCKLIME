@@ -1,6 +1,77 @@
 const { v4: uuidv4 } = require('uuid');
 const { Permission, Role, RolePermission } = require('../../models');
 
+const ACCESS_ACTIONS = ['view', 'export', 'edit', 'write', 'delete'];
+
+const setModuleAccess = async (req, res, next) => {
+  const { roleId } = req.params;
+  const { modules, actions } = req.body;
+  if (
+    !Array.isArray(modules) ||
+    !modules.length ||
+    !modules.every((module) => typeof module === 'string' && module.trim()) ||
+    !Array.isArray(actions) ||
+    !actions.every((action) => ACCESS_ACTIONS.includes(action))
+  ) {
+    return res.status(400).json({ message: 'Provide valid modules and access actions.' });
+  }
+
+  try {
+    const result = await Role.sequelize.transaction(async (transaction) => {
+      const role = await Role.findByPk(roleId, { transaction, lock: transaction.LOCK.UPDATE });
+      if (!role) return { status: 404, message: 'Role not found.' };
+      if (role.roleName === 'SUPER_ADMIN') {
+        return { status: 400, message: 'Super Admin has automatic full access.' };
+      }
+
+      const permissions = await Permission.findAll({
+        where: { module: modules, api: ACCESS_ACTIONS },
+        order: [['permissionId', 'ASC']],
+        transaction,
+      });
+      const byModule = new Map();
+      for (const permission of permissions) {
+        if (!byModule.has(permission.module)) byModule.set(permission.module, []);
+        byModule.get(permission.module).push(permission);
+      }
+      if (!modules.every((module) => byModule.has(module))) {
+        return { status: 400, message: 'One or more permission modules are unavailable.' };
+      }
+
+      const desired = new Set(actions);
+      const grants = await RolePermission.findAll({
+        where: { roleId, permissionId: permissions.map(({ permissionId }) => permissionId) },
+        transaction,
+      });
+      const granted = new Set(grants.map(({ permissionId }) => permissionId));
+      const revoke = permissions
+        .filter(({ api, permissionId }) => !desired.has(api) && granted.has(permissionId))
+        .map(({ permissionId }) => permissionId);
+      if (revoke.length) {
+        await RolePermission.destroy({ where: { roleId, permissionId: revoke }, transaction });
+      }
+
+      const add = [];
+      for (const entries of byModule.values()) {
+        for (const action of desired) {
+          const candidates = entries.filter(({ api }) => api === action);
+          if (
+            candidates.length &&
+            !candidates.some(({ permissionId }) => granted.has(permissionId))
+          ) {
+            add.push({ id: uuidv4(), roleId, permissionId: candidates[0].permissionId });
+          }
+        }
+      }
+      if (add.length) await RolePermission.bulkCreate(add, { transaction });
+      return { status: 200, message: 'Access updated.' };
+    });
+    return res.status(result.status).json({ message: result.message });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const assignPermissionToRole = async (req, res) => {
   try {
     const { roleId, permissionId } = req.body;
@@ -280,6 +351,7 @@ const getAllRolePermissions = async (req, res) => {
 };
 
 module.exports = {
+  setModuleAccess,
   assignPermissionToRole,
   removePermissionFromRole,
   getAllRolePermissionsByRoleId,

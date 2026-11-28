@@ -42,7 +42,12 @@ export default function AppSidebar({ isSidebarOpen, toggleSidebar }) {
             ]
           : [],
       }
-    : appForPath(location.pathname, apps.filter(app => !app.locked), location.search, readLast());
+    : appForPath(
+        location.pathname,
+        apps.filter((app) => !app.locked),
+        location.search,
+        readLast(),
+      );
 
   const currentKey = current?.key;
   useEffect(() => {

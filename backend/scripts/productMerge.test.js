@@ -12,6 +12,7 @@ async function fixture() {
   const Product = sequelize.define('Product', {
     productId: { type: DataTypes.UUID, primaryKey: true },
     name: DataTypes.STRING,
+    description: DataTypes.TEXT,
     product_code: { type: DataTypes.STRING, unique: true },
     quantity: DataTypes.INTEGER,
     meta: DataTypes.JSON,
@@ -121,7 +122,13 @@ async function fixture() {
   });
   let mongo = [];
   const models = { sequelize, Product, ProductMeta, ProductKeyword, InventoryHistory, ActivityLog };
-  const service = createProductMergeService(models, async () => mongo);
+  const service = createProductMergeService(
+    models,
+    async () => mongo,
+    async (_sourceId, keptId, quantity, _userId, transaction) => {
+      await Product.update({ quantity }, { where: { productId: keptId }, transaction });
+    },
+  );
   return {
     ...models,
     Order,
@@ -140,6 +147,130 @@ const choices = (preview) => ({
   fingerprint: preview.fingerprint,
   stockMode: 'sum',
   priceMode: 'source',
+});
+test('stock references with overlapping unique keys are left to the stock consolidation service', async () => {
+  const f = await fixture();
+  try {
+    const StockBalance = f.sequelize.define('StockBalance', {
+      productId: { type: DataTypes.UUID, allowNull: false, unique: 'productWarehouse' },
+      warehouseId: { type: DataTypes.STRING, allowNull: false, unique: 'productWarehouse' },
+      onHand: DataTypes.INTEGER,
+    });
+    await StockBalance.sync();
+    await StockBalance.bulkCreate([
+      { productId: keeperId, warehouseId: 'main', onHand: 20 },
+      { productId: sourceId, warehouseId: 'main', onHand: 10 },
+    ]);
+    let transferred = false;
+    const service = createProductMergeService(
+      f,
+      async () => [],
+      async (removed, kept, quantity, _userId, transaction) => {
+        assert.equal(await StockBalance.count({ where: { productId: removed }, transaction }), 1);
+        await StockBalance.destroy({ where: { productId: removed }, transaction });
+        await StockBalance.update(
+          { onHand: quantity },
+          { where: { productId: kept }, transaction },
+        );
+        await f.Product.update({ quantity }, { where: { productId: kept }, transaction });
+        transferred = true;
+      },
+    );
+    const preview = await service.preview({ keeperId, sourceId });
+    assert.ok(preview.references.some((reference) => reference.model === 'StockBalance'));
+    await service.merge(choices(preview), 'merger');
+    assert.equal(transferred, true);
+    assert.equal(await StockBalance.count(), 1);
+    assert.equal((await StockBalance.findOne()).onHand, 30);
+    assert.equal(await f.Product.findByPk(sourceId), null);
+  } finally {
+    await f.close();
+  }
+});
+
+test('legacy empty and serialized image values merge without JSON parse errors', async () => {
+  for (const images of ['', '  ', null, 'null', JSON.stringify(JSON.stringify(['legacy.jpg']))]) {
+    const f = await fixture();
+    try {
+      await f.Product.update({ images, variantOptions: '' }, { where: { productId: sourceId } });
+      const preview = await f.service.preview({ keeperId, sourceId });
+      await f.service.merge(choices(preview), 'merger');
+      assert.deepEqual(
+        (await f.Product.findByPk(keeperId)).images,
+        images?.includes('legacy.jpg') ? ['one.jpg', 'legacy.jpg'] : ['one.jpg'],
+      );
+      assert.equal(await f.Product.findByPk(sourceId), null);
+    } finally {
+      await f.close();
+    }
+  }
+});
+
+test('malformed image JSON gives a useful conflict and leaves products unchanged', async () => {
+  const f = await fixture();
+  try {
+    await f.Product.update({ images: '[broken' }, { where: { productId: sourceId } });
+    const preview = await f.service.preview({ keeperId, sourceId });
+    await assert.rejects(
+      f.service.merge(choices(preview), 'merger'),
+      (error) =>
+        error.status === 409 &&
+        error.message.includes('Removed product images contains invalid JSON'),
+    );
+    assert.equal(await f.Product.count(), 2);
+    assert.equal((await f.Product.findByPk(keeperId)).quantity, 20);
+    assert.equal(await f.ActivityLog.count(), 0);
+  } finally {
+    await f.close();
+  }
+});
+
+test('merge saves chosen details and source images while deleting the duplicate', async () => {
+  const f = await fixture();
+  try {
+    const preview = await f.service.preview({ keeperId, sourceId });
+    await f.service.merge(
+      {
+        ...choices(preview),
+        name: '  Final basin  ',
+        description: 'Chosen description',
+        imageMode: 'source',
+      },
+      'merger',
+    );
+    const product = await f.Product.findByPk(keeperId);
+    assert.equal(product.name, 'Final basin');
+    assert.equal(product.description, 'Chosen description');
+    assert.deepEqual(product.images, ['one.jpg', 'two.jpg']);
+    assert.equal(await f.Product.findByPk(sourceId), null);
+    const audit = await f.ActivityLog.findOne();
+    assert.equal(audit.newValues.name, 'Final basin');
+    assert.equal(audit.metadata.imageMode, 'source');
+  } finally {
+    await f.close();
+  }
+});
+
+test('invalid merge details leave both products unchanged; keeping images excludes source images', async () => {
+  const f = await fixture();
+  try {
+    const preview = await f.service.preview({ keeperId, sourceId });
+    for (const details of [
+      { name: ' ' },
+      { name: 'x'.repeat(256) },
+      { description: {} },
+      { imageMode: 'invalid' },
+    ]) {
+      await assert.rejects(f.service.merge({ ...choices(preview), ...details }, 'merger'));
+      assert.equal(await f.Product.count(), 2);
+      assert.equal((await f.Product.findByPk(keeperId)).name, 'Kept basin');
+      assert.equal(await f.ActivityLog.count(), 0);
+    }
+    await f.service.merge({ ...choices(preview), imageMode: 'keep' }, 'merger');
+    assert.deepEqual((await f.Product.findByPk(keeperId)).images, ['one.jpg']);
+  } finally {
+    await f.close();
+  }
 });
 test('merge combines chosen stock, transfers SQL references/history, unions keywords and writes a full audit', async () => {
   const fixtureData = await fixture();

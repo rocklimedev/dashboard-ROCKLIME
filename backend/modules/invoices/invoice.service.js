@@ -1,17 +1,3 @@
-// GST tax invoices.
-//
-//   An invoice bills some or all of an order's pieces at the order's own prices
-//   (line discounts as on the order), using the same GST maths as quotations
-//   (lib/quotationMath): freight and the order's extra discount, then GST on the
-//   taxable value — CGST + SGST inside the company's state, IGST outside it.
-//
-//   • A piece is never billed twice: each invoice may only bill what is still
-//     un-invoiced on the order (cancelled invoices free their pieces again).
-//   • Freight goes on the order's first invoice; a fixed extra discount is
-//     shared by value, and the last invoice takes what is left so the order
-//     adds up exactly.
-//   • Numbers run per financial year (April–March): CM/26-27/0001.
-//   • Invoices are frozen snapshots and can only be cancelled, never edited.
 const { QueryTypes } = require('sequelize');
 const { quotationTotals, lineAmounts, r2, pricingFromRecord } = require('../../lib/quotationMath');
 const { getSetting } = require('../settings/settings.service');

@@ -1,6 +1,3 @@
-// Key/value app settings (company details, quotation defaults), stored as JSON
-// in app_settings. Reads merge the saved value over the defaults, so a new
-// default field shows up without a migration.
 const sequelize = require('../../config/database');
 const { DEFAULTS: BASE_DEFAULTS } = require('../../migrations/20261016000100-app-settings');
 const { EXTRA_DEFAULTS, validateConfiguration } = require('./admin-configuration');

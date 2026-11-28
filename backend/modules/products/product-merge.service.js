@@ -18,8 +18,17 @@ const hash = (value) =>
   createHash('sha256')
     .update(JSON.stringify(stable(value)))
     .digest('hex');
-const json = (value, fallback = {}) =>
-  value == null ? fallback : typeof value === 'string' ? JSON.parse(value) : value;
+const json = (value, fallback = {}, label = 'Stored product data') => {
+  for (let depth = 0; depth < 3 && typeof value === 'string'; depth++) {
+    if (!value.trim()) return fallback;
+    try {
+      value = JSON.parse(value);
+    } catch {
+      throw error(`${label} contains invalid JSON. Correct the stored data before merging.`, 409);
+    }
+  }
+  return value ?? fallback;
+};
 const present = (value) => value != null && String(value).trim() !== '';
 const normalized = (value) =>
   String(value ?? '')
@@ -34,6 +43,9 @@ const identifierKeys = new Set([
   'masterProductId',
   'isOptionFor',
 ]);
+// These tables have composite unique keys and must be consolidated by mergeStock,
+// rather than rewritten before the stock transfer has a chance to combine them.
+const stockTransferModels = new Set(['StockBalance', 'StockReservation', 'StockLedger']);
 
 // Only exact product identifiers are rewritten. Names, prices, totals and prose stay intact.
 function rewriteProductReferences(value, sourceId, keeperId) {
@@ -71,7 +83,7 @@ function containsReference(value, id) {
   );
 }
 
-function createProductMergeService(models, countMongoReferences) {
+function createProductMergeService(models, countMongoReferences, transferStock = mergeStock) {
   const { Product, ProductMeta, ProductKeyword, InventoryHistory, ActivityLog, sequelize } = models;
   async function plan(input, transaction) {
     const { keeperId, sourceId } = input;
@@ -313,6 +325,16 @@ function createProductMergeService(models, countMongoReferences) {
           409,
         );
       if (result.blockers.length) throw error(result.blockers.join(' '), 409);
+      const name = input.name === undefined ? result.keeper.name : input.name;
+      const description =
+        input.description === undefined ? result.keeper.description : input.description;
+      const imageMode = input.imageMode ?? 'combine';
+      if (typeof name !== 'string' || !name.trim() || name.trim().length > 255)
+        throw error('Product name must contain between 1 and 255 characters.');
+      if (description != null && (typeof description !== 'string' || description.length > 10000))
+        throw error('Product description must be text of at most 10000 characters.');
+      if (!['combine', 'keep', 'source'].includes(imageMode))
+        throw error('Choose which product images to keep.');
       const keeperQuantity = Number(result.keeper.quantity),
         sourceQuantity = Number(result.source.quantity);
       const quantity =
@@ -356,17 +378,23 @@ function createProductMergeService(models, countMongoReferences) {
           if (sellingPrice == null) delete meta[key];
           else meta[key] = Math.round(sellingPrice * 100) / 100;
         }
-      const keeperImages = json(result.keeper.images, []),
-        sourceImages = json(result.source.images, []);
+      const keeperImages = json(result.keeper.images, [], 'Kept product images'),
+        sourceImages = json(result.source.images, [], 'Removed product images');
       if (!Array.isArray(keeperImages) || !Array.isArray(sourceImages))
         throw error('Product images must be valid arrays.');
       const images = [
         ...new Map(
-          [...keeperImages, ...sourceImages].map((image) => [hash(image), image]),
+          (imageMode === 'keep'
+            ? keeperImages
+            : imageMode === 'source'
+              ? sourceImages
+              : [...keeperImages, ...sourceImages]
+          ).map((image) => [hash(image), image]),
         ).values(),
       ];
       for (const row of result.rows)
-        await row.instance.update(row.changes, { transaction, silent: true });
+        if (!stockTransferModels.has(row.model.name))
+          await row.instance.update(row.changes, { transaction, silent: true });
       const keeperKeywords = new Set(
         result.keywords
           .filter((row) => row.productId === input.keeperId)
@@ -384,8 +412,10 @@ function createProductMergeService(models, countMongoReferences) {
         where: { productId: input.sourceId },
         transaction,
       });
-      await result.keeper.update({ meta, images }, { transaction });
-      await mergeStock(input.sourceId, input.keeperId, quantity, userId, transaction);
+      await result.keeper.update({ meta, images, name: name.trim(), description }, { transaction });
+      await transferStock(input.sourceId, input.keeperId, quantity, userId, transaction);
+      // Stock synchronization updates through another model instance; audit the saved balance.
+      await result.keeper.reload({ transaction });
       const history = await InventoryHistory.create(
         {
           productId: input.keeperId,
@@ -412,6 +442,7 @@ function createProductMergeService(models, countMongoReferences) {
           metadata: {
             stockMode: input.stockMode,
             priceMode: input.priceMode,
+            imageMode,
             historyRecordId: history.id,
             movedReferences: result.references,
             transferredRecords: result.rows.map((row) => ({

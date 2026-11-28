@@ -1,11 +1,3 @@
-// Operations app: the godown's day in one place.
-//
-//   board()                 GET  /api/stock/ops/board        what to pack, what is on the road,
-//                                                            what is arriving, what needs attention
-//   entry(body, user)       POST /api/stock/ops/entry        quick stock entry: add, remove,
-//                                                            mark damaged, repair, write off, move godown
-//   receivable()            GET  /api/stock/ops/receivable   purchase orders with goods still to arrive
-//   gatePasses(query)       GET  /api/stock/ops/gate-passes  every dispatch with its gate pass
 const { Op, QueryTypes } = require('sequelize');
 const stock = require('./stock.service');
 

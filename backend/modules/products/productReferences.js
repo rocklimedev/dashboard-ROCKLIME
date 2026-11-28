@@ -11,9 +11,9 @@ function parseItems(value) {
   return Array.isArray(value) ? value : [];
 }
 
-function makeReference(type, doc, items, productId) {
-  const lines = parseItems(items).filter((p) => String(p.productId) === productId);
-  if (!lines.length) return null;
+function makeReference(type, doc, items, productId, { includeEmpty = false } = {}) {
+  const lines = parseItems(items).filter((p) => String(p?.productId) === productId);
+  if (!lines.length && !includeEmpty) return null;
   const id = type === 'quotation' ? doc.quotationId : doc.id;
   const paths = {
     quotation: 'quotation',
@@ -30,7 +30,9 @@ function makeReference(type, doc, items, productId) {
     status: doc.status || '—',
     party: doc.customer?.name || doc.vendor?.vendorName || '—',
     href: `/${paths[type]}/${encodeURIComponent(id)}`,
-    quantity: lines.reduce((sum, p) => sum + (Number(p.quantity ?? p.qty) || 0), 0),
+    quantity: lines.length
+      ? lines.reduce((sum, p) => sum + (Number(p.quantity ?? p.qty) || 0), 0)
+      : null,
     lines: lines.map((p) => ({
       name: p.name || p.productName,
       quantity: Number(p.quantity ?? p.qty) || 0,
@@ -55,9 +57,8 @@ function makeReference(type, doc, items, productId) {
   };
 }
 
-async function loadReferences(deps, productId) {
+async function loadReferences(deps, productId, groups) {
   const {
-    sequelize,
     Quotation,
     Order,
     PurchaseOrder,
@@ -72,6 +73,7 @@ async function loadReferences(deps, productId) {
   const sources = [
     {
       type: 'quotation',
+      category: 'Quotation',
       model: Quotation,
       items: QuotationItem,
       itemId: 'quotationId',
@@ -80,6 +82,7 @@ async function loadReferences(deps, productId) {
     },
     {
       type: 'order',
+      category: 'Order',
       model: Order,
       items: OrderItem,
       itemId: 'orderId',
@@ -88,6 +91,7 @@ async function loadReferences(deps, productId) {
     },
     {
       type: 'po',
+      category: 'PurchaseOrder',
       model: PurchaseOrder,
       items: PoItem,
       itemId: 'poId',
@@ -95,55 +99,61 @@ async function loadReferences(deps, productId) {
     },
     {
       type: 'fgs',
+      category: 'FieldGuidedSheet',
       model: FieldGuidedSheet,
       items: FgsItem,
       itemId: 'fgsId',
       id: 'id',
     },
   ];
+  const groupsByCategory = new Map(groups.map((group) => [group.category, group.records]));
   const results = await Promise.all(
     sources.map(async (source) => {
-      const itemDocs = await source.items.find({ 'items.productId': productId }).lean();
+      const records = groupsByCategory.get(source.category);
+      if (!records?.length) return [];
+      const ids = records.map((record) => record.id);
+      const [itemDocs, documents] = await Promise.all([
+        source.items.find({ [source.itemId]: { $in: ids }, 'items.productId': productId }).lean(),
+        source.model.findAll({
+          where: { [source.id]: { [Op.in]: ids } },
+          include: source.snapshot
+            ? [{ model: Customer, as: 'customer', attributes: ['name'] }]
+            : [{ model: Vendor, as: 'vendor', attributes: ['vendorName'] }],
+        }),
+      ]);
       const byId = new Map(itemDocs.map((d) => [String(d[source.itemId]), d.items]));
-      const where = { [source.id]: { [Op.in]: [...byId.keys()] } };
-      const condition = source.snapshot
-        ? {
-            [Op.or]: [
-              where,
-              sequelize.where(
-                sequelize.fn(
-                  'JSON_CONTAINS',
-                  sequelize.fn('JSON_UNQUOTE', sequelize.col('products')),
-                  JSON.stringify([{ productId }]),
-                ),
-                1,
-              ),
-            ],
-          }
-        : where;
-      if (!source.snapshot && !byId.size) return [];
-      const documents = await source.model.findAll({
-        where: condition,
-        include: source.snapshot
-          ? [{ model: Customer, as: 'customer', attributes: ['name'] }]
-          : [{ model: Vendor, as: 'vendor', attributes: ['vendorName'] }],
+      return documents.map((record) => {
+        const doc = record.toJSON();
+        const snapshot = parseItems(doc.products);
+        const id = String(doc[source.id]);
+        const reference = makeReference(
+          source.type,
+          doc,
+          source.snapshot && snapshot.length ? snapshot : byId.get(id),
+          productId,
+          { includeEmpty: true },
+        );
+        return [`${source.category}:${id}`, reference];
       });
-      return documents
-        .map((record) => {
-          const doc = record.toJSON();
-          const snapshot = parseItems(doc.products);
-          return makeReference(
-            source.type,
-            doc,
-            source.snapshot && snapshot.length ? snapshot : byId.get(String(doc[source.id])),
-            productId,
-          );
-        })
-        .filter(Boolean);
     }),
   );
-  return results
-    .flat()
+  const details = new Map(results.flat());
+  const types = new Map(sources.map(({ category, type }) => [category, type]));
+  return groups
+    .flatMap(({ category, label, records }) =>
+      records.map((record) => {
+        const key = `${category}:${record.id}`;
+        return {
+          key,
+          id: record.id,
+          type: types.get(category) || category,
+          number: record.label,
+          lines: [],
+          ...details.get(key),
+          typeLabel: label,
+        };
+      }),
+    )
     .sort((a, b) => (new Date(b.date).getTime() || 0) - (new Date(a.date).getTime() || 0));
 }
 

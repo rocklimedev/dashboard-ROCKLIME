@@ -1,5 +1,3 @@
-// Dashboard numbers counted in SQL for a date range, instead of downloading
-// hundreds of orders and quotations to the browser and counting there.
 const { Op, fn, col, literal } = require('sequelize');
 const { Order, Quotation, Customer, Product } = require('../../models');
 

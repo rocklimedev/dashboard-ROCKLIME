@@ -1,16 +1,7 @@
 const {
   configuredDocumentExportFilename: documentExportFilename,
 } = require('../../lib/documentExportFilename');
-// Server-side quotation PDF in the Chhabra Marble format (real text, same
-// figures as the screens).
-//
-//   buildQuotationPdf(quotationId, { style, cover, version }) → { buffer, totals, filename }
-//
-// Pages: cover photo with the client's name · quotation details and the areas
-// covered · one section per room (photo, MRP, discount, rate, amount, room
-// subtotal) · quotation summary by room with GST and grand total · inclusions,
-// exclusions, terms and payment details. Footer with page numbers.
-// "compact" leaves out photos and shows product codes instead.
+
 const path = require('path');
 const PDFDocument = require('pdfkit');
 const QRCode = require('qrcode');

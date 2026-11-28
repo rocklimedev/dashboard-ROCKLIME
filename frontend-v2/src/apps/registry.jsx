@@ -1,17 +1,3 @@
-// The ERP as apps. After login the first screen is the apps home; inside an
-// app the sidebar shows only that app's menu. The launcher, the sidebar and the
-// app switcher are all built from this list.
-//
-//   key       stable id
-//   name      shown in the launcher and the sidebar
-//   module    permission module that opens the app (the server checks the same)
-//   action    permission action needed (default "view")
-//   adminOnly only SUPER_ADMIN / ADMIN / DEVELOPER
-//   match     URL prefixes that belong to the app
-//   shared    pages the app opens that belong to another app too (an order from
-//             Operations stays in Operations); the app you came from keeps them
-//   items     the app's menu; `section` starts a group, and an item may narrow
-//             access with its own module/action
 import crmIcon from '../assets/icons/crm@1024.png';
 import quotationsIcon from '../assets/icons/quotations@1024.png';
 import ordersIcon from '../assets/icons/orders@1024.png';
@@ -311,7 +297,12 @@ export const APPS = [
         adminOnly: true,
         icon: <BankOutlined />,
       },
-      { label: 'Document formats', to: '/settings/document-formats', adminOnly: true, icon: <FilePdfOutlined /> },
+      {
+        label: 'Document formats',
+        to: '/settings/document-formats',
+        adminOnly: true,
+        icon: <FilePdfOutlined />,
+      },
       { label: 'Organise apps', to: '/settings/apps', adminOnly: true, icon: <AppstoreOutlined /> },
       {
         section: 'Customers',
@@ -361,41 +352,61 @@ export const HOME_PATHS = ['/', '/apps', '/search'];
 
 /** Apps and menu items this user may open. */
 export function configuredApps(configuration, roles = []) {
-  const admin = roles.some(r => ADMIN_ROLES.includes(r));
+  const admin = roles.some((r) => ADMIN_ROLES.includes(r));
   const entries = configuration?.entries || [];
-  const registry = [...APPS, ...entries.filter(e => e.custom && !APPS.some(a => a.key === e.key)).map(e => ({
-    ...e, icon: <AppstoreOutlined />, match: [e.home.split('?')[0]],
-    items: [{ label: e.name, to: e.home, module: e.module, icon: <AppstoreOutlined /> }],
-  }))];
-  return registry.map(app => {
-    const saved = entries.find(e => e.key === app.key);
-    return { ...app, name: saved?.name || app.name, locked: !admin && (saved?.enabled === false || saved?.lockedRoles?.some(r => roles.includes(r))) };
-  }).sort((a, b) => {
-    const rank = key => { const i = entries.findIndex(e => e.key === key); return i < 0 ? entries.length + APPS.findIndex(a => a.key === key) : i; };
-    return rank(a.key) - rank(b.key);
-  });
+  const registry = [
+    ...APPS,
+    ...entries
+      .filter((e) => e.custom && !APPS.some((a) => a.key === e.key))
+      .map((e) => ({
+        ...e,
+        icon: <AppstoreOutlined />,
+        match: [e.home.split('?')[0]],
+        items: [{ label: e.name, to: e.home, module: e.module, icon: <AppstoreOutlined /> }],
+      })),
+  ];
+  return registry
+    .map((app) => {
+      const saved = entries.find((e) => e.key === app.key);
+      return {
+        ...app,
+        name: saved?.name || app.name,
+        locked:
+          !admin &&
+          (saved?.enabled === false || saved?.lockedRoles?.some((r) => roles.includes(r))),
+      };
+    })
+    .sort((a, b) => {
+      const rank = (key) => {
+        const i = entries.findIndex((e) => e.key === key);
+        return i < 0 ? entries.length + APPS.findIndex((a) => a.key === key) : i;
+      };
+      return rank(a.key) - rank(b.key);
+    });
 }
 export function visibleApps(can, roles = [], configuration) {
   const admin = roles.some((r) => ADMIN_ROLES.includes(r));
   const allowed = (x) =>
     (!x.adminOnly || admin) && (!x.module || can(x.module, x.action || 'view'));
-  return configuredApps(configuration, roles).map((app) => {
-    const items = app.items.filter((i) =>
-      allowed({ ...i, module: i.module || app.module, action: i.action }),
+  return configuredApps(configuration, roles)
+    .map((app) => {
+      const items = app.items.filter((i) =>
+        allowed({ ...i, module: i.module || app.module, action: i.action }),
+      );
+      return {
+        ...app,
+        // Customer-only users enter the console at an accessible customer page.
+        home:
+          app.key === 'settings' && !items.some((item) => item.to === app.home)
+            ? items[0]?.to
+            : app.home,
+        items,
+      };
+    })
+    .filter(
+      (app) =>
+        app.items.length && (!app.adminOnly || admin) && (!app.module || can(app.module, 'view')),
     );
-    return {
-      ...app,
-      // Customer-only users enter the console at an accessible customer page.
-      home:
-        app.key === 'settings' && !items.some((item) => item.to === app.home)
-          ? items[0]?.to
-          : app.home,
-      items,
-    };
-  }).filter(
-    (app) =>
-      app.items.length && (!app.adminOnly || admin) && (!app.module || can(app.module, 'view')),
-  );
 }
 
 const longest = (apps, pathname, key) => {

@@ -56,14 +56,19 @@ const BrandList = () => {
 
   // Queries
   const { data: brandsData, refetch: refetchBrands } = useGetAllBrandsQuery();
-  const { data: categoriesData, refetch: refetchCategories } = useGetBrandParentCategoriesQuery();
+  const {
+    data: categoriesData,
+    refetch: refetchCategories,
+    isFetching: categoriesLoading,
+    error: categoriesError,
+  } = useGetBrandParentCategoriesQuery();
   const { data: metaData, refetch: refetchMeta } = useGetAllProductMetaQuery();
   const { data: vendorsData, refetch: refetchVendors } = useGetVendorsQuery();
 
   const allBrands = useMemo(() => brandsData?.brands || brandsData || [], [brandsData]);
-  const brandParentCategories = categoriesData || [];
-  const allMetaFields = metaData || [];
-  const allVendors = vendorsData || [];
+  const brandParentCategories = useMemo(() => categoriesData || [], [categoriesData]);
+  const allMetaFields = useMemo(() => metaData || [], [metaData]);
+  const allVendors = useMemo(() => vendorsData || [], [vendorsData]);
 
   // Mutations
   const [deleteBrand, { isLoading: isDeletingBrand }] = useDeleteBrandMutation();
@@ -210,8 +215,10 @@ const BrandList = () => {
   };
 
   const handleModalSuccess = () => {
-    if (activeMainTab === 'brands') refetchBrands();
-    else if (activeMainTab === 'categories') refetchCategories();
+    if (activeMainTab === 'brands') {
+      refetchBrands();
+      refetchCategories();
+    } else if (activeMainTab === 'categories') refetchCategories();
     else if (activeMainTab === 'meta') refetchMeta();
     else if (activeMainTab === 'vendors') refetchVendors();
   };
@@ -355,6 +362,9 @@ const BrandList = () => {
                             .map((cat) => cat.name)
                             .join(', ') || '—'}
                         </span>
+                        <Button type="link" size="small" onClick={() => handleEditBrand(brand)}>
+                          Edit categories
+                        </Button>
                       </td>
                       <td>
                         <Tooltip title="Edit">
@@ -582,6 +592,9 @@ const BrandList = () => {
             setEditingBrand(null);
           }}
           editingBrand={editingBrand}
+          parentCategories={brandParentCategories}
+          categoriesLoading={categoriesLoading}
+          categoriesError={categoriesError}
           onSuccess={handleModalSuccess}
         />
 

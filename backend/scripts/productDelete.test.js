@@ -83,7 +83,7 @@ test('deduplicates quotations across SQL, Mongo line items, versions, and select
     await f.sequelize.close();
   }
 });
-test('reports inventory history, variants and relational references and ignores prose substrings', async () => {
+test('history and variants do not block deletion; history is removed and variants detached', async () => {
   const f = await fixture();
   try {
     await f.InventoryHistory.create({ productId: ids[0] });
@@ -101,6 +101,56 @@ test('reports inventory history, variants and relational references and ignores 
     for (const category of ['InventoryHistory', 'Product', 'CreditItem'])
       assert.equal(report.references.find((group) => group.category === category).count, 1);
     assert.equal(report.references.find((group) => group.category === 'Order').count, 0);
+    assert.equal(report.canDelete, true);
+    assert.equal(
+      report.references.find((group) => group.category === 'InventoryHistory').blocking,
+      false,
+    );
+    await f.service.remove(ids);
+    assert.equal(await f.InventoryHistory.count(), 0);
+    assert.equal(await f.ProductKeyword.count(), 0);
+    const variant = await f.Product.findByPk('44444444-4444-4444-8444-444444444444');
+    assert.equal(variant.masterProductId, null);
+    assert.equal(await f.Product.count(), 1);
+    assert.equal(await f.CreditItem.count(), 1);
+  } finally {
+    await f.sequelize.close();
+  }
+});
+
+test('only sales and purchase documents block; carts and field guided sheets remain visible', async () => {
+  const f = await fixture();
+  try {
+    f.setMongo(
+      ['Cart', 'FieldGuidedSheet'].map((category) => ({
+        category,
+        id: category,
+        data: { items: [{ productId: ids[0] }] },
+      })),
+    );
+    assert.equal((await f.service.preview(ids)).canDelete, true);
+    for (const category of ['Quotation', 'Order', 'PurchaseOrder']) {
+      f.setMongo([{ category, id: category, data: { items: [{ productId: ids[0] }] } }]);
+      assert.equal((await f.service.preview(ids)).canDelete, false);
+      await assert.rejects(f.service.remove(ids), /referenced/);
+      assert.equal(await f.Product.count(), 2);
+    }
+  } finally {
+    await f.sequelize.close();
+  }
+});
+
+test('failed deletion rolls back inventory cleanup and detached variants', async () => {
+  const f = await fixture();
+  try {
+    await f.InventoryHistory.create({ productId: ids[0] });
+    f.Product.addHook('beforeDestroy', () => {
+      throw new Error('Delete failed');
+    });
+    await assert.rejects(f.service.remove(ids), /Delete failed/);
+    assert.equal(await f.InventoryHistory.count(), 1);
+    assert.equal(await f.ProductKeyword.count(), 1);
+    assert.equal(await f.Product.count(), 2);
   } finally {
     await f.sequelize.close();
   }

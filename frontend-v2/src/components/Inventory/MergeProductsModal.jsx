@@ -2,7 +2,18 @@ import Loader from '../Common/Loader';
 import ModalShell from '../Common/ModalShell';
 import './MergeProductsModal.styles.css';
 import { useEffect, useState } from 'react';
-import { Alert, Button, Checkbox, Input, InputNumber, Select, Space, Table, Typography } from 'antd';
+import {
+  Alert,
+  Button,
+  Checkbox,
+  Image,
+  Input,
+  InputNumber,
+  Select,
+  Space,
+  Table,
+  Typography,
+} from 'antd';
 import { toast } from 'sonner';
 import {
   useMergeInventoryProductsMutation,
@@ -25,6 +36,9 @@ export default function MergeProductsModal({ products, onCancel, onMerged }) {
   const [sellingPrice, setSellingPrice] = useState(null);
   const [confirmed, setConfirmed] = useState(false);
   const [note, setNote] = useState('');
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [imageMode, setImageMode] = useState('combine');
   const [getPreview, { isLoading: loading }] = usePreviewProductMergeMutation();
   const [merge, { isLoading: merging }] = useMergeInventoryProductsMutation();
   useEffect(() => {
@@ -39,6 +53,9 @@ export default function MergeProductsModal({ products, onCancel, onMerged }) {
         setSellingPrice(data.keeper.sellingPrice);
         setStockMode('keep');
         setPriceMode('keep');
+        setName(data.keeper.name || '');
+        setDescription(data.keeper.description || '');
+        setImageMode('combine');
       })
       .catch((error) => {
         if (active) setFailure(error?.data?.message || 'Could not load the merge preview.');
@@ -80,6 +97,9 @@ export default function MergeProductsModal({ products, onCancel, onMerged }) {
         fingerprint: preview.fingerprint,
         stockMode,
         priceMode,
+        name,
+        description,
+        imageMode,
         ...(stockMode === 'custom' ? { quantity } : {}),
         ...(priceMode === 'custom' ? { sellingPrice } : {}),
         note,
@@ -96,7 +116,19 @@ export default function MergeProductsModal({ products, onCancel, onMerged }) {
       new Blob(
         [
           JSON.stringify(
-            { ...preview, choices: { stockMode, priceMode, finalQuantity, finalPrice }, note },
+            {
+              ...preview,
+              choices: {
+                stockMode,
+                priceMode,
+                finalQuantity,
+                finalPrice,
+                name,
+                description,
+                imageMode,
+              },
+              note,
+            },
             null,
             2,
           ),
@@ -130,6 +162,7 @@ export default function MergeProductsModal({ products, onCancel, onMerged }) {
           !confirmed ||
           !validQuantity ||
           !validPrice ||
+          !name.trim() ||
           !!failure,
       }}
       cancelButtonProps={{ disabled: merging }}
@@ -210,6 +243,94 @@ export default function MergeProductsModal({ products, onCancel, onMerged }) {
                 message={blocker}
               />
             ))}
+            <Space direction="vertical" className="fv2-mergeproductsmodal-18121d02ea">
+              <Typography.Text strong>Final product name</Typography.Text>
+              <Input
+                aria-label="Final product name"
+                value={name}
+                maxLength={255}
+                disabled={merging}
+                onChange={(event) => {
+                  setName(event.target.value);
+                  setConfirmed(false);
+                }}
+              />
+              <Button
+                disabled={merging}
+                onClick={() => {
+                  setName(preview.source.name);
+                  setConfirmed(false);
+                }}
+              >
+                Use removed product name
+              </Button>
+              <Typography.Text strong>Final description</Typography.Text>
+              <Input.TextArea
+                aria-label="Final description"
+                value={description}
+                maxLength={10000}
+                disabled={merging}
+                onChange={(event) => {
+                  setDescription(event.target.value);
+                  setConfirmed(false);
+                }}
+              />
+              <Button
+                disabled={merging}
+                onClick={() => {
+                  setDescription(preview.source.description || '');
+                  setConfirmed(false);
+                }}
+              >
+                Use removed product description
+              </Button>
+              <Typography.Text strong>Final images</Typography.Text>
+              <Select
+                aria-label="Final images"
+                value={imageMode}
+                disabled={merging}
+                onChange={(value) => {
+                  setImageMode(value);
+                  setConfirmed(false);
+                }}
+                options={[
+                  { value: 'combine', label: 'Combine both products’ images' },
+                  { value: 'keep', label: 'Keep selected product images' },
+                  { value: 'source', label: 'Use removed product images' },
+                ]}
+              />
+              <Space wrap>
+                {(() => {
+                  const list = (value) => {
+                    try {
+                      const parsed = typeof value === 'string' ? JSON.parse(value) : value;
+                      return Array.isArray(parsed) ? parsed : [];
+                    } catch {
+                      return [];
+                    }
+                  };
+                  const images =
+                    imageMode === 'keep'
+                      ? list(preview.keeper.images)
+                      : imageMode === 'source'
+                        ? list(preview.source.images)
+                        : [...list(preview.keeper.images), ...list(preview.source.images)];
+                  return images.length ? (
+                    [...new Set(images)].map((image, index) => (
+                      <Image
+                        key={index}
+                        width={72}
+                        height={72}
+                        src={typeof image === 'string' ? image : image.url || image.src}
+                        alt={`Final product image ${index + 1}`}
+                      />
+                    ))
+                  ) : (
+                    <Typography.Text type="secondary">No images</Typography.Text>
+                  );
+                })()}
+              </Space>
+            </Space>
             <Space className="fv2-mergeproductsmodal-d7639af754" wrap>
               <Typography.Text strong>Final stock</Typography.Text>
               <Select
@@ -278,7 +399,7 @@ export default function MergeProductsModal({ products, onCancel, onMerged }) {
             <Alert
               type="info"
               showIcon
-              message={`${preview.historyRecordsToTransfer} inventory history records will move to the kept product. Original history quantities and dates remain recorded. Keywords and images are combined. The kept product's name, internal code and conflicting metadata stay; missing metadata is filled from the other product.`}
+              message={`${preview.historyRecordsToTransfer} inventory history records will move to the kept product. Original history quantities and dates remain recorded. Keywords are combined. Your chosen name, description and images will be saved. The kept product's internal code and conflicting metadata stay; missing metadata is filled from the other product.`}
             />
             <details className="fv2-mergeproductsmodal-76ad9cf060">
               <summary>Review {preview.differences.length} product field differences</summary>
@@ -317,7 +438,8 @@ export default function MergeProductsModal({ products, onCancel, onMerged }) {
               disabled={merging || preview.blockers.length > 0}
               onChange={(event) => setConfirmed(event.target.checked)}
             >
-              I confirm these are the same product and have reviewed the final stock and price.
+              I have reviewed the final details, stock and price. Merge and delete the other
+              product.
             </Checkbox>
           </>
         )}

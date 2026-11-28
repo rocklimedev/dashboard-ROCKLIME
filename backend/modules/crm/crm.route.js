@@ -1,31 +1,3 @@
-// CRM app API (mounted at /api/crm)
-//
-//   GET    /meta                          stages, sources, owners, tags
-//   GET    /board?q&owner&source&tag&stage&customerType&closing&followUp&bigin&sort
-//   GET    /deals?…&page&limit            list view
-//   POST   /deals                         new deal
-//   GET    /deals/:id                     deal with activity, follow-ups, quotations, orders
-//   PUT    /deals/:id                     change details (and stage)
-//   PUT    /deals/:id/stage               { stage, lostReason }
-//   DELETE /deals/:id
-//   POST   /deals/:id/notes               { text, kind: note|call|visit|whatsapp|email }
-//   POST   /deals/:id/tasks               { title, dueDate, assignedTo }
-//   PUT    /tasks/:taskId                 { done, title, dueDate, outcome }
-//   DELETE /tasks/:taskId
-//   GET    /tasks?scope=mine|all&when=due|week|all
-//   POST   /deals/:id/customer            find or create the customer
-//   POST   /deals/:id/quotation           { quotationId } link a quotation
-//   GET    /customer/:customerId          deals of a customer
-//
-//   Zoho Bigin (administrators connect; anyone with CRM view sees the status)
-//   GET    /bigin/status
-//   GET    /bigin/authorize               → { url } consent page
-//   GET    /bigin/callback                Zoho redirects here (no login; signed state)
-//   POST   /bigin/token                   { refreshToken, accountsUrl } Self Client
-//   GET    /bigin/pipelines               Bigin pipelines and their stages
-//   POST   /bigin/sync                    { full } pull + push now
-//   POST   /bigin/push/:id                send one deal now
-//   DELETE /bigin                         disconnect
 const express = require('express');
 const { auth } = require('../../middleware/auth');
 const { guardModule } = require('../../middleware/permission');

@@ -39,13 +39,17 @@ export default function ProductReferencesPage() {
   } = useGetProductByIdQuery(productId);
   const { currentData: data, isFetching, error, refetch } = useGetProductReferencesQuery(productId);
   const references = data?.references || [];
+  const typeLabels = { ...labels };
+  for (const reference of references) {
+    typeLabels[reference.type] ||= reference.typeLabel || reference.type;
+  }
   const rows = references.filter(
     (r) =>
       (tab === 'all' || r.type === tab) &&
       `${r.number} ${r.party} ${r.status}`.toLowerCase().includes(search.trim().toLowerCase()),
   );
   const counts = Object.fromEntries(
-    Object.keys(labels).map((key) => [key, references.filter((r) => r.type === key).length]),
+    Object.keys(typeLabels).map((key) => [key, references.filter((r) => r.type === key).length]),
   );
   const lineColumns = [
     { title: 'Product', dataIndex: 'name' },
@@ -73,7 +77,7 @@ export default function ProductReferencesPage() {
   ];
   return (
     <div className="page-wrapper">
-      <PageHeader title="References" subtitle="Where this product is used across your documents" />
+      <PageHeader title="References" subtitle="Where this product is used across your records" />
       <div className="content">
         <Space className="fv2-productreferencespage-ca44629c70" wrap>
           <Link to="/inventory/list">
@@ -127,7 +131,7 @@ export default function ProductReferencesPage() {
                     { key: 'stock', label: 'Current stock', children: product.quantity ?? 0 },
                     {
                       key: 'refs',
-                      label: 'Documents',
+                      label: 'References',
                       children: isFetching && !data ? 'Loading…' : references.length,
                     },
                   ]}
@@ -148,7 +152,7 @@ export default function ProductReferencesPage() {
           <Input
             className="fv2-productreferencespage-c224b12cf1"
             prefix={<SearchOutlined />}
-            placeholder="Search document number, customer/vendor, or status"
+            placeholder="Search record number, customer/vendor, or status"
             allowClear
             value={search}
 
@@ -165,7 +169,7 @@ export default function ProductReferencesPage() {
             }}
             items={[
               { key: 'all', label: `All (${references.length})` },
-              ...Object.entries(labels).map(([key, label]) => ({
+              ...Object.entries(typeLabels).map(([key, label]) => ({
                 key,
                 label: `${label} (${counts[key]})`,
               })),
@@ -181,20 +185,24 @@ export default function ProductReferencesPage() {
               onChange: setPage,
               defaultPageSize: 20,
               showSizeChanger: true,
-              showTotal: (total) => `${total} documents`,
+              showTotal: (total) => `${total} references`,
             }}
             locale={{
               emptyText: error ? 'References unavailable' : 'No references found for this product',
             }}
             columns={[
-              { title: 'Document', render: (_, r) => <Link to={r.href}>{r.number}</Link> },
-              { title: 'Type', render: (_, r) => labels[r.type] },
+              {
+                title: 'Record',
+                render: (_, r) => (r.href ? <Link to={r.href}>{r.number}</Link> : r.number),
+              },
+              { title: 'Type', render: (_, r) => typeLabels[r.type] },
               { title: 'Date', dataIndex: 'date', render: date },
-              { title: 'Customer / vendor', dataIndex: 'party' },
-              { title: 'Status', dataIndex: 'status', render: (value) => <Tag>{value}</Tag> },
-              { title: 'Product quantity', dataIndex: 'quantity' },
+              { title: 'Customer / vendor', dataIndex: 'party', render: (value) => value ?? '—' },
+              { title: 'Status', dataIndex: 'status', render: (value) => (value ? <Tag>{value}</Tag> : '—') },
+              { title: 'Product quantity', dataIndex: 'quantity', render: (value) => value ?? '—' },
             ]}
             expandable={{
+              rowExpandable: (r) => r.lines.length > 0,
               expandedRowRender: (r) => (
                 <Table
                   size="small"

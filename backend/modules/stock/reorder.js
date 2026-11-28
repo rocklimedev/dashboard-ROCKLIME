@@ -1,10 +1,3 @@
-// Reorder suggestions: products whose free stock (available + incoming − still
-// waiting on orders) is at or below their reorder point, grouped by vendor,
-// with a suggested quantity and the last price paid.
-//
-//   reorder point = product alert quantity (or 10)
-//   target        = 2 × reorder point
-//   suggest       = target − (available + incoming − waiting), rounded up
 const { QueryTypes } = require('sequelize');
 const stock = require('./stock.service');
 

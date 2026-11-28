@@ -32,11 +32,10 @@ test('handles legacy JSON and preserves all matching product lines and locations
   assert.equal(makeReference('order', { id: 'o' }, lines, 'absent'), null);
 });
 
-test('combines SQL snapshots and Mongo references without stale or orphan documents', async () => {
+test('shows every preview record while preserving available document and line details', async () => {
   const model = (docs) => ({ findAll: async () => docs.map((doc) => ({ toJSON: () => doc })) });
   const items = (docs) => ({ find: () => ({ lean: async () => docs }) });
   const dependencies = {
-    sequelize: { fn: (...args) => args, col: (v) => v, where: (...args) => args },
     Customer: {},
     Vendor: {},
     Quotation: model([
@@ -63,11 +62,25 @@ test('combines SQL snapshots and Mongo references without stale or orphan docume
     PoItem: items([{ poId: 'po', items: [{ productId: 'p', quantity: 4, unitPrice: 25 }] }]),
     FgsItem: items([{ fgsId: 'fgs', items: [{ productId: 'p', quantity: 6 }] }]),
   };
-  const references = await loadReferences(dependencies, 'p');
+  const groups = [
+    ['Quotation', ['q', 'version-only']],
+    ['Order', ['legacy', 'stale', 'deleted']],
+    ['PurchaseOrder', ['po']],
+    ['FieldGuidedSheet', ['fgs']],
+    ['Cart', ['cart']],
+  ].map(([category, ids]) => ({
+    category,
+    label: category,
+    records: ids.map((id) => ({ id, label: id })),
+  }));
+  const references = await loadReferences(dependencies, 'p', groups);
   assert.deepEqual(
     references.map((r) => r.key),
-    ['fgs:fgs', 'po:po', 'order:legacy', 'quotation:q'],
+    ['fgs:fgs', 'po:po', 'order:legacy', 'quotation:q', 'Quotation:version-only', 'order:stale', 'Order:deleted', 'Cart:cart'],
   );
   assert.equal(references.find((r) => r.type === 'po').party, 'Vendor');
   assert.equal(references.find((r) => r.type === 'po').lines[0].price, 25);
+  assert.equal(references.find((r) => r.id === 'stale').quantity, null);
+  assert.equal(references.find((r) => r.id === 'deleted').href, undefined);
+  assert.equal(references.find((r) => r.id === 'cart').number, 'cart');
 });

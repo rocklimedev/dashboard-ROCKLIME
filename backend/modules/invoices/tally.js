@@ -1,9 +1,3 @@
-// Tally Prime / ERP 9 import file (XML "Vouchers"): one Sales voucher per live
-// invoice and one Receipt voucher per payment received, for a date range.
-// Import in Tally: Gateway → Import → Vouchers → choose the file.
-// Ledger names come from Settings → Company & documents → Accounts (Tally);
-// the party ledger is the customer's name, so create customers as ledgers
-// under Sundry Debtors first (or let Tally create them on import).
 const { Op } = require('sequelize');
 const { getSetting } = require('../settings/settings.service');
 const { r2 } = require('../../lib/quotationMath');

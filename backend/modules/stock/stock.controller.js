@@ -1,5 +1,3 @@
-// HTTP handlers for the stock engine: live stock, reservations, movements,
-// adjustments, transfers, godowns and physical stock counts.
 const { Op, QueryTypes } = require('sequelize');
 const stock = require('./stock.service');
 const { productCompanyCode } = require('../../lib/productCompanyCode');

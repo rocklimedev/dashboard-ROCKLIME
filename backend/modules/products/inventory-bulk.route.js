@@ -79,7 +79,15 @@ router.post('/merge', async (req, res, next) => {
       ['SequelizeForeignKeyConstraintError', 'SequelizeUniqueConstraintError'].includes(error.name)
     )
       return res.status(409).json({
-        message: 'A referenced record prevents this merge. No products were changed.',
+        message:
+          error.name === 'SequelizeUniqueConstraintError'
+            ? 'Duplicate reference entries prevent this merge. Refresh the preview and review the conflicting fields. No products were changed.'
+            : 'A foreign-key reference prevents this merge. No products were changed.',
+        conflict: {
+          type: error.name === 'SequelizeUniqueConstraintError' ? 'duplicate' : 'foreign-key',
+          constraint: error.index || error.parent?.constraint || null,
+          fields: Array.isArray(error.fields) ? error.fields : Object.keys(error.fields || {}),
+        },
       });
     next(error);
   }

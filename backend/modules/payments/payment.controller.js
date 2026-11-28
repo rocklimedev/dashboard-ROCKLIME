@@ -1,9 +1,3 @@
-// Accounts: payments received against orders and money due.
-//
-// Billed  = order final amount − credit notes (issued/received)
-// Paid    = sum of RECEIVED payments
-// Due     = Billed − Paid
-// Draft and cancelled orders are not billed.
 const { Op, QueryTypes } = require('sequelize');
 const { r2 } = require('../../lib/quotationMath');
 

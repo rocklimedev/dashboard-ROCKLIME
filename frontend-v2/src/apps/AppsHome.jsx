@@ -27,7 +27,9 @@ export default function AppsHome() {
                 className={`app-icon${locked ? ' app-icon--locked' : ''}`}
                 title={
                   locked
-                    ? app.locked ? 'This app is locked for your role.' : 'Zoho is disconnected. Please connect from Connectors to continue.'
+                    ? app.locked
+                      ? 'This app is locked for your role.'
+                      : 'Zoho is disconnected. Please connect from Connectors to continue.'
                     : app.description
                 }
                 aria-label={locked ? `${app.name} — locked` : app.name}

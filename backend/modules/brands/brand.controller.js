@@ -1,5 +1,7 @@
 const { sendNotification } = require('../engagement/notification.controller');
-const { Brand, Product } = require('../../models');
+const models = require('../../models');
+const { Brand, Product, sequelize } = models;
+const { replaceBrandCategories } = require('./brand-category-membership');
 const { ActivityLog } = require('../../models');
 const logActivity = require('../../utils/activityLogger');
 const ADMIN_USER_ID = '2ef0f07a-a275-4fe1-832d-fe9a5d145f60';
@@ -24,10 +26,13 @@ const createBrand = async (req, res) => {
   try {
     const { brandName, brandSlug, logo } = req.body;
 
-    const brand = await Brand.create({
-      brandName,
-      brandSlug,
-      logo: logo || null, // Allow null if no logo provided
+    const brand = await sequelize.transaction(async (transaction) => {
+      const created = await Brand.create(
+        { brandName, brandSlug, logo: logo || null },
+        { transaction },
+      );
+      await replaceBrandCategories(models, created.id, req.body.parentCategoryIds, transaction);
+      return created;
     });
     // Activity Log
     logActivity({
@@ -65,7 +70,7 @@ const createBrand = async (req, res) => {
 
     res.status(201).json(brand);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(error.status || 500).json({ message: error.message });
   }
 };
 
@@ -120,7 +125,11 @@ const updateBrand = async (req, res) => {
     if (brandSlug !== undefined) updateData.brandSlug = brandSlug;
     if (logo !== undefined) updateData.logo = logo;
 
-    await brand.update(updateData);
+    await sequelize.transaction(async (transaction) => {
+      await brand.reload({ transaction, lock: transaction.LOCK.UPDATE });
+      await brand.update(updateData, { transaction });
+      await replaceBrandCategories(models, brand.id, req.body.parentCategoryIds, transaction);
+    });
 
     // Activity Log
     logActivity({
@@ -162,8 +171,8 @@ const updateBrand = async (req, res) => {
       brand,
     });
   } catch (error) {
-    res.status(500).json({
-      error: error.message,
+    res.status(error.status || 500).json({
+      message: error.message,
     });
   }
 };

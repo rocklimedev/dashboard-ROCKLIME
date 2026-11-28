@@ -1,7 +1,3 @@
-// Reports that run on the server and come back as a table the screen can
-// preview, chart and export. Every report returns
-//   { title, description, columns: [{ key, title, type }], rows, summary }
-// column types: text, number, money, percent, date, link (with linkKey).
 const { QueryTypes } = require('sequelize');
 const { r2 } = require('../../lib/quotationMath');
 

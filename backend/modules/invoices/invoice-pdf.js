@@ -1,7 +1,3 @@
-// GST tax invoice PDF (real text, A4). Everything printed comes from the
-// frozen invoice record, so a reprint always matches what was issued.
-//
-//   buildInvoicePdf(invoiceId) → { buffer, filename }
 const path = require('path');
 const PDFDocument = require('pdfkit');
 const { amountInWords, inr, r2 } = require('../../lib/quotationMath');

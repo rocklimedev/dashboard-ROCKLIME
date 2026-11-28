@@ -1,19 +1,3 @@
-// CRM: the sales pipeline before a quotation is won — enquiries, follow-ups,
-// showroom/site visits — run on CM ERP's own data, like INOS, and mirrored to
-// Zoho Bigin when the company has connected it.
-//
-// Connected to the rest of the ERP:
-//   deal → customer   "Make customer" creates or finds the customer (by mobile)
-//   deal → quotation  "Make quotation" opens the cart for that customer; the new
-//                     quotation is linked to the deal and its total becomes the
-//                     deal value
-//   quotation → deal  the deal follows its quotation: Sent → Quotation sent,
-//                     Negotiation → Negotiation, an order or Won → Won, Lost → Lost
-//
-// Bigin: every create / change / stage move is pushed to Bigin's Pipelines
-// module in the background (a failure is noted on the deal, never blocks the
-// user). "Sync with Bigin" (and every 15 minutes while connected) pulls deals
-// that changed in Bigin.
 const { randomUUID } = require('crypto');
 const { QueryTypes } = require('sequelize');
 const bigin = require('./bigin');

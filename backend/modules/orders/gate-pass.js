@@ -1,11 +1,3 @@
-// Gate pass for one dispatch, in the same format as the quotation: what leaves
-// the godown, for whom, on which vehicle, with a tick column for checking the
-// load and four signatures. Opened by a signed link (and its QR code) so the
-// guard can check it on a phone without logging in.
-//
-//   buildGatePass(dispatchId) → { buffer, filename }
-//   gatePassLink(dispatch)    → signed URL
-//   renderGatePass(data)      → { buffer, filename }   (no database; used by the sample script)
 const path = require('path');
 const PDFDocument = require('pdfkit');
 const QRCode = require('qrcode');

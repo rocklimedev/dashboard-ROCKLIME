@@ -1,6 +1,3 @@
-// Customer 360: everything about one customer on one screen — what they were
-// quoted, what they ordered, what they paid and still owe (with credit limit),
-// who referred them and whom they referred, and a single timeline.
 const { QueryTypes } = require('sequelize');
 const { r2 } = require('../../lib/quotationMath');
 

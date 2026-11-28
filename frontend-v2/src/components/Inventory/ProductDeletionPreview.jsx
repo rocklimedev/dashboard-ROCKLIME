@@ -27,8 +27,8 @@ export default function ProductDeletionPreview({ products, report, failure, onRe
             showIcon
             message={
               report.canDelete
-                ? 'No references found. Deletion is permanent.'
-                : 'Deletion blocked: these products are still referenced.'
+                ? 'No quotation, order or purchase order references. Deletion is permanent.'
+                : 'Deletion blocked: products are referenced in quotations, orders or purchase orders.'
             }
             description={report.impact}
           />
@@ -47,7 +47,7 @@ export default function ProductDeletionPreview({ products, report, failure, onRe
               { title: 'Number of records', dataIndex: 'count' },
               {
                 title: 'Effect',
-                render: (_, row) => (row.count ? 'Preserved — prevents deletion' : 'None'),
+                render: (_, row) => (row.count ? row.action || 'Prevents deletion' : 'None'),
               },
             ]}
             expandable={{

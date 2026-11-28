@@ -1,15 +1,3 @@
-// Quotation pipeline: one place for the status rules.
-//
-//   DRAFT ──share/send──▶ SENT ──▶ NEGOTIATION
-//     │                    │            │
-//     └────────────────────┴────────────┴──▶ WON      (automatic: an order exists for it)
-//                                       └──▶ LOST     (by hand, reason required)
-//                                       └──▶ EXPIRED  (automatic: past valid-till date)
-//
-// WON is never set by hand: it follows the orders. If every order made from a
-// quotation is cancelled or deleted, the quotation goes back to NEGOTIATION.
-// An EXPIRED quotation comes back to SENT/DRAFT when its valid-till date is
-// moved into the future.
 const { QueryTypes } = require('sequelize');
 
 const STATUSES = ['DRAFT', 'SENT', 'NEGOTIATION', 'WON', 'LOST', 'EXPIRED'];

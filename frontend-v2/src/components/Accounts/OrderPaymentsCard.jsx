@@ -1,6 +1,19 @@
 import './OrderPaymentsCard.styles.css';
 import { useState } from 'react';
-import { Alert, Button, Card, Col, Input, Modal, Row, Space, Statistic, Table, Tag, Typography } from 'antd';
+import {
+  Alert,
+  Button,
+  Card,
+  Col,
+  Input,
+  Modal,
+  Row,
+  Space,
+  Statistic,
+  Table,
+  Tag,
+  Typography,
+} from 'antd';
 import { toast } from 'sonner';
 import { WalletOutlined } from '@ant-design/icons';
 import { useCancelPaymentMutation, useGetOrderPaymentsQuery } from '../../api/paymentsApi';

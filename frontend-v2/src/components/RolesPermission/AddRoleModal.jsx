@@ -7,7 +7,7 @@ import { useCreateRoleMutation } from '../../api/rolesApi';
 
 const { Title } = Typography;
 
-const AddRoleModal = ({ show, onClose }) => {
+const AddRoleModal = ({ show, onClose, onCreated }) => {
   const [roleName, setRoleName] = useState('');
   const [createRole, { isLoading }] = useCreateRoleMutation();
   const [form] = Form.useForm();
@@ -19,7 +19,8 @@ const AddRoleModal = ({ show, onClose }) => {
     }
 
     try {
-      await createRole({ roleName }).unwrap();
+      const role = await createRole({ roleName: roleName.trim() }).unwrap();
+      onCreated?.(role);
       toast.success('Role added successfully!');
       setRoleName('');
       form.resetFields();
@@ -51,7 +52,6 @@ const AddRoleModal = ({ show, onClose }) => {
       cancelButtonProps={{ className: 'fv2-addrolemodal-0148e35b6b' }}
       centered
       width={500}
-      confirmLoading={isLoading}
     >
       <Form form={form} layout="vertical" onFinish={handleSubmit}>
         <Form.Item

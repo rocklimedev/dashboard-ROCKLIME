@@ -1,6 +1,14 @@
 import { baseApi } from '../store/baseApi';
 export const rolePermissionsApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
+    setModuleAccess: builder.mutation({
+      query: ({ roleId, modules, actions }) => ({
+        url: `/role-permissions/${roleId}/module-access`,
+        method: 'POST',
+        body: { modules, actions },
+      }),
+      invalidatesTags: ['RolePermission', 'Roles'],
+    }),
     assignPermissionToRole: builder.mutation({
       query: (data) => ({
         url: '/role-permissions/assign-permission',
@@ -33,6 +41,7 @@ export const rolePermissionsApi = baseApi.injectEndpoints({
 });
 
 export const {
+  useSetModuleAccessMutation,
   useAssignPermissionToRoleMutation,
   useRemovePermissionFromRoleMutation,
   useGetAllRolePermissionsQuery,

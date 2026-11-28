@@ -31,6 +31,7 @@ const models = {
           },
         })),
     count: async () => 0,
+    update: async () => {},
     destroy: async (options) => {
       products = products.filter(
         (product) => !options.where.productId[Op.in].includes(product.productId),
@@ -44,6 +45,9 @@ const models = {
     ],
   },
   InventoryHistory: {
+    destroy: async () => {
+      history = [];
+    },
     count: async () => history.length,
     create: async (data) => {
       if (failHistory) throw Error('History write failed');
@@ -198,20 +202,19 @@ test('invalid values, duplicated IDs, missing products and stale prices are reje
     409,
   );
 });
-test('delete requires permission and preserves history and JSON references', async () => {
+test('delete requires permission and blocks document references while allowing history cleanup', async () => {
   reset();
   assert.equal((await call('/delete', { productIds: ids })).status, 403);
   permission = 'delete';
   history = [{ productId: ids[0] }];
-  assert.equal((await call('/delete', { productIds: ids })).status, 409);
-  assert.equal(products.length, 2);
-  history = [];
   referenced = true;
   assert.equal((await call('/delete', { productIds: ids })).status, 409);
   assert.equal(products.length, 2);
+  assert.equal(history.length, 1);
   referenced = false;
   assert.equal((await call('/delete', { productIds: ids })).status, 200);
   assert.equal(products.length, 0);
+  assert.equal(history.length, 0);
 });
 test('delete preview requires delete permission and shows reference counts', async () => {
   reset();

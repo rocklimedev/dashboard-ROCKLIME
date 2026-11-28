@@ -1,6 +1,3 @@
-// The owner's end-of-day summary: sales, dispatches, money in, and what needs
-// attention tomorrow. Sent by email at 8 pm (Asia/Kolkata) to the addresses in
-// Settings → Company & documents (daily summary), and viewable in the app.
 const { QueryTypes } = require('sequelize');
 const { getSetting } = require('../settings/settings.service');
 
