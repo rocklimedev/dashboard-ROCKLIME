@@ -1,45 +1,56 @@
+import ModalShell from '../../components/Common/ModalShell';
+import './CartLayout.styles.css';
 // src/pages/quotations/CartLayout.jsx
-import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
-import { Tabs, Modal, Typography, Segmented, message } from "antd";
-import { ShoppingCartOutlined, CheckCircleOutlined } from "@ant-design/icons";
-import { useDispatch } from "react-redux";
-import { v4 as uuidv4 } from "uuid";
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { Tabs, Typography, Segmented, Button } from 'antd';
+import { toast } from 'sonner';
+import { ShoppingCartOutlined, CheckCircleOutlined, FileTextOutlined } from '@ant-design/icons';
+import NewOrderModal from '../../components/Orders/QuotationPicker';
+import { useDispatch } from 'react-redux';
 
-import CartTab from "../../components/POS-NEW/Cart";
+import { useGetSettingsQuery } from '../../api/settingsApi';
+import { quotationTotals } from '../../utils/quotationMath';
+import CartTab from '../../components/POS-NEW/Cart';
 import {
   useGetCartQuery,
   useUpdateCartMutation,
   useClearCartMutation,
   useRemoveFromCartMutation,
   cartApi,
-} from "../../api/cartApi";
-import useProductsData from "../../utils/useProductdata";
-import { useAuth } from "../../context/AuthContext";
-import { useGetProfileQuery } from "../../api/userApi";
-import useAutoSave from "../../utils/useAutoSave";
+} from '../../api/cartApi';
+import useProductsData from '../../utils/useProductdata';
+import { useAuth } from '../../context/AuthContext';
+import { useGetProfileQuery } from '../../api/userApi';
+import useAutoSave from '../../utils/useAutoSave';
+import { reconcileQuotationItems } from '../../components/Quotation/quotationCartHelpers';
+import QuotationCartSwitcher from '../../components/Quotation/QuotationCartSwitcher';
 
 const { TabPane } = Tabs;
 const { Text } = Typography;
 
 const documentOptions = [
-  { label: "Quotation", value: "quotation" },
-  { label: "Order", value: "order" },
-  { label: "Purchase Order", value: "purchase-order" },
+  { label: 'Quotation', value: 'quotation' },
+  { label: 'Order', value: 'order' },
+  { label: 'Purchase Order', value: 'purchase-order' },
 ];
 
 const getDocumentTypeFromPath = (pathname) => {
   const path = pathname.toLowerCase();
-  if (path.includes("purchase-order")) return "purchase-order";
-  if (path.includes("order")) return "order";
-  if (path.includes("quotation")) return "quotation";
-  return "quotation";
+  if (path.includes('purchase-order')) return 'purchase-order';
+  if (path.includes('order')) return 'order';
+  if (path.includes('quotation')) return 'quotation';
+  return 'quotation';
 };
 
 const CartLayout = ({
   children,
   quotationData = { floors: [] },
   handleQuotationChange = () => {},
+  quotationWorkspace = null,
+  renderToolbar,
+  onDocumentTypeChange,
+  draftWorkspace = null,
 }) => {
   const { auth } = useAuth();
   const dispatch = useDispatch();
@@ -55,24 +66,34 @@ const CartLayout = ({
   const [documentType, setDocumentType] = useState(() =>
     getDocumentTypeFromPath(location.pathname),
   );
-  const [activeTab, setActiveTab] = useState("cart");
+  const [activeTab, setActiveTab] = useState('cart');
+  const [draftsOpen, setDraftsOpen] = useState(false);
+  const [pickQuotation, setPickQuotation] = useState(false);
 
-  const [localCartItems, setLocalCartItems] = useState([]);
+  const activeWorkspace = draftWorkspace?.active || quotationWorkspace;
+  const initialLayout = activeWorkspace?.snapshot?.layout || {};
+  const [localCartItems, setLocalCartItems] = useState(initialLayout.localCartItems || []);
+  const [cartSyncReady, setCartSyncReady] = useState(false);
   const [showClearCartModal, setShowClearCartModal] = useState(false);
 
-  const [itemDiscounts, setItemDiscounts] = useState({});
-  const [itemDiscountTypes, setItemDiscountTypes] = useState({});
-  const [itemTaxes, setItemTaxes] = useState({});
+  const [itemDiscounts, setItemDiscounts] = useState(initialLayout.itemDiscounts || {});
+  const [itemDiscountTypes, setItemDiscountTypes] = useState(initialLayout.itemDiscountTypes || {});
+  const [itemTaxes, setItemTaxes] = useState(initialLayout.itemTaxes || {});
   const [updatingItems, setUpdatingItems] = useState({});
 
-  const [shipping, setShipping] = useState(0);
-  const [gst, setGst] = useState(0);
+  const [shipping, setShipping] = useState(initialLayout.shipping || 0);
+  const [gst, setGst] = useState(initialLayout.gst ?? null);
+  const { data: settingsResponse } = useGetSettingsQuery();
+  useEffect(() => {
+    const rate = settingsResponse?.data?.quotation?.defaultGstRate;
+    if (rate != null) setGst((prev) => (prev == null ? rate : prev));
+  }, [settingsResponse]);
 
   // API
   const { data: cartData } = useGetCartQuery(userId, { skip: !userId });
   const [updateCart] = useUpdateCartMutation();
-  const [clearCart] = useClearCartMutation();
-  const [removeFromCart] = useRemoveFromCartMutation();
+  const [clearCart, { isLoading: clearingCart }] = useClearCartMutation();
+  const [removeFromCart, { isLoading: removingCartItem }] = useRemoveFromCartMutation();
 
   const allCartItems = useMemo(() => cartData?.cart?.items || [], [cartData]);
 
@@ -94,12 +115,12 @@ const CartLayout = ({
     DRAFT_KEY,
     draftData,
     2000,
-    !!DRAFT_KEY,
+    !!DRAFT_KEY && !activeWorkspace && documentType !== 'quotation',
   );
 
   // Restore Draft
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || activeWorkspace || documentType === 'quotation') return;
     const draft = loadDraft();
     if (!draft) return;
 
@@ -112,8 +133,8 @@ const CartLayout = ({
 
   // Routing
   useEffect(() => {
-    if (location.pathname === "/cart" || location.pathname === "/cart/") {
-      navigate("/cart/quotation", { replace: true });
+    if (location.pathname === '/cart' || location.pathname === '/cart/') {
+      navigate('/cart/quotation', { replace: true });
     }
   }, [location.pathname, navigate]);
 
@@ -126,43 +147,15 @@ const CartLayout = ({
 
   // Sync Server Cart → Local (preserve location + option + priority)
   useEffect(() => {
+    if (!cartData) return;
+    setCartSyncReady(true);
     if (!allCartItems.length) {
       setLocalCartItems([]);
       return;
     }
 
-    setLocalCartItems((prev) => {
-      const prevMap = new Map(
-        prev.map((item) => [item.id || item.productId, item]),
-      );
-
-      return allCartItems.map((serverItem) => {
-        const id = serverItem.id || serverItem.productId || uuidv4();
-        const local = prevMap.get(id);
-
-        return {
-          ...serverItem,
-          id,
-          floorId: local?.floorId ?? serverItem.floorId ?? null,
-          roomId: local?.roomId ?? serverItem.roomId ?? null,
-          areaId: local?.areaId ?? serverItem.areaId ?? null,
-          floorName: local?.floorName ?? serverItem.floorName ?? null,
-          roomName: local?.roomName ?? serverItem.roomName ?? null,
-          areaName: local?.areaName ?? serverItem.areaName ?? null,
-          assignedQuantity: local?.assignedQuantity ?? serverItem.quantity ?? 1,
-          locations: local?.locations ?? serverItem.locations ?? [],
-
-          isOption: local?.isOption ?? serverItem.isOption ?? false,
-          isOptionFor: local?.isOptionFor ?? serverItem.isOptionFor ?? null,
-          optionType: local?.optionType ?? serverItem.optionType ?? null,
-          parentProductId:
-            local?.parentProductId ?? serverItem.parentProductId ?? null,
-
-          priority: local?.priority ?? serverItem.priority ?? 0,
-        };
-      });
-    });
-  }, [allCartItems]);
+    setLocalCartItems((previous) => reconcileQuotationItems(allCartItems, previous));
+  }, [allCartItems, cartData]);
 
   // ─────────────────────────────────────────────────────────────
   // MAIN vs OPTIONAL
@@ -171,9 +164,7 @@ const CartLayout = ({
   const mainCartItems = useMemo(() => {
     return localCartItems.filter((i) => {
       const isOptional =
-        Boolean(i.isOption) ||
-        Boolean(i.isOptionFor) ||
-        (i.optionType && i.optionType !== "main");
+        Boolean(i.isOption) || Boolean(i.isOptionFor) || (i.optionType && i.optionType !== 'main');
       return !isOptional;
     });
   }, [localCartItems]);
@@ -181,9 +172,7 @@ const CartLayout = ({
   const optionalCartItems = useMemo(() => {
     return localCartItems.filter((i) => {
       return (
-        Boolean(i.isOption) ||
-        Boolean(i.isOptionFor) ||
-        (i.optionType && i.optionType !== "main")
+        Boolean(i.isOption) || Boolean(i.isOptionFor) || (i.optionType && i.optionType !== 'main')
       );
     });
   }, [localCartItems]);
@@ -208,11 +197,9 @@ const CartLayout = ({
     return mainCartItems.reduce((sum, item) => {
       const subtotal = (Number(item.price) || 0) * (Number(item.quantity) || 1);
       const discVal = Number(itemDiscounts[item.productId]) || 0;
-      const type = itemDiscountTypes[item.productId] || "percent";
+      const type = itemDiscountTypes[item.productId] || 'percent';
       const disc =
-        type === "percent"
-          ? (subtotal * discVal) / 100
-          : discVal * (Number(item.quantity) || 1);
+        type === 'percent' ? (subtotal * discVal) / 100 : discVal * (Number(item.quantity) || 1);
       return sum + disc;
     }, 0);
   }, [mainCartItems, itemDiscounts, itemDiscountTypes]);
@@ -221,8 +208,8 @@ const CartLayout = ({
     return mainCartItems.reduce((acc, item) => {
       const subtotal = (Number(item.price) || 0) * (Number(item.quantity) || 1);
       const discVal = Number(itemDiscounts[item.productId]) || 0;
-      const type = itemDiscountTypes[item.productId] || "percent";
-      const discAmt = type === "percent" ? (subtotal * discVal) / 100 : discVal;
+      const type = itemDiscountTypes[item.productId] || 'percent';
+      const discAmt = type === 'percent' ? (subtotal * discVal) / 100 : discVal;
       const taxable = subtotal - discAmt;
       const itemTax = Number(itemTaxes[item.productId]) || 0;
       return acc + (taxable * itemTax) / 100;
@@ -236,23 +223,37 @@ const CartLayout = ({
     );
   }, [optionalCartItems]);
 
-  const amountBeforeGst = useMemo(
-    () => parseFloat((subTotal - totalDiscount + tax + shipping).toFixed(2)),
-    [subTotal, totalDiscount, tax, shipping],
+  // Same maths as the server and the PDF: GST on the taxable value, round at the end
+  const totalsCalc = useMemo(
+    () =>
+      documentType === 'quotation' &&
+      quotationData.discountMode === 'advanced' &&
+      !quotationData.gstBasis
+        ? { roundOff: 0, grandTotal: 0 }
+        : quotationTotals({
+            items: mainCartItems.map((item) => ({
+              ...item,
+              discount: Number(itemDiscounts[item.productId]) || 0,
+              discountType: itemDiscountTypes[item.productId] || 'percent',
+            })),
+            shipping,
+            gstRate: gst,
+            discountMode: documentType === 'quotation' ? quotationData.discountMode : 'generic',
+            gstBasis: quotationData.gstBasis,
+            ...(documentType === 'quotation'
+              ? {
+                  extraDiscount: Number(quotationData.discountAmount) || 0,
+                  extraDiscountType: quotationData.discountType || 'fixed',
+                  miscellaneousChargeItems: quotationData.miscellaneousChargeItems,
+                  additionalDiscount: quotationData.additionalDiscount,
+                  flatPrice: quotationData.flatPrice,
+                }
+              : {}),
+          }),
+    [mainCartItems, itemDiscounts, itemDiscountTypes, shipping, gst, documentType, quotationData],
   );
-
-  const roundOff = useMemo(() => {
-    const rupees = Math.floor(amountBeforeGst);
-    const paise = Math.round((amountBeforeGst - rupees) * 100);
-    if (paise > 0 && paise <= 50) return -paise / 100;
-    if (paise > 50) return (100 - paise) / 100;
-    return 0;
-  }, [amountBeforeGst]);
-
-  const roundedAmount = amountBeforeGst + roundOff;
-  const gstAmount =
-    gst > 0 ? parseFloat(((roundedAmount * gst) / 100).toFixed(2)) : 0;
-  const totalAmount = parseFloat((roundedAmount + gstAmount).toFixed(2));
+  const roundOff = totalsCalc.roundOff;
+  const totalAmount = totalsCalc.grandTotal;
 
   // ─────────────────────────────────────────────────────────────
   // HANDLERS
@@ -268,12 +269,10 @@ const CartLayout = ({
       setLocalCartItems(withPriority);
 
       dispatch(
-        cartApi.util.updateQueryData("getCart", userId, (draft) => {
+        cartApi.util.updateQueryData('getCart', userId, (draft) => {
           if (!draft?.cart?.items) return;
           withPriority.forEach((item) => {
-            const existing = draft.cart.items.find(
-              (i) => i.productId === item.productId,
-            );
+            const existing = draft.cart.items.find((i) => i.productId === item.productId);
             if (existing) existing.priority = item.priority;
           });
         }),
@@ -284,16 +283,63 @@ const CartLayout = ({
 
   const handleDocumentTypeChange = useCallback(
     (newType) => {
+      if (draftWorkspace) {
+        draftWorkspace
+          .onAction(
+            'document',
+            { parent: draftWorkspace.parent, layout: { ...draftData, localCartItems } },
+            draftWorkspace.workspace.activeId,
+            { documentType: newType },
+          )
+          .catch((error) =>
+            toast.error(
+              error?.data?.message || 'Could not switch carts. Your current cart is still open.',
+            ),
+          );
+        return;
+      }
+      if (onDocumentTypeChange) {
+        onDocumentTypeChange(newType);
+        return;
+      }
       setDocumentType(newType);
       const routeMap = {
-        quotation: "/cart/quotation",
-        order: "/cart/order",
-        "purchase-order": "/cart/purchase-order",
+        quotation: '/cart/quotation',
+        order: '/cart/order',
+        'purchase-order': '/cart/purchase-order',
       };
       navigate(routeMap[newType], { replace: true });
     },
-    [navigate],
+    [navigate, onDocumentTypeChange, draftWorkspace, draftData, localCartItems],
   );
+
+  const handleDuplicateLocationItems = async (nextItems) => {
+    const changed = nextItems.filter((item) =>
+      localCartItems.some(
+        (old) => old.productId === item.productId && Number(old.quantity) !== Number(item.quantity),
+      ),
+    );
+    const applied = [];
+    try {
+      for (const item of changed) {
+        await updateCart({
+          userId,
+          productId: item.productId,
+          quantity: Number(item.quantity),
+        }).unwrap();
+        applied.push(item);
+      }
+      setLocalCartItems(nextItems);
+    } catch (error) {
+      for (const item of applied) {
+        const old = localCartItems.find((p) => p.productId === item.productId);
+        await updateCart({ userId, productId: item.productId, quantity: Number(old.quantity) })
+          .unwrap()
+          .catch(() => {});
+      }
+      throw error;
+    }
+  };
 
   const handleUpdateQuantity = useCallback(
     async (productId, newQty) => {
@@ -336,7 +382,7 @@ const CartLayout = ({
           quantity: Number(newQty),
         }).unwrap();
       } catch (err) {
-        message.error(err?.data?.message || "Failed to update quantity");
+        toast.error(err?.data?.message || 'Failed to update quantity');
       } finally {
         setUpdatingItems((prev) => ({ ...prev, [productId]: false }));
       }
@@ -348,13 +394,11 @@ const CartLayout = ({
     async (e, productId) => {
       e?.preventDefault?.();
       e?.stopPropagation?.();
-      if (!userId) return message.error("User not logged in");
+      if (!userId) return toast.error('User not logged in');
 
       dispatch(
-        cartApi.util.updateQueryData("getCart", userId, (draft) => {
-          draft.cart.items = draft.cart.items.filter(
-            (i) => i.productId !== productId,
-          );
+        cartApi.util.updateQueryData('getCart', userId, (draft) => {
+          draft.cart.items = draft.cart.items.filter((i) => i.productId !== productId);
         }),
       );
 
@@ -374,7 +418,7 @@ const CartLayout = ({
       try {
         await removeFromCart({ userId, productId }).unwrap();
       } catch (err) {
-        message.error(err?.data?.message || "Failed to remove item");
+        toast.error(err?.data?.message || 'Failed to remove item');
       }
     },
     [userId, dispatch, removeFromCart],
@@ -434,13 +478,9 @@ const CartLayout = ({
 
           let nextLocations;
           if (append) {
-            const existing = Array.isArray(item.locations)
-              ? [...item.locations]
-              : [];
+            const existing = Array.isArray(item.locations) ? [...item.locations] : [];
             const idx = existing.findIndex(
-              (l) =>
-                l.floorId === floorId &&
-                (l.roomId || null) === (roomId || null),
+              (l) => l.floorId === floorId && (l.roomId || null) === (roomId || null),
             );
             if (idx >= 0) {
               existing[idx] = { ...existing[idx], ...newLoc };
@@ -469,13 +509,13 @@ const CartLayout = ({
       );
 
       if (floorId) {
-        message.success(
-          `Assigned to ${floorName || "floor"}${
-            roomName ? ` › ${roomName}` : ""
-          }`,
+        toast.success(
+          floorName
+            ? `Assigned to ${floorName}${roomName ? ` › ${roomName}` : ''}`
+            : `Assigned to ${roomName || 'room'}`,
         );
       } else {
-        message.info("Location cleared");
+        toast.info('Location cleared');
       }
     },
     [],
@@ -506,15 +546,10 @@ const CartLayout = ({
           assignedQuantity: Number(l.assignedQuantity) || 1,
         }));
 
-      const assignedSum = normalized.reduce(
-        (s, l) => s + (Number(l.assignedQuantity) || 0),
-        0,
-      );
+      const assignedSum = normalized.reduce((s, l) => s + (Number(l.assignedQuantity) || 0), 0);
 
       if (assignedSum > totalQty) {
-        message.error(
-          `Assigned qty (${assignedSum}) exceeds item quantity (${totalQty})`,
-        );
+        toast.error(`Assigned qty (${assignedSum}) exceeds item quantity (${totalQty})`);
         return prev;
       }
 
@@ -539,23 +574,20 @@ const CartLayout = ({
     // Toast after state update attempt (success only if we didn't early-return on error)
     // Use a microtask-friendly message: callers already toast in Cart for multi-assign;
     // keep a light confirmation here for split.
-    if (locations?.length) {
-      message.success(`Split across ${locations.length} location(s)`);
-    } else {
-      message.info("Location cleared");
-    }
+    // one location is a plain assignment (the cart already says where); only real splits get a note
+    if (locations?.length > 1) toast.success(`Split across ${locations.length} rooms`);
   }, []);
 
   const handleMakeOption = useCallback(
     (productId, optionType, parentProductId = null) => {
-      if (!userId) return message.error("User not logged in");
+      if (!userId) return toast.error('User not logged in');
 
       dispatch(
-        cartApi.util.updateQueryData("getCart", userId, (draft) => {
+        cartApi.util.updateQueryData('getCart', userId, (draft) => {
           const item = draft.cart.items.find((i) => i.productId === productId);
           if (!item) return;
 
-          if (optionType === null || optionType === "main") {
+          if (optionType === null || optionType === 'main') {
             item.isOption = false;
             item.isOptionFor = null;
             item.optionType = null;
@@ -573,7 +605,7 @@ const CartLayout = ({
         prev.map((item) => {
           if (item.productId !== productId) return item;
 
-          if (optionType === null || optionType === "main") {
+          if (optionType === null || optionType === 'main') {
             return {
               ...item,
               isOption: false,
@@ -592,24 +624,16 @@ const CartLayout = ({
         }),
       );
 
-      message.info(
-        optionType
-          ? `Item marked as ${optionType}`
-          : "Item reset to main product",
-      );
+      toast.info(optionType ? `Item marked as ${optionType}` : 'Item reset to main product');
     },
     [userId, dispatch],
   );
 
   const getParentName = useCallback(
     (parentProductId) => {
-      if (!parentProductId) return "Unknown";
-      const parentItem = localCartItems.find(
-        (i) => i.productId === parentProductId,
-      );
-      return (
-        parentItem?.name || parentItem?.productId?.slice(0, 8) || "Unknown"
-      );
+      if (!parentProductId) return 'Unknown';
+      const parentItem = localCartItems.find((i) => i.productId === parentProductId);
+      return parentItem?.name || parentItem?.productId?.slice(0, 8) || 'Unknown';
     },
     [localCartItems],
   );
@@ -626,7 +650,7 @@ const CartLayout = ({
               isOption: true,
               isOptionFor: parentProductId,
               parentProductId,
-              optionType: item.optionType || "addon",
+              optionType: item.optionType || 'addon',
             };
           }
           return item;
@@ -634,34 +658,31 @@ const CartLayout = ({
       );
 
       dispatch(
-        cartApi.util.updateQueryData("getCart", userId, (draft) => {
-          const item = draft.cart?.items?.find(
-            (i) => i.productId === optionProductId,
-          );
+        cartApi.util.updateQueryData('getCart', userId, (draft) => {
+          const item = draft.cart?.items?.find((i) => i.productId === optionProductId);
           if (item) {
             item.isOption = true;
             item.isOptionFor = parentProductId;
             item.parentProductId = parentProductId;
-            item.optionType = item.optionType || "addon";
+            item.optionType = item.optionType || 'addon';
           }
         }),
       );
 
-      message.success("Optional item attached to main product");
+      toast.success('Optional item attached to main product');
     },
     [userId, dispatch],
   );
 
   const handleDiscountChange = useCallback(
-    (productId, value) =>
-      setItemDiscounts((prev) => ({ ...prev, [productId]: value ?? 0 })),
+    (productId, value) => setItemDiscounts((prev) => ({ ...prev, [productId]: value ?? 0 })),
     [],
   );
 
   const handleDiscountTypeChange = useCallback(
     (productId, newType) => {
       setItemDiscountTypes((prev) => {
-        const currentType = prev[productId] || "percent";
+        const currentType = prev[productId] || 'percent';
         const currentValue = itemDiscounts[productId] || 0;
         let newValue = currentValue;
 
@@ -669,9 +690,9 @@ const CartLayout = ({
           const item = localCartItems.find((i) => i.productId === productId);
           if (item) {
             const subtotal = (item.price || 0) * (item.quantity || 1);
-            if (newType === "fixed" && currentType === "percent") {
+            if (newType === 'fixed' && currentType === 'percent') {
               newValue = (subtotal * currentValue) / 100;
-            } else if (newType === "percent" && currentType === "fixed") {
+            } else if (newType === 'percent' && currentType === 'fixed') {
               newValue = subtotal > 0 ? (currentValue / subtotal) * 100 : 0;
             }
           }
@@ -694,7 +715,7 @@ const CartLayout = ({
   );
 
   const handleClearCart = useCallback(async () => {
-    if (!userId) return message.error("User not logged in!");
+    if (!userId) return toast.error('User not logged in!');
     try {
       await clearCart({ userId }).unwrap();
       setLocalCartItems([]);
@@ -702,17 +723,18 @@ const CartLayout = ({
       setItemDiscountTypes({});
       setItemTaxes({});
       setShipping(0);
-      setGst(0);
-      clearDraft();
+      setGst(settingsResponse?.data?.quotation?.defaultGstRate ?? null);
+      if (documentType !== 'quotation') clearDraft();
       setShowClearCartModal(false);
-      message.success("Cart cleared successfully");
+      toast.success('Cart cleared successfully');
     } catch (e) {
-      message.error(e?.data?.message || "Failed to clear cart");
+      toast.error(e?.data?.message || 'Failed to clear cart');
     }
-  }, [userId, clearCart, clearDraft]);
+  }, [userId, clearCart, clearDraft, documentType]);
 
   // Common Props
   const commonProps = {
+    cartSyncReady,
     localCartItems,
     mainCartItems,
     optionalCartItems,
@@ -738,6 +760,7 @@ const CartLayout = ({
     handleRemoveItem,
     handleAssignItemToLocation,
     handleSetItemLocations,
+    handleDuplicateLocationItems,
     handleDiscountChange,
     handleDiscountTypeChange,
     handleTaxChange,
@@ -760,8 +783,16 @@ const CartLayout = ({
   return (
     <div className="page-wrapper">
       <div className="content">
-        <div style={{ marginBottom: 24 }}>
+        <div className="fv2-cartlayout-9471e2758d">
           <Segmented
+            disabled={
+              !!draftWorkspace &&
+              (draftWorkspace.busy ||
+                !cartSyncReady ||
+                clearingCart ||
+                removingCartItem ||
+                Object.values(updatingItems).some(Boolean))
+            }
             value={documentType}
             onChange={handleDocumentTypeChange}
             options={documentOptions}
@@ -770,7 +801,41 @@ const CartLayout = ({
           />
         </div>
 
-        <Tabs activeKey={activeTab} onChange={setActiveTab} type="card">
+        {documentType === 'order' && (
+          <div className="cm-quote-hint">
+            <FileTextOutlined />
+            <span>
+              Order for a quotation the customer agreed to? Start from it and skip adding products
+              again.
+            </span>
+            <Button type="primary" size="small" onClick={() => setPickQuotation(true)}>
+              Choose quotation
+            </Button>
+          </div>
+        )}
+        <NewOrderModal open={pickQuotation} onClose={() => setPickQuotation(false)} />
+        {renderToolbar?.(commonProps)}
+        {draftWorkspace && (
+          <QuotationCartSwitcher
+            {...draftWorkspace}
+            open={draftsOpen}
+            onClose={() => setDraftsOpen(false)}
+            documentType={documentType}
+            ready={
+              cartSyncReady &&
+              !clearingCart &&
+              !removingCartItem &&
+              !Object.values(updatingItems).some(Boolean)
+            }
+            snapshot={{ parent: draftWorkspace.parent, layout: { ...draftData, localCartItems } }}
+          />
+        )}
+
+        <Tabs
+          activeKey={activeTab}
+          onChange={(key) => (key === 'drafts' ? setDraftsOpen(true) : setActiveTab(key))}
+          type="card"
+        >
           <TabPane
             tab={
               <span>
@@ -792,9 +857,12 @@ const CartLayout = ({
           >
             {children(commonProps)}
           </TabPane>
+          {draftWorkspace && (
+            <TabPane tab={`Your Drafts (${draftWorkspace.workspace.drafts.length})`} key="drafts" />
+          )}
         </Tabs>
 
-        <Modal
+        <ModalShell
           title="Confirm Clear Cart"
           open={showClearCartModal}
           onOk={handleClearCart}
@@ -803,7 +871,7 @@ const CartLayout = ({
           okButtonProps={{ danger: true }}
         >
           <Text>Are you sure you want to clear all items from your cart?</Text>
-        </Modal>
+        </ModalShell>
       </div>
     </div>
   );

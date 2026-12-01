@@ -1,17 +1,11 @@
-import React, { useState, useEffect } from "react";
-import { Modal, Form, Input, Select, Button } from "antd";
-import {
-  useCreateCategoryMutation,
-  useUpdateCategoryMutation,
-} from "../../api/categoryApi";
-import { useGetAllParentCategoriesQuery } from "../../api/parentCategoryApi";
-import { message } from "antd";
-const AddCategoryModal = ({
-  open,
-  onClose,
-  editMode = false,
-  categoryData = {},
-}) => {
+import ModalShell from '../Common/ModalShell';
+import './AddCategoryModal.styles.css';
+import React, { useState, useEffect } from 'react';
+import { Form, Input, Select } from 'antd';
+import { useCreateCategoryMutation, useUpdateCategoryMutation } from '../../api/categoryApi';
+import { useGetAllParentCategoriesQuery } from '../../api/parentCategoryApi';
+import { toast } from 'sonner';
+const AddCategoryModal = ({ open, onClose, editMode = false, categoryData = {} }) => {
   const [form] = Form.useForm();
   const [createCategory] = useCreateCategoryMutation();
   const [updateCategory] = useUpdateCategoryMutation();
@@ -22,9 +16,9 @@ const AddCategoryModal = ({
   useEffect(() => {
     if (editMode && categoryData) {
       form.setFieldsValue({
-        name: categoryData.name || "",
-        parentCategoryId: categoryData.parentCategoryId || "",
-        parentCategory: categoryData.parentCategory || "0",
+        name: categoryData.name || '',
+        parentCategoryId: categoryData.parentCategoryId || '',
+        parentCategory: categoryData.parentCategory || '0',
       });
     } else {
       form.resetFields();
@@ -43,16 +37,18 @@ const AddCategoryModal = ({
       }
       onClose();
     } catch (err) {
-      message.error(err?.data?.message || "Failed to save category");
+      toast.error(err?.data?.message || 'Failed to save category');
     }
   };
 
   return (
-    <Modal
-      title={editMode ? "Edit Category" : "Add Category"}
+    <ModalShell
+      title={editMode ? 'Edit Category' : 'Add Category'}
       open={open}
       onCancel={onClose}
-      footer={null}
+      onOk={() => form.submit()}
+      okText={<>{editMode ? 'Update' : 'Add'} Category</>}
+      onCancelButton={onClose}
       width={500}
     >
       <Form
@@ -60,13 +56,13 @@ const AddCategoryModal = ({
         layout="vertical"
         onFinish={onFinish}
         initialValues={{
-          parentCategory: "0",
+          parentCategory: '0',
         }}
       >
         <Form.Item
           name="name"
           label="Name"
-          rules={[{ required: true, message: "Please enter category name" }]}
+          rules={[{ required: true, message: 'Please enter category name' }]}
         >
           <Input placeholder="Enter category name" />
         </Form.Item>
@@ -87,17 +83,8 @@ const AddCategoryModal = ({
             <Select.Option value="0">0</Select.Option>
           </Select>
         </Form.Item>
-
-        <Form.Item style={{ marginBottom: 0 }}>
-          <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-            <Button onClick={onClose}>Cancel</Button>
-            <Button type="primary" htmlType="submit">
-              {editMode ? "Update" : "Add"} Category
-            </Button>
-          </div>
-        </Form.Item>
       </Form>
-    </Modal>
+    </ModalShell>
   );
 };
 

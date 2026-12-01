@@ -100,4 +100,11 @@ const generateToken = (user) =>
     { expiresIn: tokenLife },
   );
 
-module.exports = { auth, generateToken, invalidateUserCache, isAdmin, toRoleArray };
+const requireDeveloper = (req, res, next) => {
+  if (!req.user.roles.includes('DEVELOPER')) {
+    return res.status(403).json({ message: 'This action requires the developer role.' });
+  }
+  next();
+};
+
+module.exports = { auth, requireDeveloper, generateToken, invalidateUserCache, isAdmin, toRoleArray };

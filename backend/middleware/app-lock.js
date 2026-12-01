@@ -30,8 +30,8 @@ const API_APPS = {
   'brand-parent': 'catalogue',
   keyword: 'catalogue',
   stock: 'operations',
-  operations: 'operations',
-  jobs: 'operations',
+  operations: 'devops',
+  jobs: 'devops',
   payments: 'accounts',
   invoices: 'accounts',
   reports: 'reports',
@@ -65,9 +65,9 @@ async function checkAppLock(req, user) {
             ? 'quotations'
             : null;
   }
-  // Dispatch and receiving endpoints belong to Operations even under /order.
-  if (segment === 'order' && /\/dispatch(?:\/|$)|\/stock(?:\/|$)/.test(req.originalUrl))
-    appKey = 'operations';
+  const pathname = req.originalUrl?.split('?')[0];
+  if (pathname === '/api/stock/ops/gate-passes') appKey = 'orders';
+  if (segment === 'order' && /\/stock(?:\/|$)/.test(pathname)) appKey = 'operations';
   if (!appKey || (user.roles || []).some((r) => ADMIN.includes(r))) return null;
   const { entries } = await getSetting('apps');
   return lockedApp(entries || [], user, APP_MODULES[appKey], appKey);

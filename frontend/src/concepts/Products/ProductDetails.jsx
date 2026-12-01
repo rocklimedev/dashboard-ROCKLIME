@@ -1,34 +1,39 @@
+import Loader from '../../components/Common/Loader';
+import ModalShell from '../../components/Common/ModalShell';
+import './ProductDetails.styles.css';
 // ProductDetails.jsx
-import React, { useEffect, useState, useRef } from "react";
-import { useParams, Link } from "react-router-dom";
+import React, { useEffect, useState, useRef, useCallback } from 'react';
+import { useParams, Link } from 'react-router-dom';
 import {
   useGetProductByIdQuery,
   useGetAllProductsByCategoryQuery,
   useGetAllProductsQuery,
-} from "../../api/productApi";
-import { useGetCategoryByIdQuery } from "../../api/categoryApi";
-import { useGetParentCategoryByIdQuery } from "../../api/parentCategoryApi";
-import { useGetBrandByIdQuery } from "../../api/brandsApi";
-import { useAddProductToCartMutation } from "../../api/cartApi";
-import { useGetProfileQuery } from "../../api/userApi";
-import JsBarcode from "jsbarcode";
+} from '../../api/productApi';
+import { useGetCategoryByIdQuery } from '../../api/categoryApi';
+import { useGetParentCategoryByIdQuery } from '../../api/parentCategoryApi';
+import { useGetBrandByIdQuery } from '../../api/brandsApi';
+import { useAddProductToCartMutation } from '../../api/cartApi';
+import { useGetProfileQuery } from '../../api/userApi';
+import JsBarcode from 'jsbarcode';
+import { Breadcrumb, Button, InputNumber, Tabs, Menu, Tooltip } from 'antd';
+import { toast } from 'sonner';
+import { LazyLoadImage } from 'react-lazy-load-image-component';
 import {
-  message,
-  Breadcrumb,
-  Button,
-  InputNumber,
-  Spin,
-  Tabs,
-  Menu,
-  Tooltip,
-} from "antd";
-import { LazyLoadImage } from "react-lazy-load-image-component";
-import { ShoppingCartOutlined, EditOutlined } from "@ant-design/icons";
-import ProductCard from "../../components/Product/ProductCard";
-import styles from "../../components/Product/productdetails.module.css";
-import noimage from "../../assets/img/default.png";
-import { Helmet } from "react-helmet";
-import PermissionGate from "../../context/PermissionGate"; // ← Added for permission control
+  ShoppingCartOutlined,
+  EditOutlined,
+  LeftOutlined,
+  RightOutlined,
+  CloseOutlined,
+  ZoomInOutlined,
+} from '@ant-design/icons';
+import ProductCard from '../../components/Product/ProductCard';
+import styles from '../../components/Product/productdetails.module.css';
+import noimage from '../../assets/img/default.png';
+import { Helmet } from 'react-helmet';
+import PermissionGate from '../../context/PermissionGate'; // ← Added for permission control
+import ProductStockDrawer from '../../components/Stock/ProductStockDrawer';
+import StockBadge from '../../components/Stock/StockBadge';
+import useStockAvailability from '../../components/Stock/useStockAvailability';
 
 const ProductDetails = () => {
   const { id } = useParams();
@@ -39,6 +44,8 @@ const ProductDetails = () => {
     isLoading: isProductLoading,
     refetch,
   } = useGetProductByIdQuery(id);
+  const { stock: stockById } = useStockAvailability(product?.productId ? [product.productId] : []);
+  const stockInfo = product?.productId ? stockById[product.productId] : null;
 
   const { data: categoryData } = useGetCategoryByIdQuery(product?.categoryId, {
     skip: !product?.categoryId,
@@ -53,12 +60,9 @@ const ProductDetails = () => {
     skip: !product?.brandId,
   });
 
-  const { data: recommendedProducts } = useGetAllProductsByCategoryQuery(
-    product?.categoryId,
-    {
-      skip: !product?.categoryId,
-    },
-  );
+  const { data: recommendedProducts } = useGetAllProductsByCategoryQuery(product?.categoryId, {
+    skip: !product?.categoryId,
+  });
 
   const { data: allProductsResponse } = useGetAllProductsQuery(undefined, {
     skip: !!recommendedProducts?.length,
@@ -69,18 +73,22 @@ const ProductDetails = () => {
   const { data: user } = useGetProfileQuery();
   const userId = user?.user?.userId;
 
-  const [addToCart, { isLoading: isCartLoading }] =
-    useAddProductToCartMutation();
+  const [addToCart, { isLoading: isCartLoading }] = useAddProductToCartMutation();
 
   const [quantity, setQuantity] = useState(1);
+  const [stockOpen, setStockOpen] = useState(false);
   const [activeImage, setActiveImage] = useState(0);
   const barcodeRef = useRef(null);
   const [cartLoadingStates, setCartLoadingStates] = useState({});
 
+  // ── Image gallery modal state ───────────────────────────────
+  const [isGalleryOpen, setIsGalleryOpen] = useState(false);
+  const [galleryIndex, setGalleryIndex] = useState(0);
+
   // ── Helpers ────────────────────────────────────────────────
   const safeParseImages = (images) => {
     if (Array.isArray(images)) return images.filter(Boolean);
-    if (typeof images === "string") {
+    if (typeof images === 'string') {
       try {
         const parsed = JSON.parse(images);
         return Array.isArray(parsed) ? parsed.filter(Boolean) : [images];
@@ -94,43 +102,38 @@ const ProductDetails = () => {
   const images = safeParseImages(product?.images || []);
 
   const sellingPrice = Array.isArray(product?.metaDetails)
-    ? Number(
-        product.metaDetails.find((m) => m.slug === "sellingPrice")?.value || 0,
-      )
+    ? Number(product.metaDetails.find((m) => m.slug === 'sellingPrice')?.value || 0)
     : 0;
 
   const mrp = product?.mrp ? Number(product.mrp) : null;
   const getCompanyCode = (metaDetails) =>
     Array.isArray(metaDetails)
-      ? metaDetails.find((m) => m.slug?.toLowerCase() === "companycode")
-          ?.value || "N/A"
-      : "N/A";
+      ? metaDetails.find((m) => m.slug?.toLowerCase() === 'companycode')?.value || 'N/A'
+      : 'N/A';
 
-  const getBrandsName = () => brandData?.brandName || "Not Branded";
+  const getBrandsName = () => brandData?.brandName || 'Not Branded';
   const getCategoryName = () =>
-    parentCategoryData?.data?.name ||
-    categoryData?.category?.name ||
-    "Uncategorized";
+    parentCategoryData?.data?.name || categoryData?.category?.name || 'Uncategorized';
 
   // ── Barcode ────────────────────────────────────────────────
   useEffect(() => {
     if (product?.product_code && barcodeRef.current) {
       try {
         JsBarcode(barcodeRef.current, product.product_code, {
-          format: "CODE128",
+          format: 'CODE128',
           width: 2,
           height: 60,
           displayValue: true,
           fontSize: 14,
         });
       } catch (err) {
-        message.error("Barcode generation failed");
+        toast.error('Barcode generation failed');
       }
     }
   }, [product?.product_code]);
 
   const handlePrintBarcode = () => {
-    if (!barcodeRef.current) return message.error("No barcode to print");
+    if (!barcodeRef.current) return toast.error('No barcode to print');
     const svg = barcodeRef.current.outerHTML;
     const win = window.open();
     win.document.write(`
@@ -151,15 +154,15 @@ const ProductDetails = () => {
   // ── Cart Handler - NO STOCK CHECK ─────────────────────────────
   const handleAddToCart = async () => {
     if (!userId) {
-      return message.error("Please login first");
+      return toast.error('Please login first');
     }
 
     if (quantity < 1) {
-      return message.error("Quantity must be at least 1");
+      return toast.error('Quantity must be at least 1');
     }
 
     if (!sellingPrice || isNaN(sellingPrice) || sellingPrice <= 0) {
-      return message.error("Invalid price");
+      return toast.error('Invalid price');
     }
 
     try {
@@ -169,14 +172,42 @@ const ProductDetails = () => {
         quantity,
       }).unwrap();
 
-      message.success(
-        `Added ${quantity} unit${quantity > 1 ? "s" : ""} to cart successfully!`,
-      );
+      toast.success(`Added ${quantity} unit${quantity > 1 ? 's' : ''} to cart successfully!`);
       setQuantity(1);
     } catch (err) {
-      message.error(err?.data?.message || "Failed to add to cart");
+      toast.error(err?.data?.message || 'Failed to add to cart');
     }
   };
+
+  // ── Gallery modal handlers ──────────────────────────────────
+  const openGallery = (index) => {
+    setGalleryIndex(index);
+    setIsGalleryOpen(true);
+  };
+
+  const closeGallery = () => setIsGalleryOpen(false);
+
+  const showPrevImage = useCallback(() => {
+    setGalleryIndex((prev) => (prev - 1 + images.length) % images.length);
+  }, [images.length]);
+
+  const showNextImage = useCallback(() => {
+    setGalleryIndex((prev) => (prev + 1) % images.length);
+  }, [images.length]);
+
+  // Keyboard navigation while modal is open
+  useEffect(() => {
+    if (!isGalleryOpen) return;
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'ArrowLeft') showPrevImage();
+      else if (e.key === 'ArrowRight') showNextImage();
+      else if (e.key === 'Escape') closeGallery();
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isGalleryOpen, showPrevImage, showNextImage]);
 
   // ── Related products ───────────────────────────────────────
   const relatedProducts = React.useMemo(() => {
@@ -200,7 +231,7 @@ const ProductDetails = () => {
   if (isProductLoading) {
     return (
       <div className={styles.loadingContainer}>
-        <Spin size="large" />
+        <Loader size="large" />
       </div>
     );
   }
@@ -222,8 +253,7 @@ const ProductDetails = () => {
         <div className={styles.container}>
           <Helmet>
             <title>
-              {product.name}{" "}
-              {brandData?.brandName ? `- ${brandData.brandName}` : ""}
+              {product.name} {brandData?.brandName ? `- ${brandData.brandName}` : ''}
             </title>
           </Helmet>
 
@@ -240,7 +270,10 @@ const ProductDetails = () => {
           <div className={styles.mainGrid}>
             {/* Gallery */}
             <div className={styles.gallery}>
-              <div className={styles.heroImageWrapper}>
+              <div
+                className={styles.heroImageWrapper + ' fv2-productdetails-fe1eff22de'}
+                onClick={() => openGallery(activeImage)}
+              >
                 <LazyLoadImage
                   src={images[activeImage] || noimage}
                   alt={product.name}
@@ -249,6 +282,9 @@ const ProductDetails = () => {
                   className={styles.heroImage}
                   onError={(e) => (e.target.src = noimage)}
                 />
+                <div className="fv2-productdetails-39bb780eeb">
+                  <ZoomInOutlined />
+                </div>
               </div>
 
               {images.length > 1 && (
@@ -257,8 +293,9 @@ const ProductDetails = () => {
                     <button
                       key={idx}
                       type="button"
-                      className={`${styles.thumbnailBtn} ${activeImage === idx ? styles.active : ""}`}
+                      className={`${styles.thumbnailBtn} ${activeImage === idx ? styles.active : ''}`}
                       onClick={() => setActiveImage(idx)}
+                      onDoubleClick={() => openGallery(idx)}
                       aria-label={`View image ${idx + 1}`}
                     >
                       <LazyLoadImage
@@ -275,13 +312,7 @@ const ProductDetails = () => {
 
             {/* Summary */}
             <div className={styles.summary}>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "flex-start",
-                }}
-              >
+              <div className="fv2-productdetails-bee6010100">
                 <h1 className={styles.title}>{product.name}</h1>
 
                 {/* EDIT BUTTON */}
@@ -289,10 +320,10 @@ const ProductDetails = () => {
                   <Tooltip title="Edit Product">
                     <Link to={`/product/${product.productId}/edit`}>
                       <Button
+                        className="fv2-productdetails-8ab571a07a"
                         type="default"
                         icon={<EditOutlined />}
                         size="large"
-                        style={{ borderColor: "#1890ff", color: "#1890ff" }}
                       >
                         Edit
                       </Button>
@@ -305,13 +336,27 @@ const ProductDetails = () => {
                 {mrp && mrp !== sellingPrice && (
                   <span className={styles.mrp}>₹{mrp.toFixed(2)}</span>
                 )}
-                <span className={styles.currentPrice}>
-                  ₹{sellingPrice.toFixed(2)}
-                </span>
+                <span className={styles.currentPrice}>₹{sellingPrice.toFixed(2)}</span>
               </div>
 
+              {stockInfo && (
+                <div className="fv2-productdetails-14567f87dd">
+                  <StockBadge
+                    available={stockInfo.available}
+                    reserved={stockInfo.reserved}
+                    incoming={stockInfo.incoming}
+                    lowAt={stockInfo.lowAt}
+                    nextDate={stockInfo.nextIncoming}
+                    need={quantity}
+                  />
+                  <Button type="link" size="small" onClick={() => setStockOpen(true)}>
+                    Stock details
+                  </Button>
+                </div>
+              )}
+
               <p className={styles.description}>
-                {product.description || "No description provided."}
+                {product.description || 'No description provided.'}
               </p>
 
               <div className={styles.actionRow}>
@@ -324,15 +369,13 @@ const ProductDetails = () => {
                 />
                 <Button
                   type="primary"
-                  style={{ backgroundColor: "#e31e24" }}
+
                   icon={<ShoppingCartOutlined />}
                   size="large"
                   onClick={handleAddToCart}
                   loading={isCartLoading}
-                  disabled={
-                    !sellingPrice || isNaN(sellingPrice) || sellingPrice <= 0
-                  }
-                  className={styles.addToCartBtn}
+                  disabled={!sellingPrice || isNaN(sellingPrice) || sellingPrice <= 0}
+                  className={styles.addToCartBtn + ' fv2-productdetails-5a2f72b20c'}
                 >
                   Add to Cart
                 </Button>
@@ -340,12 +383,9 @@ const ProductDetails = () => {
 
               {/* Barcode */}
               <div className={styles.barcodeSection}>
-                <svg ref={barcodeRef} style={{ width: "100%", height: 80 }} />
+                <svg className="fv2-productdetails-d8feae884f" ref={barcodeRef} />
                 <div className={styles.barcodeActions}>
-                  <Button
-                    onClick={handlePrintBarcode}
-                    disabled={!product.product_code}
-                  >
+                  <Button onClick={handlePrintBarcode} disabled={!product.product_code}>
                     Print Barcode
                   </Button>
                 </div>
@@ -354,17 +394,13 @@ const ProductDetails = () => {
               {/* Meta */}
               <div className={styles.metaGrid}>
                 <div className={styles.metaLabel}>Product Code</div>
-                <div>{product.product_code || "—"}</div>
+                <div>{product.product_code || '—'}</div>
 
                 <div className={styles.metaLabel}>Brand</div>
-                <div>{brandData?.brandName || "—"}</div>
+                <div>{brandData?.brandName || '—'}</div>
 
                 <div className={styles.metaLabel}>Category</div>
-                <div>
-                  {parentCategoryData?.data?.name ||
-                    categoryData?.category?.name ||
-                    "—"}
-                </div>
+                <div>{parentCategoryData?.data?.name || categoryData?.category?.name || '—'}</div>
               </div>
             </div>
           </div>
@@ -374,22 +410,19 @@ const ProductDetails = () => {
             defaultActiveKey="1"
             items={[
               {
-                key: "1",
-                label: "Description",
-                children: (
-                  <p>{product.description || "No additional details."}</p>
-                ),
+                key: '1',
+                label: 'Description',
+                children: <p>{product.description || 'No additional details.'}</p>,
               },
               {
-                key: "2",
-                label: "Additional Information",
+                key: '2',
+                label: 'Additional Information',
                 children: (
-                  <ul style={{ listStyle: "none", padding: 0 }}>
+                  <ul className="fv2-productdetails-149f5c81ab">
                     {Array.isArray(product.metaDetails) &&
                       product.metaDetails.map((m) => (
-                        <li key={m.id} style={{ marginBottom: "0.5rem" }}>
-                          <strong>{m.title || m.slug}:</strong> {m.value}{" "}
-                          {m.unit || ""}
+                        <li className="fv2-productdetails-bf6baf9219" key={m.id}>
+                          <strong>{m.title || m.slug}:</strong> {m.value} {m.unit || ''}
                         </li>
                       ))}
                   </ul>
@@ -411,14 +444,10 @@ const ProductDetails = () => {
                     getBrandsName={getBrandsName}
                     getCategoryName={getCategoryName}
                     formatPrice={(fallback, metaDetails) => {
-                      if (!Array.isArray(metaDetails)) return "N/A";
-                      const sp = metaDetails.find(
-                        (m) => m.slug === "sellingPrice",
-                      );
+                      if (!Array.isArray(metaDetails)) return 'N/A';
+                      const sp = metaDetails.find((m) => m.slug === 'sellingPrice');
                       const price = sp ? parseFloat(sp.value) : null;
-                      return price != null && !isNaN(price)
-                        ? `₹${price.toFixed(2)}`
-                        : "N/A";
+                      return price != null && !isNaN(price) ? `₹${price.toFixed(2)}` : 'N/A';
                     }}
                     getCompanyCode={getCompanyCode}
                     handleAddToCart={handleAddToCart}
@@ -434,13 +463,94 @@ const ProductDetails = () => {
                 ))}
               </div>
             ) : (
-              <p style={{ textAlign: "center", color: "#6b7280" }}>
-                No related products found.
-              </p>
+              <p className="fv2-productdetails-0cad270001">No related products found.</p>
             )}
           </section>
         </div>
       </div>
+
+      {/* ── Image Gallery Modal ───────────────────────────────── */}
+      <ModalShell
+        open={isGalleryOpen}
+        onCancel={closeGallery}
+        footer={null}
+        closable={false}
+        centered
+        width="80vw"
+        styles={{
+          body: { padding: 0, background: '#000' },
+        }}
+      >
+        <div className="fv2-productdetails-9c552c9a17">
+          {/* Close button */}
+          <Button
+            className="fv2-productdetails-a2694342e5"
+            shape="circle"
+            icon={<CloseOutlined />}
+            onClick={closeGallery}
+          />
+
+          {/* Prev arrow */}
+          {images.length > 1 && (
+            <Button
+              className="fv2-productdetails-9dbfdbcabd"
+              shape="circle"
+              icon={<LeftOutlined />}
+              onClick={showPrevImage}
+            />
+          )}
+
+          {/* Main image */}
+          <img
+            className="fv2-productdetails-0168b05a08"
+            src={images[galleryIndex] || noimage}
+            alt={`${product.name} ${galleryIndex + 1}`}
+
+            onError={(e) => (e.target.src = noimage)}
+          />
+
+          {/* Next arrow */}
+          {images.length > 1 && (
+            <Button
+              className="fv2-productdetails-11a2571618"
+              shape="circle"
+              icon={<RightOutlined />}
+              onClick={showNextImage}
+            />
+          )}
+
+          {/* Counter */}
+          <div className="fv2-productdetails-1c8b861c7e">
+            {galleryIndex + 1} / {images.length}
+          </div>
+        </div>
+
+        {/* Thumbnail strip inside modal */}
+        {images.length > 1 && (
+          <div className="fv2-productdetails-64b839e15f">
+            {images.map((img, idx) => (
+              <img
+                className="fv2-productdetails-e59475a32a"
+                key={idx}
+                src={img}
+                alt={`Modal thumbnail ${idx + 1}`}
+                onClick={() => setGalleryIndex(idx)}
+                onError={(e) => (e.target.src = noimage)}
+                style={{
+                  borderRadius: 4,
+                  border: galleryIndex === idx ? '2px solid #e31e24' : '2px solid transparent',
+                  opacity: galleryIndex === idx ? 1 : 0.6,
+                }}
+              />
+            ))}
+          </div>
+        )}
+      </ModalShell>
+      <ProductStockDrawer
+        productId={product.productId}
+        open={stockOpen}
+        onClose={() => setStockOpen(false)}
+      />
     </div>
   );
 };

@@ -1,61 +1,42 @@
-import React, { useState, useMemo } from "react";
-import {
-  EyeOutlined,
-  EditOutlined,
-  DeleteOutlined,
-  MoreOutlined,
-} from "@ant-design/icons";
-import Avatar from "react-avatar";
-import {
-  useGetAllBrandsQuery,
-  useDeleteBrandMutation,
-} from "../../api/brandsApi";
+import ListToolbar from '../../components/Common/ListToolbar';
+import ListPagination from '../../components/Common/ListPagination';
+import './BrandsList.styles.css';
+import React, { useState, useMemo } from 'react';
+import { EyeOutlined, EditOutlined, DeleteOutlined, MoreOutlined } from '@ant-design/icons';
+import Avatar from 'react-avatar';
+import { useGetAllBrandsQuery, useDeleteBrandMutation } from '../../api/brandsApi';
 import {
   useGetBrandParentCategoriesQuery,
   useDeleteBrandParentCategoryMutation,
-} from "../../api/brandParentCategoryApi";
-import {
-  useGetAllProductMetaQuery,
-  useDeleteProductMetaMutation,
-} from "../../api/productMetaApi";
-import {
-  useGetVendorsQuery,
-  useDeleteVendorMutation,
-} from "../../api/vendorApi";
+} from '../../api/brandParentCategoryApi';
+import { useGetAllProductMetaQuery, useDeleteProductMetaMutation } from '../../api/productMetaApi';
+import { useGetVendorsQuery, useDeleteVendorMutation } from '../../api/vendorApi';
 
-import {
-  Dropdown,
-  Menu,
-  Button,
-  Pagination,
-  Tooltip,
-  message,
-  Tabs,
-  Input,
-} from "antd";
+import { Dropdown, Menu, Button, Tooltip, Tabs } from 'antd';
+import { toast } from 'sonner';
 
-import DeleteModal from "../../components/Common/DeleteModal";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import PageHeader from "../../components/Common/PageHeader";
+import DeleteModal from '../../components/Common/DeleteModal';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import PageHeader from '../../components/Common/PageHeader';
 
 // Modals
-import BrandFormModal from "../../components/Brands/BrandFormModal";
-import BrandParentCategoryFormModal from "../../components/Brands/BrandParentCategoryFormModal";
-import ProductMetaFormModal from "../../components/modals/ProductMetaModal";
-import AddVendorModal from "../../components/POS-NEW/AddVendorModal";
+import BrandFormModal from '../../components/Brands/BrandFormModal';
+import BrandParentCategoryFormModal from '../../components/Brands/BrandParentCategoryFormModal';
+import ProductMetaFormModal from '../../components/modals/ProductMetaModal';
+import AddVendorModal from '../../components/POS-NEW/AddVendorModal';
 
 const { TabPane } = Tabs;
-const { Search } = Input;
 
 const BrandList = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  const currentTab = searchParams.get("tab") || "brands";
+  const currentTab = searchParams.get('tab') || 'brands';
 
-  const [searchTerm, setSearchTerm] = useState("");
-  const [activeBrandTab, setActiveBrandTab] = useState("All");
+  const [searchTerm, setSearchTerm] = useState('');
+  const [activeBrandTab, setActiveBrandTab] = useState('All');
   const itemsPerPage = 20;
+  const [brandPaging, setBrandPaging] = useState({ filterKey: '', page: 1 });
 
   // Modal States
   const [brandModalVisible, setBrandModalVisible] = useState(false);
@@ -75,25 +56,26 @@ const BrandList = () => {
 
   // Queries
   const { data: brandsData, refetch: refetchBrands } = useGetAllBrandsQuery();
-  const { data: categoriesData, refetch: refetchCategories } =
-    useGetBrandParentCategoriesQuery();
+  const {
+    data: categoriesData,
+    refetch: refetchCategories,
+    isFetching: categoriesLoading,
+    error: categoriesError,
+  } = useGetBrandParentCategoriesQuery();
   const { data: metaData, refetch: refetchMeta } = useGetAllProductMetaQuery();
   const { data: vendorsData, refetch: refetchVendors } = useGetVendorsQuery();
 
-  const allBrands = brandsData?.brands || brandsData || [];
-  const brandParentCategories = categoriesData || [];
-  const allMetaFields = metaData || [];
-  const allVendors = vendorsData || [];
+  const allBrands = useMemo(() => brandsData?.brands || brandsData || [], [brandsData]);
+  const brandParentCategories = useMemo(() => categoriesData || [], [categoriesData]);
+  const allMetaFields = useMemo(() => metaData || [], [metaData]);
+  const allVendors = useMemo(() => vendorsData || [], [vendorsData]);
 
   // Mutations
-  const [deleteBrand, { isLoading: isDeletingBrand }] =
-    useDeleteBrandMutation();
+  const [deleteBrand, { isLoading: isDeletingBrand }] = useDeleteBrandMutation();
   const [deleteBrandParentCategory, { isLoading: isDeletingCategory }] =
     useDeleteBrandParentCategoryMutation();
-  const [deleteProductMeta, { isLoading: isDeletingMeta }] =
-    useDeleteProductMetaMutation();
-  const [deleteVendor, { isLoading: isDeletingVendor }] =
-    useDeleteVendorMutation();
+  const [deleteProductMeta, { isLoading: isDeletingMeta }] = useDeleteProductMetaMutation();
+  const [deleteVendor, { isLoading: isDeletingVendor }] = useDeleteVendorMutation();
 
   // ==================== GROUPED BRANDS (Using your API structure) ====================
   const groupedBrands = useMemo(() => {
@@ -102,9 +84,7 @@ const BrandList = () => {
     brandParentCategories.forEach((category) => {
       if (category.brands && Array.isArray(category.brands)) {
         // Extract brand object from the relation
-        groups[category.name] = category.brands
-          .map((item) => item.brand || item)
-          .filter(Boolean);
+        groups[category.name] = category.brands.map((item) => item.brand || item).filter(Boolean);
       } else {
         groups[category.name] = [];
       }
@@ -128,13 +108,21 @@ const BrandList = () => {
     return result;
   }, [groupedBrands, activeBrandTab, searchTerm]);
 
+  const brandFilterKey = JSON.stringify([currentTab, activeBrandTab, searchTerm]);
+  const currentBrandPage =
+    brandPaging.filterKey === brandFilterKey
+      ? Math.min(brandPaging.page, Math.max(1, Math.ceil(filteredBrands.length / itemsPerPage)))
+      : 1;
+  const visibleBrands = filteredBrands.slice(
+    (currentBrandPage - 1) * itemsPerPage,
+    currentBrandPage * itemsPerPage,
+  );
+
   const filteredCategories = useMemo(() => {
     if (!searchTerm.trim()) return brandParentCategories;
     const term = searchTerm.toLowerCase();
     return brandParentCategories.filter((cat) =>
-      [cat.name, cat.slug].some((field) =>
-        field?.toString().toLowerCase().includes(term),
-      ),
+      [cat.name, cat.slug].some((field) => field?.toString().toLowerCase().includes(term)),
     );
   }, [brandParentCategories, searchTerm]);
 
@@ -159,18 +147,18 @@ const BrandList = () => {
   }, [allVendors, searchTerm]);
 
   const activeMainTab =
-    currentTab === "categories"
-      ? "categories"
-      : currentTab === "meta"
-        ? "meta"
-        : currentTab === "vendors"
-          ? "vendors"
-          : "brands";
+    currentTab === 'categories'
+      ? 'categories'
+      : currentTab === 'meta'
+        ? 'meta'
+        : currentTab === 'vendors'
+          ? 'vendors'
+          : 'brands';
 
   // Handlers
   const handleTabChange = (key) => {
     setSearchParams({ tab: key });
-    if (key !== activeMainTab) setSearchTerm("");
+    if (key !== activeMainTab) setSearchTerm('');
   };
 
   const openBrandModal = (brand = null) => {
@@ -200,25 +188,25 @@ const BrandList = () => {
     if (!deleteId) return;
 
     try {
-      if (deleteType === "brand") {
+      if (deleteType === 'brand') {
         await deleteBrand(deleteId).unwrap();
-        message.success("Brand deleted successfully");
+        toast.success('Brand deleted successfully');
         refetchBrands();
-      } else if (deleteType === "category") {
+      } else if (deleteType === 'category') {
         await deleteBrandParentCategory(deleteId).unwrap();
-        message.success("Brand Category deleted successfully");
+        toast.success('Brand Category deleted successfully');
         refetchCategories();
-      } else if (deleteType === "meta") {
+      } else if (deleteType === 'meta') {
         await deleteProductMeta(deleteId).unwrap();
-        message.success("Meta field deleted successfully");
+        toast.success('Meta field deleted successfully');
         refetchMeta();
-      } else if (deleteType === "vendor") {
+      } else if (deleteType === 'vendor') {
         await deleteVendor(deleteId).unwrap();
-        message.success("Vendor deleted successfully");
+        toast.success('Vendor deleted successfully');
         refetchVendors();
       }
     } catch (err) {
-      message.error(`Failed to delete ${deleteType}`);
+      toast.error(`Failed to delete ${deleteType}`);
     } finally {
       setShowDeleteModal(false);
       setDeleteId(null);
@@ -227,17 +215,18 @@ const BrandList = () => {
   };
 
   const handleModalSuccess = () => {
-    if (activeMainTab === "brands") refetchBrands();
-    else if (activeMainTab === "categories") refetchCategories();
-    else if (activeMainTab === "meta") refetchMeta();
-    else if (activeMainTab === "vendors") refetchVendors();
+    if (activeMainTab === 'brands') {
+      refetchBrands();
+      refetchCategories();
+    } else if (activeMainTab === 'categories') refetchCategories();
+    else if (activeMainTab === 'meta') refetchMeta();
+    else if (activeMainTab === 'vendors') refetchVendors();
   };
 
   const handleViewBrand = (brand) => navigate(`/store/${brand.id}`);
   const handleEditBrand = (brand) => openBrandModal(brand);
 
-  const handleViewCategory = (category) =>
-    navigate(`/category-selector/${category.id}`);
+  const handleViewCategory = (category) => navigate(`/category-selector/${category.id}`);
 
   const handleEditCategory = (category) => openCategoryModal(category);
 
@@ -248,11 +237,11 @@ const BrandList = () => {
           title="Brands & Meta Management"
           subtitle="Manage Brands, Categories, Meta Fields and Vendors"
           onAdd={() =>
-            activeMainTab === "brands"
+            activeMainTab === 'brands'
               ? openBrandModal()
-              : activeMainTab === "categories"
+              : activeMainTab === 'categories'
                 ? openCategoryModal()
-                : activeMainTab === "meta"
+                : activeMainTab === 'meta'
                   ? openMetaModal()
                   : openVendorModal()
           }
@@ -260,11 +249,7 @@ const BrandList = () => {
 
         <div className="card-body">
           {/* Main Tabs */}
-          <Tabs
-            activeKey={activeMainTab}
-            onChange={handleTabChange}
-            className="mb-4"
-          >
+          <Tabs activeKey={activeMainTab} onChange={handleTabChange} className="mb-4">
             <TabPane tab="Brands" key="brands" />
             <TabPane tab="Brand Categories" key="categories" />
             <TabPane tab="Meta Fields" key="meta" />
@@ -272,74 +257,88 @@ const BrandList = () => {
           </Tabs>
 
           {/* Search & Brand Sub-tabs */}
-          <div className="row mb-4 align-items-center">
-            <div className="col-lg-6">
-              {activeMainTab === "brands" && (
-                <div className="d-flex align-items-center gap-3 flex-wrap">
-                  <div className="btn-group flex-wrap">
-                    {["All", ...brandParentCategories.map((c) => c.name)].map(
-                      (tab) => (
-                        <button
-                          key={tab}
-                          className={`btn btn-sm ${
-                            activeBrandTab === tab
-                              ? "btn-primary"
-                              : "btn-outline-secondary"
-                          }`}
-                          onClick={() => setActiveBrandTab(tab)}
-                        >
-                          {tab} ({groupedBrands[tab]?.length || 0})
-                        </button>
+          <ListToolbar
+            onClear={() => {
+              setSearchTerm('');
+              setActiveBrandTab('All');
+              setBrandPaging({ filterKey: '', page: 1 });
+            }}
+            exportTitle={
+              activeMainTab === 'brands'
+                ? 'Brands'
+                : activeMainTab === 'categories'
+                  ? 'Brand categories'
+                  : activeMainTab === 'meta'
+                    ? 'Meta fields'
+                    : 'Vendors'
+            }
+            exportData={
+              activeMainTab === 'brands'
+                ? visibleBrands.map((b) => ({ Name: b.brandName, Slug: b.brandSlug }))
+                : activeMainTab === 'categories'
+                  ? filteredCategories.map((c) => ({ Name: c.name, Slug: c.slug }))
+                  : activeMainTab === 'meta'
+                    ? filteredMeta.map((m) => ({ Title: m.title, Slug: m.slug, Type: m.fieldType }))
+                    : filteredVendors.map((v) => ({ Name: v.vendorName, ID: v.id }))
+            }
+            search={{
+              placeholder:
+                activeMainTab === 'brands'
+                  ? 'Search by brand name or slug...'
+                  : activeMainTab === 'categories'
+                    ? 'Search categories...'
+                    : activeMainTab === 'meta'
+                      ? 'Search meta fields by title, slug or type...'
+                      : 'Search vendors by name or ID...',
+              allowClear: true,
+              value: searchTerm,
+              onChange: (e) => setSearchTerm(e.target.value),
+            }}
+            filters={[
+              ...(activeMainTab === 'brands'
+                ? [
+                    {
+                      key: 'category',
+                      type: 'custom',
+                      content: (
+                        <div className="btn-group flex-wrap">
+                          {['All', ...brandParentCategories.map((c) => c.name)].map((tab) => (
+                            <button
+                              key={tab}
+                              className={`btn btn-sm ${
+                                activeBrandTab === tab ? 'btn-primary' : 'btn-outline-secondary'
+                              }`}
+                              onClick={() => setActiveBrandTab(tab)}
+                            >
+                              {tab} ({groupedBrands[tab]?.length || 0})
+                            </button>
+                          ))}
+                        </div>
                       ),
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="col-lg-6 text-lg-end">
-              <div style={{ maxWidth: "340px", marginLeft: "auto" }}>
-                <Search
-                  placeholder={
-                    activeMainTab === "brands"
-                      ? "Search by brand name or slug..."
-                      : activeMainTab === "categories"
-                        ? "Search categories..."
-                        : activeMainTab === "meta"
-                          ? "Search meta fields by title, slug or type..."
-                          : "Search vendors by name or ID..."
-                  }
-                  allowClear
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
-            </div>
-          </div>
+                    },
+                  ]
+                : []),
+            ]}
+          />
 
           {/* ==================== BRANDS TABLE ==================== */}
-          {activeMainTab === "brands" && (
+          {activeMainTab === 'brands' && (
             <div className="table-responsive">
               <table className="table table-hover align-middle">
                 <thead className="table-light">
                   <tr>
-                    <th style={{ width: 70 }}>Logo</th>
+                    <th className="fv2-brandslist-5a12f466f2">Logo</th>
                     <th>Brand Name</th>
                     <th>Slug</th>
                     <th>Parent Categories</th>
-                    <th style={{ width: 140 }}>Actions</th>
+                    <th className="fv2-brandslist-a3fd59d07c">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredBrands.map((brand) => (
+                  {visibleBrands.map((brand) => (
                     <tr key={brand.id}>
                       <td>
-                        <Avatar
-                          src={brand.logo}
-                          name={brand.brandName || ""}
-                          size="40"
-                          round
-                        />
+                        <Avatar src={brand.logo} name={brand.brandName || ''} size="40" round />
                       </td>
                       <td>
                         <a
@@ -358,19 +357,20 @@ const BrandList = () => {
                         <span className="badge bg-light text-dark">
                           {brandParentCategories
                             .filter((cat) =>
-                              cat.brands?.some(
-                                (b) => (b.brand || b).id === brand.id,
-                              ),
+                              cat.brands?.some((b) => (b.brand || b).id === brand.id),
                             )
                             .map((cat) => cat.name)
-                            .join(", ") || "—"}
+                            .join(', ') || '—'}
                         </span>
+                        <Button type="link" size="small" onClick={() => handleEditBrand(brand)}>
+                          Edit categories
+                        </Button>
                       </td>
                       <td>
                         <Tooltip title="Edit">
                           <EditOutlined
-                            className="me-3 text-primary"
-                            style={{ cursor: "pointer", fontSize: 18 }}
+                            className="me-3 text-primary fv2-brandslist-ccafe187b9"
+
                             onClick={() => handleEditBrand(brand)}
                           />
                         </Tooltip>
@@ -380,21 +380,16 @@ const BrandList = () => {
                               <Menu.Item onClick={() => handleViewBrand(brand)}>
                                 <EyeOutlined /> View
                               </Menu.Item>
-                              <Menu.Item
-                                danger
-                                onClick={() =>
-                                  openDeleteModal("brand", brand.id)
-                                }
-                              >
+                              <Menu.Item danger onClick={() => openDeleteModal('brand', brand.id)}>
                                 <DeleteOutlined /> Delete
                               </Menu.Item>
                             </Menu>
                           }
-                          trigger={["click"]}
+                          trigger={['click']}
                         >
                           <Button
                             type="text"
-                            icon={<MoreOutlined style={{ fontSize: 18 }} />}
+                            icon={<MoreOutlined className="fv2-brandslist-463c41f88b" />}
                           />
                         </Dropdown>
                       </td>
@@ -406,7 +401,7 @@ const BrandList = () => {
           )}
 
           {/* ==================== CATEGORIES TABLE ==================== */}
-          {activeMainTab === "categories" && (
+          {activeMainTab === 'categories' && (
             <div className="table-responsive">
               <table className="table table-hover align-middle">
                 <thead className="table-light">
@@ -414,7 +409,7 @@ const BrandList = () => {
                     <th>Name</th>
                     <th>Slug</th>
                     <th>Attached Brands</th>
-                    <th style={{ width: 140 }}>Actions</th>
+                    <th className="fv2-brandslist-a3fd59d07c">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -432,34 +427,30 @@ const BrandList = () => {
                       <td>
                         <Tooltip title="Edit">
                           <EditOutlined
-                            className="me-3 text-primary"
-                            style={{ cursor: "pointer", fontSize: 18 }}
+                            className="me-3 text-primary fv2-brandslist-ccafe187b9"
+
                             onClick={() => handleEditCategory(category)}
                           />
                         </Tooltip>
                         <Dropdown
                           overlay={
                             <Menu>
-                              <Menu.Item
-                                onClick={() => handleViewCategory(category)}
-                              >
+                              <Menu.Item onClick={() => handleViewCategory(category)}>
                                 <EyeOutlined /> View Details
                               </Menu.Item>
                               <Menu.Item
                                 danger
-                                onClick={() =>
-                                  openDeleteModal("category", category.id)
-                                }
+                                onClick={() => openDeleteModal('category', category.id)}
                               >
                                 <DeleteOutlined /> Delete
                               </Menu.Item>
                             </Menu>
                           }
-                          trigger={["click"]}
+                          trigger={['click']}
                         >
                           <Button
                             type="text"
-                            icon={<MoreOutlined style={{ fontSize: 18 }} />}
+                            icon={<MoreOutlined className="fv2-brandslist-463c41f88b" />}
                           />
                         </Dropdown>
                       </td>
@@ -471,7 +462,7 @@ const BrandList = () => {
           )}
 
           {/* ==================== META FIELDS TABLE ==================== */}
-          {activeMainTab === "meta" && (
+          {activeMainTab === 'meta' && (
             <div className="table-responsive">
               <table className="table table-hover align-middle">
                 <thead className="table-light">
@@ -480,7 +471,7 @@ const BrandList = () => {
                     <th>Slug</th>
                     <th>Field Type</th>
                     <th>Unit</th>
-                    <th style={{ width: 140 }}>Actions</th>
+                    <th className="fv2-brandslist-a3fd59d07c">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -489,35 +480,32 @@ const BrandList = () => {
                       <td>
                         <strong>{meta.title}</strong>
                       </td>
-                      <td className="text-muted">{meta.slug || "—"}</td>
+                      <td className="text-muted">{meta.slug || '—'}</td>
                       <td>
                         <span className="badge bg-info">{meta.fieldType}</span>
                       </td>
-                      <td>{meta.unit || "—"}</td>
+                      <td>{meta.unit || '—'}</td>
                       <td>
                         <Tooltip title="Edit">
                           <EditOutlined
-                            className="me-3 text-primary"
-                            style={{ cursor: "pointer", fontSize: 18 }}
+                            className="me-3 text-primary fv2-brandslist-ccafe187b9"
+
                             onClick={() => openMetaModal(meta)}
                           />
                         </Tooltip>
                         <Dropdown
                           overlay={
                             <Menu>
-                              <Menu.Item
-                                danger
-                                onClick={() => openDeleteModal("meta", meta.id)}
-                              >
+                              <Menu.Item danger onClick={() => openDeleteModal('meta', meta.id)}>
                                 <DeleteOutlined /> Delete
                               </Menu.Item>
                             </Menu>
                           }
-                          trigger={["click"]}
+                          trigger={['click']}
                         >
                           <Button
                             type="text"
-                            icon={<MoreOutlined style={{ fontSize: 18 }} />}
+                            icon={<MoreOutlined className="fv2-brandslist-463c41f88b" />}
                           />
                         </Dropdown>
                       </td>
@@ -529,7 +517,7 @@ const BrandList = () => {
           )}
 
           {/* ==================== VENDORS TABLE ==================== */}
-          {activeMainTab === "vendors" && (
+          {activeMainTab === 'vendors' && (
             <div className="table-responsive">
               <table className="table table-hover align-middle">
                 <thead className="table-light">
@@ -537,13 +525,13 @@ const BrandList = () => {
                     <th>Vendor ID</th>
                     <th>Vendor Name</th>
                     <th>Associated Brand</th>
-                    <th style={{ width: 140 }}>Actions</th>
+                    <th className="fv2-brandslist-a3fd59d07c">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredVendors.map((vendor) => (
                     <tr key={vendor.id}>
-                      <td className="text-muted">{vendor.vendorId || "—"}</td>
+                      <td className="text-muted">{vendor.vendorId || '—'}</td>
                       <td>
                         <strong>{vendor.vendorName}</strong>
                       </td>
@@ -553,7 +541,7 @@ const BrandList = () => {
                             {vendor.brandName} ({vendor.brandSlug})
                           </span>
                         ) : (
-                          "—"
+                          '—'
                         )}
                       </td>
                       <td>
@@ -562,19 +550,17 @@ const BrandList = () => {
                             <Menu>
                               <Menu.Item
                                 danger
-                                onClick={() =>
-                                  openDeleteModal("vendor", vendor.id)
-                                }
+                                onClick={() => openDeleteModal('vendor', vendor.id)}
                               >
                                 <DeleteOutlined /> Delete
                               </Menu.Item>
                             </Menu>
                           }
-                          trigger={["click"]}
+                          trigger={['click']}
                         >
                           <Button
                             type="text"
-                            icon={<MoreOutlined style={{ fontSize: 18 }} />}
+                            icon={<MoreOutlined className="fv2-brandslist-463c41f88b" />}
                           />
                         </Dropdown>
                       </td>
@@ -586,15 +572,15 @@ const BrandList = () => {
           )}
 
           {/* Pagination for Brands */}
-          {activeMainTab === "brands" && allBrands.length > itemsPerPage && (
-            <div className="d-flex justify-content-end mt-4">
-              <Pagination
-                current={1}
-                pageSize={itemsPerPage}
-                total={allBrands.length}
-                showSizeChanger={false}
-              />
-            </div>
+          {activeMainTab === 'brands' && filteredBrands.length > 0 && (
+            <ListPagination
+              itemLabel="brands"
+              current={currentBrandPage}
+              pageSize={itemsPerPage}
+              total={filteredBrands.length}
+              onChange={(page) => setBrandPaging({ filterKey: brandFilterKey, page })}
+              showSizeChanger={false}
+            />
           )}
         </div>
 
@@ -606,6 +592,9 @@ const BrandList = () => {
             setEditingBrand(null);
           }}
           editingBrand={editingBrand}
+          parentCategories={brandParentCategories}
+          categoriesLoading={categoriesLoading}
+          categoriesError={categoriesError}
           onSuccess={handleModalSuccess}
         />
 
@@ -646,20 +635,20 @@ const BrandList = () => {
           }}
           onConfirm={handleConfirmDelete}
           itemType={
-            deleteType === "brand"
-              ? "Brand"
-              : deleteType === "category"
-                ? "Brand Category"
-                : deleteType === "meta"
-                  ? "Meta Field"
-                  : "Vendor"
+            deleteType === 'brand'
+              ? 'Brand'
+              : deleteType === 'category'
+                ? 'Brand Category'
+                : deleteType === 'meta'
+                  ? 'Meta Field'
+                  : 'Vendor'
           }
           isLoading={
-            deleteType === "brand"
+            deleteType === 'brand'
               ? isDeletingBrand
-              : deleteType === "category"
+              : deleteType === 'category'
                 ? isDeletingCategory
-                : deleteType === "meta"
+                : deleteType === 'meta'
                   ? isDeletingMeta
                   : isDeletingVendor
           }

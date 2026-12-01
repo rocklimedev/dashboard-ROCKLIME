@@ -36,6 +36,8 @@ export function pagePermission(path) {
   if (/^\/u\/[^/]+(?:\/settings)?$/.test(path)) return null;
   const app = owningApp(path);
   const item = app?.items.find((entry) => !entry.to.includes('?') && entry.to === path);
+  if (app?.developerOnly) return { developerOnly: true };
+  if (['/settings/apps', '/roles-permission/apps'].includes(path)) return { adminOnly: true };
   if (item?.adminOnly) return { adminOnly: true };
   const module =
     MODULE_PATHS.find(([pattern]) => pattern.test(path))?.[1] || item?.module || app?.module;

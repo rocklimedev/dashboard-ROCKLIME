@@ -1,330 +1,591 @@
-import React, { useState, useMemo } from "react";
-import { useGetRolesQuery, useDeleteRoleMutation } from "../../api/rolesApi";
-import { useGetAllPermissionsQuery } from "../../api/permissionApi";
-import { useGetAllUsersQuery } from "../../api/userApi";
+import './RolePermission.styles.css';
+import { useState } from 'react';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  SearchOutlined,
-  DeleteOutlined,
+  EditOutlined,
+  LockOutlined,
+  PlusOutlined,
+  RightOutlined,
   SafetyOutlined,
-} from "@ant-design/icons";
-import Avatar from "react-avatar";
-import { Link } from "react-router-dom";
-import AddRoleModal from "../../components/RolesPermission/AddRoleModal";
-import DeleteModal from "../../components/Common/DeleteModal";
-import DataTablePagination from "../../components/Common/DataTablePagination";
-import { message } from "antd";
-import PageHeader from "../../components/Common/PageHeader";
+} from '@ant-design/icons';
+import { Avatar, Button, Pagination } from 'antd';
+import { toast } from 'sonner';
+import { useGetRolesQuery, useDeleteRoleMutation } from '../../api/rolesApi';
+import { useGetAllPermissionsQuery } from '../../api/permissionApi';
+import { useSetModuleAccessMutation } from '../../api/rolePermissionApi';
+import { useGetUsersByRoleQuery } from '../../api/userApi';
+import { ADMIN_ROLES, APPS, DEVELOPER_ROLE } from '../../apps/registry';
+import AddRoleModal from '../../components/RolesPermission/AddRoleModal';
+import DeleteModal from '../../components/Common/DeleteModal';
+import useCan, { useRoles } from '../../utils/useCan';
+import { OrganiseApps } from '../Settings/AdminConfiguration';
 
-const RolePermission = () => {
-  /* ==================== QUERIES ==================== */
-  const { data: roles, isError: isRolesError } = useGetRolesQuery();
-  const { data: permissionsData } = useGetAllPermissionsQuery();
-  const { data: users } = useGetAllUsersQuery();
+const levels = [
+  { label: 'No access', actions: [] },
+  {
+    label: 'View only',
+    actions: ['view', 'export'],
+    description: 'View records and export where available.',
+  },
+  {
+    label: 'View & Edit',
+    actions: ['view', 'export', 'edit'],
+    description: 'View access, plus edit existing records.',
+  },
+  {
+    label: 'Create',
+    actions: ['view', 'export', 'edit', 'write'],
+    description: 'View & Edit access, plus create records.',
+  },
+  {
+    label: 'Full access (incl. Remove)',
+    actions: ['view', 'export', 'edit', 'write', 'delete'],
+    description: 'Create access, plus remove records.',
+  },
+];
 
-  const [deleteRole, { isLoading: isDeleting }] = useDeleteRoleMutation();
+const actionLabels = {
+  view: 'View',
+  export: 'Export',
+  edit: 'Edit',
+  write: 'Create',
+  delete: 'Remove',
+};
+const extraOwners = {
+  address: 'crm',
+  tasks: 'crm',
+  task_boards: 'crm',
+  customers: 'settings',
+  cart: 'quotations',
+  signatures: 'quotations',
+  invoices: 'orders',
+  vendors: 'settings',
+  brand_parentcategories: 'settings',
+  parentcategories: 'settings',
+  keywords: 'settings',
+  product_meta: 'catalogue',
+  companies: 'catalogue',
+  logging: 'settings',
+  attendance: 'settings',
+  contact: 'settings',
+  permissions: 'settings',
+  rolepermissions: 'settings',
+  teams: 'settings',
+  auth: 'auth',
+  notifications: 'notifications',
+};
+const standaloneGroups = [
+  { key: 'auth', name: 'Auth' },
+  { key: 'notifications', name: 'Notifications' },
+];
+const moduleNames = {
+  brand_parentcategories: 'Brand parent categories',
+  parentcategories: 'Parent categories',
+  cart: 'Quotation and order cart',
+  rolepermissions: 'Role permissions',
+};
 
-  /* ==================== STATE ==================== */
-  const [showModal, setShowModal] = useState(false);
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [selectedRole, setSelectedRole] = useState(null);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [sortBy, setSortBy] = useState("Recently Added");
-  const [roleStatus, setRoleStatus] = useState("All");
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+function moduleLabel(module) {
+  const label = module.replaceAll('_', ' ');
+  return moduleNames[module] || label.charAt(0).toUpperCase() + label.slice(1);
+}
 
-  /* ==================== DATA PREP ==================== */
-  const rolesList = Array.isArray(roles) ? roles : [];
-  const usersList = Array.isArray(users?.users) ? users?.users : [];
+function permissionGroups(permissions, developer) {
+  const groups = [
+    ...APPS.filter((app) => !app.developerOnly || developer),
+    ...standaloneGroups,
+    { key: 'other', name: 'Other modules' },
+  ].map((app) => ({
+    ...app,
+    modules: [],
+  }));
+  const modules = new Map();
 
-  const roleUserCounts = useMemo(() => {
-    const counts = {};
-    rolesList.forEach((role) => {
-      counts[role.roleId] = usersList.filter(
-        (user) => user.roleId === role.roleId,
-      ).length;
-    });
-    return counts;
-  }, [rolesList, usersList]);
-
-  const groupedRoles = useMemo(
-    () => ({
-      All: rolesList,
-      Active: rolesList.filter(
-        (role) => role.status?.toLowerCase() === "active",
-      ),
-      Inactive: rolesList.filter(
-        (role) => role.status?.toLowerCase() === "inactive",
-      ),
-    }),
-    [rolesList],
-  );
-
-  const filteredRoles = useMemo(() => {
-    let result = groupedRoles[roleStatus] || [];
-
-    if (searchTerm.trim()) {
-      result = result.filter((role) =>
-        role.roleName?.toLowerCase().includes(searchTerm.toLowerCase()),
-      );
-    }
-
-    switch (sortBy) {
-      case "Ascending":
-        result = [...result].sort((a, b) =>
-          a.roleName.localeCompare(b.roleName),
-        );
-        break;
-      case "Descending":
-        result = [...result].sort((a, b) =>
-          b.roleName.localeCompare(a.roleName),
-        );
-        break;
-      case "Recently Added":
-        result = [...result].sort(
-          (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
-        );
-        break;
-      default:
-        break;
-    }
-    return result;
-  }, [groupedRoles, roleStatus, searchTerm, sortBy]);
-
-  const paginatedRoles = useMemo(() => {
-    const start = (currentPage - 1) * itemsPerPage;
-    return filteredRoles.slice(start, start + itemsPerPage);
-  }, [filteredRoles, currentPage]);
-
-  /* ==================== HANDLERS ==================== */
-  const handleOpenRoleModal = () => setShowModal(true);
-  const handleCloseRoleModal = () => setShowModal(false);
-
-  const handleOpenDeleteModal = (role) => {
-    setSelectedRole(role);
-    setShowDeleteModal(true);
-  };
-
-  const handleCancelDelete = () => {
-    setSelectedRole(null);
-    setShowDeleteModal(false);
-  };
-
-  const handleConfirmDelete = async () => {
-    if (!selectedRole) {
-      message.error("No role selected for deletion");
-      setShowDeleteModal(false);
-      return;
-    }
-    try {
-      await deleteRole(selectedRole.roleId).unwrap();
-      if (paginatedRoles.length === 1 && currentPage > 1) {
-        setCurrentPage((p) => p - 1);
-      }
-    } catch (error) {
-      message.error(
-        `Failed to delete role: ${error.data?.message || "Unknown error"}`,
-      );
-    } finally {
-      setShowDeleteModal(false);
-      setSelectedRole(null);
-    }
-  };
-
-  const handlePageChange = (page) => setCurrentPage(page);
-
-  const clearFilters = () => {
-    setSearchTerm("");
-    setSortBy("Recently Added");
-    setRoleStatus("All");
-    setCurrentPage(1);
-  };
-
-  /* ==================== ERROR STATE ==================== */
-  if (isRolesError) {
-    return (
-      <div className="content">
-        <div className="card">
-          <div className="card-body">
-            <div style={{ color: "#e31e24", fontWeight: 500 }}>
-              Error loading roles! Please try again later.
-            </div>
-          </div>
-        </div>
-      </div>
-    );
+  for (const { module, api } of permissions) {
+    if (!module || (module === 'jobs' && !developer) || !Object.hasOwn(actionLabels, api)) continue;
+    if (!modules.has(module)) modules.set(module, { name: module, actions: new Set() });
+    modules.get(module).actions.add(api);
   }
 
-  /* ==================== RENDER ==================== */
+  for (const module of modules.values()) {
+    const owner =
+      groups.find(({ key }) => key === extraOwners[module.name]) ||
+      groups.find((app) => app.module === module.name) ||
+      groups.find((app) => app.items?.some((item) => item.module === module.name)) ||
+      groups.at(-1);
+    owner.modules.push(module);
+  }
+
+  return groups.filter(({ modules: entries }) => entries.length);
+}
+
+function accessLevel(modules, isGranted) {
+  const matches = (actions) =>
+    modules.every(({ name, actions: available }) =>
+      [...available].every((action) => isGranted(name, action) === actions.includes(action)),
+    );
+  if (matches([])) return '0';
+  const index = levels.findLastIndex(({ actions }) => matches(actions));
+  return index < 0 ? 'mixed' : String(index);
+}
+
+function AccessSelect({ label, modules, isGranted, disabled, onChange }) {
+  const value = accessLevel(modules, isGranted);
   return (
-    <div className="page-wrapper">
-      <div className="content">
-        <PageHeader
-          title="Roles"
-          subtitle="Manage user roles and permissions"
-          onAdd={handleOpenRoleModal}
-          tableData={paginatedRoles}
-          exportOptions={{ pdf: false, excel: false }}
-        />
+    <select
+      className="role-workspace-select"
+      aria-label={`${label} access level`}
+      value={value}
+      disabled={disabled}
+      onChange={(event) => onChange(modules, levels[Number(event.target.value)].actions)}
+    >
+      {value === 'mixed' && (
+        <option value="mixed" disabled>
+          Custom access
+        </option>
+      )}
+      {levels.map(({ label: text }, index) => (
+        <option key={text} value={index}>
+          {text}
+        </option>
+      ))}
+    </select>
+  );
+}
 
-        <div className="card-body">
-          {/* Filters */}
-          <div className="row mb-3">
-            <div className="col-lg-12">
-              <div className="d-flex align-items-center justify-content-between flex-wrap gap-3">
-                <div className="input-icon-start position-relative">
-                  <span className="input-icon-addon">
-                    <SearchOutlined style={{ color: "#595959" }} />
-                  </span>
-                  <input
-                    type="text"
-                    className="form-control"
-                    placeholder="Search Roles"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                  />
-                </div>
+function PermissionGroup({ group, isGranted, disabled, onChange }) {
+  const [expanded, setExpanded] = useState(false);
+  const { modules, name } = group;
 
-                <button
-                  className="btn btn-outline-secondary"
-                  style={{ color: "#595959", borderColor: "#595959" }}
-                  onClick={clearFilters}
+  return (
+    <div className="role-workspace-group">
+      <div className="role-workspace-row">
+        <button
+          type="button"
+          className="role-workspace-expand"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          <RightOutlined rotate={expanded ? 90 : 0} />
+          <span>
+            <strong>{name}</strong>
+            <small>
+              {modules.map(({ name: module }) => moduleLabel(module)).join(', ')} · {modules.length}{' '}
+              {modules.length === 1 ? 'module' : 'modules'}
+            </small>
+          </span>
+        </button>
+        <AccessSelect {...{ label: name, modules, isGranted, disabled, onChange }} />
+      </div>
+      {expanded &&
+        modules.map((module) => {
+          const label = moduleLabel(module.name);
+          return (
+            <div className="role-workspace-row role-workspace-module" key={module.name}>
+              <div>
+                <strong>{label}</strong>
+                <div
+                  className="role-workspace-actions"
+                  role="group"
+                  aria-label={`${label} permissions`}
                 >
-                  Clear Filters
-                </button>
+                  {Object.entries(actionLabels)
+                    .filter(([action]) => module.actions.has(action))
+                    .map(([action, text]) => (
+                      <label key={action}>
+                        <input
+                          type="checkbox"
+                          checked={isGranted(module.name, action)}
+                          disabled={disabled}
+                          onChange={(event) =>
+                            onChange(
+                              [module],
+                              [...module.actions].filter((candidate) =>
+                                candidate === action
+                                  ? event.target.checked
+                                  : isGranted(module.name, candidate),
+                              ),
+                            )
+                          }
+                        />
+                        {text}
+                      </label>
+                    ))}
+                </div>
               </div>
+              <AccessSelect {...{ label, modules: [module], isGranted, disabled, onChange }} />
             </div>
-          </div>
+          );
+        })}
+    </div>
+  );
+}
 
-          {paginatedRoles.length === 0 ? (
-            <p style={{ color: "#595959" }} className="text-center py-4">
-              No roles match the applied filters.
+function roleDescription(role) {
+  return (
+    role.description ||
+    (ADMIN_ROLES.includes(role.roleName) ? 'Administrative role' : 'Custom role')
+  );
+}
+
+const ASSIGNED_USERS_PAGE_SIZE = 12;
+const SYSTEM_ROLES = new Set([...ADMIN_ROLES, 'ACCOUNTS', 'USERS', 'SALES']);
+
+function AssignedUsers({ role, canViewUsers, onManage }) {
+  const [page, setPage] = useState(1);
+  const { currentData, isFetching, isError, refetch } = useGetUsersByRoleQuery(
+    { roleId: role.roleId, page, limit: ASSIGNED_USERS_PAGE_SIZE },
+    { skip: !canViewUsers },
+  );
+  const returnedUsers = currentData?.users ?? [];
+  const users = returnedUsers.filter((user) => user.roleId === role.roleId);
+  const total =
+    currentData?.roleId === role.roleId && users.length === returnedUsers.length
+      ? currentData.total
+      : undefined;
+
+  return (
+    <section className="role-workspace-card" aria-label={canViewUsers ? 'Assigned users' : 'Role'}>
+      <header className="role-workspace-card-header role-workspace-summary">
+        <div>
+          <h2>{canViewUsers ? 'Assigned users' : role.roleName}</h2>
+          {total !== undefined && <small>{total} assigned</small>}
+        </div>
+        {onManage && (
+          <Button
+            size="small"
+            icon={<EditOutlined />}
+            aria-label="Manage role"
+            title="Manage role"
+            onClick={onManage}
+          />
+        )}
+      </header>
+      {canViewUsers && (
+        <div className="role-workspace-assignees" aria-busy={isFetching}>
+          {isError ? (
+            <p role="alert">
+              Unable to load assigned users.{' '}
+              <Button type="link" size="small" onClick={refetch}>
+                Retry
+              </Button>
             </p>
+          ) : isFetching && !currentData ? (
+            <p role="status">Loading assigned users…</p>
+          ) : users.length ? (
+            <ul>
+              {users.map((user) => {
+                const name = user.name || user.username || user.email || 'User';
+                return (
+                  <li key={user.userId}>
+                    <Link to={`/user/${user.userId}`}>
+                      <Avatar src={user.photo_thumbnail || user.avatarUrl}>
+                        {name[0].toUpperCase()}
+                      </Avatar>
+                      <span>{name}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : total === undefined && currentData ? (
+            <p>No matching users on this page.</p>
           ) : (
-            <div className="table-responsive">
-              <table className="table table-hover">
-                <thead>
-                  <tr>
-                    <th style={{ color: "#595959" }}>Role</th>
-                    <th style={{ color: "#595959" }}>Associated Users</th>
-                    <th style={{ color: "#595959" }}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {paginatedRoles.map((role) => {
-                    const roleUsers = usersList.filter(
-                      (u) => u.roleId === role.roleId,
-                    );
-                    return (
-                      <tr key={role.roleId}>
-                        <td style={{ color: "#595959" }}>
-                          {role.roleName || "N/A"}
-                        </td>
-                        <td>
-                          {roleUsers.length === 0 ? (
-                            <span style={{ color: "#595959" }}>
-                              No users assigned
-                            </span>
-                          ) : (
-                            <div className="d-flex flex-wrap gap-2">
-                              {roleUsers.map((user) => (
-                                <Link
-                                  key={user.userId}
-                                  to={`/user/${user.userId}`}
-                                  className="d-flex align-items-center text-decoration-none"
-                                  title={
-                                    user.name ||
-                                    user.username ||
-                                    user.email ||
-                                    "Unknown"
-                                  }
-                                >
-                                  <Avatar
-                                    name={
-                                      user.name ||
-                                      user.username ||
-                                      user.email ||
-                                      "U"
-                                    }
-                                    src={user.photo_thumbnail}
-                                    size="30"
-                                    round={true}
-                                    className="me-1"
-                                  />
-                                  <span
-                                    style={{
-                                      color: "#595959",
-                                      maxWidth: "100px",
-                                    }}
-                                    className="text-truncate"
-                                  >
-                                    {user.name ||
-                                      user.username ||
-                                      user.email ||
-                                      "Unknown"}
-                                  </span>
-                                </Link>
-                              ))}
-                            </div>
-                          )}
-                        </td>
-                        <td className="action-column">
-                          <div className="action-buttons d-flex gap-2">
-                            <a
-                              href={`/roles-permission/permissions/${role.roleId}`}
-                              className="btn btn-icon btn-sm"
-                              style={{ color: "#e31e24" }}
-                              aria-label={`View permissions for ${role.roleName}`}
-                            >
-                              <SafetyOutlined />
-                            </a>
-                            <button
-                              className="btn btn-icon btn-sm"
-                              style={{ color: "#e31e24" }}
-                              onClick={() => handleOpenDeleteModal(role)}
-                              disabled={isDeleting}
-                              aria-label={`Delete ${role.roleName}`}
-                            >
-                              <DeleteOutlined />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+            <p>No users assigned.</p>
+          )}
+          {currentData?.total > ASSIGNED_USERS_PAGE_SIZE && (
+            <Pagination
+              size="small"
+              current={page}
+              pageSize={ASSIGNED_USERS_PAGE_SIZE}
+              total={currentData.total}
+              showSizeChanger={false}
+              onChange={setPage}
+            />
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
 
-              {filteredRoles.length > itemsPerPage && (
-                <div className="pagination-section mt-4">
-                  <DataTablePagination
-                    totalItems={filteredRoles.length}
-                    itemNo={itemsPerPage}
-                    onPageChange={handlePageChange}
-                    currentPage={currentPage}
-                  />
+function RoleEditor() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const can = useCan();
+  const canViewPermissions = can('permissions', 'view');
+  const { data, isLoading, isError, isFetching, refetch } = useGetRolesQuery();
+  const catalogue = useGetAllPermissionsQuery(undefined, { skip: !canViewPermissions });
+  const [saveAccess, { isLoading: isSaving }] = useSetModuleAccessMutation();
+  const [deleteRole, { isLoading: isDeleting }] = useDeleteRoleMutation();
+  const [search, setSearch] = useState('');
+  const [addingRole, setAddingRole] = useState(false);
+  const [editingRole, setEditingRole] = useState(null);
+  const [deletingRole, setDeletingRole] = useState(null);
+
+  const roles = Array.isArray(data) ? data : [];
+  const filteredRoles = roles.filter(({ roleName }) =>
+    roleName.toLowerCase().includes(search.trim().toLowerCase()),
+  );
+  const selectedId = searchParams.get('role') || id;
+  const role = selectedId ? roles.find(({ roleId }) => roleId === selectedId) : roles[0];
+  const isSuperAdmin = role?.roleName === 'SUPER_ADMIN';
+  const disabled =
+    isSaving ||
+    isFetching ||
+    catalogue.isFetching ||
+    catalogue.isError ||
+    isError ||
+    isSuperAdmin ||
+    !can('permissions', 'write');
+  const grants = new Set(role?.permissions?.map(({ module, api }) => `${module}:${api}`));
+  const isGranted = (module, action) => isSuperAdmin || grants.has(`${module}:${action}`);
+  const developer = useRoles().includes(DEVELOPER_ROLE);
+  const groups = permissionGroups(catalogue.data?.permissions || [], developer);
+  const canEditRole = can('roles', 'edit') && !SYSTEM_ROLES.has(role?.roleName?.toUpperCase());
+  const canDelete = !isSuperAdmin && can('roles', 'delete');
+
+  function selectRole(roleId) {
+    setSearchParams({ role: roleId });
+  }
+
+  async function changeAccess(modules, actions) {
+    try {
+      await saveAccess({
+        roleId: role.roleId,
+        modules: modules.map(({ name }) => name),
+        actions,
+      }).unwrap();
+      toast.success('Access updated.');
+    } catch (error) {
+      toast.error(error.data?.message || 'Unable to update access.');
+    }
+  }
+
+  async function confirmDelete() {
+    try {
+      await deleteRole(deletingRole.roleId).unwrap();
+      navigate('/roles-permission/list', { replace: true });
+      toast.success('Role deleted.');
+    } catch (error) {
+      toast.error(error.data?.message || 'Unable to delete role.');
+    } finally {
+      setDeletingRole(null);
+    }
+  }
+
+  return (
+    <>
+      <header className="role-workspace-title">
+        <h1>Roles &amp; permissions</h1>
+        {can('roles', 'write') && (
+          <button
+            type="button"
+            className="role-workspace-primary"
+            onClick={() => setAddingRole(true)}
+          >
+            <PlusOutlined /> New role
+          </button>
+        )}
+      </header>
+      <div className="role-workspace-grid">
+        <aside className="role-workspace-card" aria-label="Roles">
+          <header className="role-workspace-card-header">
+            <h2>Roles</h2>
+            <small>
+              {roles.length} {roles.length === 1 ? 'role' : 'roles'}
+            </small>
+          </header>
+          <div className="role-workspace-search">
+            <label htmlFor="role-workspace-search">Search roles</label>
+            <input
+              id="role-workspace-search"
+              type="search"
+              placeholder="Search roles…"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </div>
+          <div className="role-workspace-list">
+            {filteredRoles.map((entry) => (
+              <button
+                key={entry.roleId}
+                type="button"
+                aria-pressed={role?.roleId === entry.roleId}
+                onClick={() => selectRole(entry.roleId)}
+              >
+                <SafetyOutlined className="role-workspace-role-icon" />
+                <span className="role-workspace-role-label">
+                  <strong>{entry.roleName}</strong>
+                  <small title={roleDescription(entry)}>{roleDescription(entry)}</small>
+                </span>
+              </button>
+            ))}
+            {isLoading && <p role="status">Loading roles…</p>}
+            {isError && (
+              <p role="alert">
+                Unable to load roles.{' '}
+                <button type="button" onClick={refetch}>
+                  Retry
+                </button>
+              </p>
+            )}
+            {!isLoading && !isError && !filteredRoles.length && (
+              <p>{search.trim() ? 'No matching roles.' : 'No roles yet.'}</p>
+            )}
+          </div>
+        </aside>
+        {selectedId && !role && !isLoading && !isFetching && !isError && (
+          <p className="role-workspace-card role-workspace-message" role="status">
+            This role is unavailable. Select a role from the list.
+          </p>
+        )}
+        {role && (
+          <section className="role-workspace-detail" aria-label={`${role.roleName} permissions`}>
+            <div className="role-workspace-card">
+              <header className="role-workspace-card-header role-workspace-summary">
+                <div>
+                  <h2>{role.roleName}</h2>
+                  <small>{roleDescription(role)}</small>
+                </div>
+                {ADMIN_ROLES.includes(role.roleName) && (
+                  <span className="role-workspace-badge">
+                    <LockOutlined /> Administrator
+                  </span>
+                )}
+              </header>
+              {canViewPermissions && (
+                <div className="role-workspace-legend">
+                  {levels.slice(1).map(({ label, description }, index) => (
+                    <div key={label}>
+                      <span className="role-workspace-badge" data-level={index}>
+                        • {index + 1}. {label}
+                      </span>
+                      <small>{description}</small>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
-          )}
-        </div>
-
-        {/* MODALS */}
-        <AddRoleModal show={showModal} onClose={handleCloseRoleModal} />
-
-        {showDeleteModal && (
-          <DeleteModal
-            item={selectedRole}
-            itemType="Role"
-            isVisible={showDeleteModal}
-            onConfirm={handleConfirmDelete}
-            onCancel={handleCancelDelete}
-            isLoading={isDeleting}
-          />
+            {(can('users', 'view') || canEditRole || canDelete) && (
+              <AssignedUsers
+                key={role.roleId}
+                role={role}
+                canViewUsers={can('users', 'view')}
+                onManage={canEditRole || canDelete ? () => setEditingRole(role) : undefined}
+              />
+            )}
+            {canViewPermissions && (
+              <div
+                className="role-workspace-card"
+                aria-busy={isSaving || isFetching || catalogue.isFetching}
+              >
+                <div className="role-workspace-row role-workspace-columns">
+                  <span>App / Module</span>
+                  <span>Access level</span>
+                </div>
+                {catalogue.isLoading && (
+                  <p className="role-workspace-message" role="status">
+                    Loading permissions…
+                  </p>
+                )}
+                {catalogue.isError && (
+                  <p className="role-workspace-message" role="alert">
+                    Unable to load permissions.{' '}
+                    <button type="button" onClick={catalogue.refetch}>
+                      Retry
+                    </button>
+                  </p>
+                )}
+                {!catalogue.isLoading && !catalogue.isError && !groups.length && (
+                  <p className="role-workspace-message">No permission modules available.</p>
+                )}
+                {groups.map((group) => (
+                  <PermissionGroup
+                    key={group.key}
+                    {...{ group, isGranted, disabled, onChange: changeAccess }}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
         )}
       </div>
+      {(addingRole || editingRole) && (
+        <AddRoleModal
+          key={editingRole?.roleId || 'new'}
+          show
+          editingRole={editingRole}
+          canRename={canEditRole}
+          onDelete={
+            editingRole && canDelete
+              ? () => {
+                  setDeletingRole(editingRole);
+                  setEditingRole(null);
+                }
+              : undefined
+          }
+          onClose={() => {
+            setAddingRole(false);
+            setEditingRole(null);
+          }}
+          onCreated={(entry) => {
+            selectRole(entry.roleId);
+            setSearch('');
+          }}
+        />
+      )}
+      {deletingRole && (
+        <DeleteModal
+          item={deletingRole}
+          itemType="Role"
+          isVisible
+          onConfirm={confirmDelete}
+          onCancel={() => setDeletingRole(null)}
+          isLoading={isDeleting}
+        />
+      )}
+    </>
+  );
+}
+
+export default function RolePermission() {
+  const roles = useRoles();
+  const { pathname } = useLocation();
+  const admin = roles.some((role) => ADMIN_ROLES.includes(role));
+  const apps = admin && pathname === '/roles-permission/apps';
+  return (
+    <div className="page-wrapper">
+      <main className="content role-workspace">
+        <nav className="role-workspace-crumbs" aria-label="Breadcrumb">
+          <Link to="/apps">Home</Link>
+          <RightOutlined />
+          <Link to="/settings">Admin Console</Link>
+          <RightOutlined />
+          <span aria-current="page">Roles &amp; permissions</span>
+        </nav>
+        {admin && (
+          <nav className="role-workspace-tabs" aria-label="Roles and permissions sections">
+            <Link to="/roles-permission/list" aria-current={apps ? undefined : 'page'}>
+              Roles
+            </Link>
+            <Link to="/roles-permission/apps" aria-current={apps ? 'page' : undefined}>
+              Organise apps
+            </Link>
+          </nav>
+        )}
+        {apps ? (
+          <>
+            <header className="role-workspace-title">
+              <h1>Roles &amp; permissions</h1>
+            </header>
+            <OrganiseApps />
+          </>
+        ) : (
+          <RoleEditor />
+        )}
+      </main>
     </div>
   );
-};
-
-export default RolePermission;
+}

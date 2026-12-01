@@ -1,415 +1,528 @@
-// src/pages/quotations/PurchaseOrderForm.jsx
-import React, { useEffect } from "react";
+import ModalShell from '../Common/ModalShell';
+import './PurchaseOrderForm.styles.css';
+// Purchase order checkout uses the same totals as the server and exports.
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Card,
   Button,
-  Select,
-  Table,
-  DatePicker,
-  Row,
+  Card,
   Col,
-  Empty,
-  InputNumber,
-  Typography,
-  Collapse,
-  Space,
+  DatePicker,
   Divider,
+  Empty,
+  Form,
   Image,
-} from "antd";
+  Input,
+  InputNumber,
+  Row,
+  Select,
+  Space,
+  Table,
+  Tag,
+  Typography,
+} from 'antd';
+import { toast } from 'sonner';
 import {
-  CheckCircleOutlined,
   ArrowLeftOutlined,
+  CheckCircleOutlined,
   DeleteOutlined,
-} from "@ant-design/icons";
-import styled from "styled-components";
-import moment from "moment";
+  EditOutlined,
+  ShopOutlined,
+} from '@ant-design/icons';
+import dayjs from 'dayjs';
+import { poTotals } from '../../utils/poMath';
+import { inr } from '../../utils/quotationMath';
+import { useUpdateVendorMutation } from '../../api/vendorApi';
+import { useGetWarehousesQuery } from '../../api/stockApi';
+import { useGetSettingsQuery } from '../../api/settingsApi';
 
 const { Text, Title } = Typography;
-const { Option } = Select;
-const { Panel } = Collapse;
 
-const CompactCard = styled(Card)`
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  .ant-card-body {
-    padding: 12px 16px;
-  }
-`;
-
-const TightRow = styled(Row)`
-  margin-bottom: 6px;
-  .ant-col {
-    padding: 0 4px;
-  }
-`;
-
-const MiniSelect = styled(Select)`
-  width: 100%;
-  .ant-select-selector {
-    padding: 0 6px;
-    height: 28px;
-  }
-`;
-
-const MiniNumber = styled(InputNumber)`
-  width: 100%;
-  height: 28px;
-  .ant-input-number-input {
-    height: 26px;
-  }
-`;
-
-const MiniDate = styled(DatePicker)`
-  width: 100%;
-  height: 28px;
-  .ant-picker-input input {
-    height: 28px;
-  }
-`;
-
-const CheckoutBtn = styled(Button)`
-  height: 36px;
-  font-weight: 600;
-  background: #e31e24;
-  border-color: #e31e24;
-  &:hover {
-    background: #ff4d4f;
-    border-color: #ff4d4f;
-  }
-`;
-
-const CompactTable = styled(Table)`
-  .ant-table-tbody > tr > td {
-    padding: 6px 8px;
-  }
-  .ant-table-thead > tr > th {
-    padding: 8px;
-    font-size: 12px;
-  }
-`;
+function VendorDetailsModal({ vendor, open, onClose }) {
+  const [form] = Form.useForm();
+  const [save, { isLoading }] = useUpdateVendorMutation();
+  useEffect(() => {
+    if (open && vendor) form.setFieldsValue(vendor);
+  }, [open, vendor, form]);
+  return (
+    <ModalShell
+      open={open}
+      title={`Vendor details · ${vendor?.vendorName || ''}`}
+      onCancel={onClose}
+      onOk={() => form.submit()}
+      okText="Save"
+      confirmLoading={isLoading}
+      destroyOnClose
+    >
+      <Form
+        form={form}
+        layout="vertical"
+        onFinish={async (v) => {
+          try {
+            await save({
+              id: vendor.id,
+              updatedVendor: {
+                vendorId: vendor.vendorId,
+                vendorName: vendor.vendorName,
+                brandId: vendor.brandId,
+                brandSlug: vendor.brandSlug,
+                ...v,
+              },
+            }).unwrap();
+            toast.success('Vendor saved');
+            onClose();
+          } catch (e) {
+            toast.error(e?.data?.message || 'Could not save');
+          }
+        }}
+      >
+        <Row gutter={12}>
+          <Col span={12}>
+            <Form.Item name="gstin" label="GSTIN" normalize={(x) => (x || '').toUpperCase().trim()}>
+              <Input placeholder="07AABCC1234D1Z5" maxLength={15} />
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item name="paymentTerms" label="Usual payment terms">
+              <Input placeholder="e.g. 30 days from invoice" />
+            </Form.Item>
+          </Col>
+          <Col span={24}>
+            <Form.Item name="address" label="Address">
+              <Input.TextArea rows={2} />
+            </Form.Item>
+          </Col>
+          <Col span={9}>
+            <Form.Item name="city" label="City">
+              <Input />
+            </Form.Item>
+          </Col>
+          <Col span={9}>
+            <Form.Item name="state" label="State">
+              <Input placeholder="Delhi" />
+            </Form.Item>
+          </Col>
+          <Col span={6}>
+            <Form.Item name="pincode" label="PIN">
+              <Input />
+            </Form.Item>
+          </Col>
+          <Col span={8}>
+            <Form.Item name="contactPerson" label="Contact person">
+              <Input />
+            </Form.Item>
+          </Col>
+          <Col span={8}>
+            <Form.Item name="phone" label="Phone">
+              <Input />
+            </Form.Item>
+          </Col>
+          <Col span={8}>
+            <Form.Item name="email" label="Email">
+              <Input />
+            </Form.Item>
+          </Col>
+        </Row>
+      </Form>
+    </ModalShell>
+  );
+}
 
 const PurchaseOrderForm = ({
   purchaseOrderData,
   setPurchaseOrderData,
   selectedVendor,
   setSelectedVendor,
-  vendors = [], // Default empty array
+  vendors = [],
   isVendorsLoading = false,
   cartItems = [],
   setActiveTab,
   handleCreateDocument,
 }) => {
-  // Sync Cart Items → Purchase Order Items (runs when switching to checkout tab)
+  const [editVendor, setEditVendor] = useState(false);
+  const { data: whData } = useGetWarehousesQuery();
+  const warehouses = whData?.data || [];
+  const { data: settingsData } = useGetSettingsQuery();
+  const purchase = settingsData?.data?.purchase || {};
+  const vendor = (Array.isArray(vendors) ? vendors : []).find(
+    (v) => (v.id || v._id) === selectedVendor,
+  );
+  const set = (patch) => setPurchaseOrderData((prev) => ({ ...prev, ...patch }));
+
+  // cart → PO lines (first time on this tab)
   useEffect(() => {
-    if (!cartItems?.length || (purchaseOrderData?.items?.length || 0) > 0) {
-      return;
-    }
-
-    const mappedItems = cartItems.map((item) => {
-      const price = Number(item.price || item.mrp || item.unitPrice || 0.01);
-      return {
-        productId: item.productId || item.id,
-        name: item.name || "Unnamed Product",
-        quantity: Number(item.quantity) || 1,
-        unitPrice: price,
-        mrp: price,
-        tax: 0,
-        total: price * (Number(item.quantity) || 1),
-        imageUrl: item.imageUrl || item.images?.[0],
-        productCode: item.product_code || item.code || "",
-      };
-    });
-
-    const totalAmount = mappedItems
-      .reduce((sum, item) => sum + (item.total || 0), 0)
-      .toFixed(2);
-
+    if (!cartItems?.length || (purchaseOrderData?.items?.length || 0) > 0) return;
     setPurchaseOrderData((prev) => ({
       ...prev,
-      items: mappedItems,
-      totalAmount,
+      items: cartItems.map((item) => ({
+        productId: item.productId || item.id,
+        name: item.name || 'Unnamed product',
+        quantity: Number(item.quantity) || 1,
+        unitPrice: Number(item.price || item.mrp || item.unitPrice || 0),
+        mrp: Number(item.mrp || item.price || 0),
+        discount: 0,
+        discountType: 'percent',
+        imageUrl: item.imageUrl || item.images?.[0],
+        productCode: item.product_code || item.code || '',
+      })),
     }));
   }, [cartItems, purchaseOrderData?.items?.length, setPurchaseOrderData]);
 
-  // Update single item field
-  const updateItem = (index, field, value) => {
+  // vendor's usual payment terms fill in when the vendor is chosen
+  useEffect(() => {
+    if (vendor && !purchaseOrderData.paymentTermsTouched)
+      set({ paymentTerms: vendor.paymentTerms || purchase.paymentTerms || '' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vendor?.id, purchase.paymentTerms]);
+
+  const items = purchaseOrderData?.items || [];
+  const t = useMemo(
+    () => poTotals({ items, freight: Number(purchaseOrderData.freight) || 0 }),
+    [items, purchaseOrderData.freight],
+  );
+
+  const updateItem = (index, patch) =>
     setPurchaseOrderData((prev) => {
-      const items = [...(prev.items || [])];
-      items[index] = { ...items[index], [field]: value };
-
-      // Recalculate line total
-      if (["quantity", "unitPrice"].includes(field)) {
-        const q = Number(items[index].quantity) || 1;
-        const p = Number(items[index].unitPrice) || 0.01;
-        items[index].total = q * p;
-      }
-
-      const totalAmount = items
-        .reduce((sum, item) => sum + (item.total || 0), 0)
-        .toFixed(2);
-
-      return { ...prev, items, totalAmount };
+      const next = [...(prev.items || [])];
+      next[index] = { ...next[index], ...patch };
+      return { ...prev, items: next };
     });
-  };
+  const removeItem = (index) =>
+    setPurchaseOrderData((prev) => ({
+      ...prev,
+      items: (prev.items || []).filter((_, i) => i !== index),
+    }));
 
-  // Remove item
-  const removeItem = (index) => {
-    setPurchaseOrderData((prev) => {
-      const newItems = (prev.items || []).filter((_, i) => i !== index);
-      const totalAmount = newItems
-        .reduce((sum, item) => sum + (item.total || 0), 0)
-        .toFixed(2);
+  if (!items.length) {
+    return (
+      <Card>
+        <Empty description="Add products to the cart first" />
+        <Button
+          type="primary"
+          icon={<ArrowLeftOutlined />}
+          onClick={() => setActiveTab?.('cart')}
+          block
+        >
+          Back to cart
+        </Button>
+      </Card>
+    );
+  }
 
-      return { ...prev, items: newItems, totalAmount };
-    });
-  };
-
-  // Table Columns
   const columns = [
     {
-      title: "Product",
-      dataIndex: "name",
-      key: "name",
-      width: 200,
-      render: (_, record) => (
+      title: 'Product',
+      render: (_, r) => (
         <Space>
-          {record.imageUrl && (
+          {r.imageUrl ? (
             <Image
-              src={record.imageUrl}
-              alt={record.name}
-              width={40}
-              height={40}
+              className="fv2-purchaseorderform-86de34ae5a"
+              src={r.imageUrl}
+              width={38}
+              height={38}
               preview={false}
-              fallback="/placeholder-product.png"
             />
-          )}
+          ) : null}
           <div>
-            {record.name}
-            {record.productCode && (
-              <div style={{ fontSize: 12, color: "#666" }}>
-                {record.productCode}
-              </div>
+            <div>{r.name}</div>
+            {r.productCode && (
+              <Text className="fv2-purchaseorderform-292c9c8547" type="secondary">
+                {r.productCode}
+              </Text>
             )}
           </div>
         </Space>
       ),
     },
     {
-      title: "Qty",
-      key: "quantity",
-      width: 90,
-      render: (_, record, index) => (
-        <MiniNumber
+      title: 'Qty',
+      width: 80,
+      render: (_, r, i) => (
+        <InputNumber
+          className="fv2-purchaseorderform-3aa58f28a5"
+          size="small"
           min={1}
-          value={record.quantity}
-          onChange={(v) => updateItem(index, "quantity", v)}
+          value={r.quantity}
+          onChange={(v) => updateItem(i, { quantity: v || 1 })}
         />
       ),
     },
     {
-      title: "Unit Price (₹)",
-      key: "unitPrice",
-      width: 120,
-      render: (_, record, index) => (
-        <MiniNumber
-          min={0.01}
-          step={0.01}
-          precision={2}
-          value={record.unitPrice}
-          onChange={(v) => updateItem(index, "unitPrice", v)}
+      title: 'Rate (₹)',
+      width: 110,
+      render: (_, r, i) => (
+        <InputNumber
+          className="fv2-purchaseorderform-3aa58f28a5"
+          size="small"
+          min={0}
+          value={r.unitPrice}
+          onChange={(v) => updateItem(i, { unitPrice: v || 0 })}
         />
       ),
     },
     {
-      title: "Line Total (₹)",
-      key: "total",
-      width: 120,
-      render: (_, record) => (record.quantity * record.unitPrice).toFixed(2),
+      title: 'Discount',
+      width: 140,
+      render: (_, r, i) => (
+        <Space.Compact size="small">
+          <InputNumber
+            className="fv2-purchaseorderform-54036d2b87"
+            size="small"
+            min={0}
+            value={r.discount}
+            onChange={(v) => updateItem(i, { discount: v || 0 })}
+          />
+          <Select
+            className="fv2-purchaseorderform-2e1c3e3af3"
+            size="small"
+            value={r.discountType || 'percent'}
+            onChange={(v) => updateItem(i, { discountType: v })}
+
+            options={[
+              { value: 'percent', label: '%' },
+              { value: 'fixed', label: '₹/pc' },
+            ]}
+          />
+        </Space.Compact>
+      ),
     },
     {
-      title: "",
-      key: "action",
-      width: 60,
-      render: (_, __, index) => (
+      title: 'Amount',
+      width: 110,
+      align: 'right',
+      render: (_, r, i) => <Text strong>{inr(t.lines[i]?.net || 0)}</Text>,
+    },
+    {
+      width: 40,
+      render: (_, __, i) => (
         <Button
           type="text"
           danger
           size="small"
           icon={<DeleteOutlined />}
-          onClick={() => removeItem(index)}
+          onClick={() => removeItem(i)}
         />
       ),
     },
   ];
 
-  const hasItems = (purchaseOrderData?.items || []).length > 0;
-
-  // Empty State
-  if (!hasItems) {
-    return (
-      <CompactCard>
-        <Empty
-          description="No items in cart for Purchase Order"
-          image={<DeleteOutlined style={{ fontSize: 48 }} />}
-        />
-        <Button
-          type="primary"
-          icon={<ArrowLeftOutlined />}
-          onClick={() => setActiveTab?.("cart")}
-          block
-        >
-          Back to Cart
-        </Button>
-      </CompactCard>
-    );
-  }
-
   return (
-    <Row gutter={12}>
-      {/* LEFT: FORM SECTION */}
-      <Col xs={24} md={16}>
-        <CompactCard title={<Title level={5}>Create Purchase Order</Title>}>
-          <Collapse defaultActiveKey={["1", "2"]} ghost>
-            {/* Vendor & Basic Info */}
-            <Panel header="Vendor & Basic Info" key="1">
-              <TightRow gutter={8}>
-                <Col span={8}>
-                  <Text strong>
-                    Vendor <span style={{ color: "red" }}>*</span>
-                  </Text>
-                </Col>
-                <Col span={16}>
-                  <MiniSelect
-                    value={selectedVendor}
-                    onChange={setSelectedVendor}
-                    loading={isVendorsLoading}
-                    showSearch
-                    placeholder="Select vendor"
-                    filterOption={(input, option) =>
-                      (option?.children || "")
-                        .toLowerCase()
-                        .includes(input.toLowerCase())
-                    }
-                  >
-                    {Array.isArray(vendors) &&
-                      vendors.map((v) => (
-                        <Option key={v.id || v._id} value={v.id || v._id}>
-                          {v.vendorName || v.name || "Unnamed Vendor"}
-                        </Option>
-                      ))}
-                  </MiniSelect>
-                </Col>
-              </TightRow>
+    <Row gutter={16}>
+      <Col xs={24} lg={16}>
+        <Card className="fv2-purchaseorderform-6443a3ef5a">
+          <Title className="fv2-purchaseorderform-7e333f9bc5" level={5}>
+            Purchase order
+          </Title>
+          <Row gutter={12}>
+            <Col xs={24} md={12}>
+              <Text strong>Vendor *</Text>
+              <Select
+                className="fv2-purchaseorderform-0c948f41a6"
 
-              <TightRow gutter={8} style={{ marginTop: 12 }}>
-                <Col span={8}>
-                  <Text strong>Order Date</Text>
-                </Col>
-                <Col span={16}>
-                  <MiniDate
-                    value={moment(purchaseOrderData.orderDate)}
-                    disabled
-                  />
-                </Col>
-              </TightRow>
-
-              <TightRow gutter={8} style={{ marginTop: 12 }}>
-                <Col span={8}>
-                  <Text strong>Expected Delivery</Text>
-                </Col>
-                <Col span={16}>
-                  <MiniDate
-                    value={
-                      purchaseOrderData.expectDeliveryDate
-                        ? moment(purchaseOrderData.expectDeliveryDate)
-                        : null
-                    }
-                    onChange={(date) =>
-                      setPurchaseOrderData((prev) => ({
-                        ...prev,
-                        expectDeliveryDate: date
-                          ? date.format("YYYY-MM-DD")
-                          : null,
-                      }))
-                    }
-                    disabledDate={(current) =>
-                      current && current < moment().startOf("day")
-                    }
-                  />
-                </Col>
-              </TightRow>
-            </Panel>
-
-            {/* Products Table */}
-            <Panel header="Products" key="2">
-              <CompactTable
-                columns={columns}
-                dataSource={purchaseOrderData?.items || []}
-                rowKey={(record, index) => `po-item-${index}`}
-                pagination={false}
-                size="small"
+                value={selectedVendor || undefined}
+                onChange={setSelectedVendor}
+                loading={isVendorsLoading}
+                showSearch
+                optionFilterProp="label"
+                placeholder="Choose vendor"
+                options={(Array.isArray(vendors) ? vendors : []).map((v) => ({
+                  value: v.id || v._id,
+                  label: v.vendorName || 'Unnamed vendor',
+                }))}
               />
-
-              {hasItems && (
-                <div style={{ marginTop: 12, textAlign: "right" }}>
-                  <Text strong>Total: ₹{purchaseOrderData.totalAmount}</Text>
+              {vendor && (
+                <div className="po-vendor-card">
+                  <ShopOutlined />
+                  <div className="fv2-purchaseorderform-d8008f948c">
+                    <div>
+                      {[vendor.address, vendor.city, vendor.state].filter(Boolean).join(', ') || (
+                        <Text type="secondary">No address</Text>
+                      )}
+                    </div>
+                    <Text className="fv2-purchaseorderform-292c9c8547" type="secondary">
+                      {[vendor.contactPerson, vendor.phone].filter(Boolean).join(' · ')}
+                    </Text>
+                  </div>
+                  <Button
+                    size="small"
+                    type="link"
+                    icon={<EditOutlined />}
+                    onClick={() => setEditVendor(true)}
+                  >
+                    Edit
+                  </Button>
                 </div>
               )}
-            </Panel>
-          </Collapse>
-        </CompactCard>
-      </Col>
+            </Col>
+            <Col xs={24} md={12}>
+              <Text strong>Deliver to</Text>
+              <Select
+                className="fv2-purchaseorderform-0c948f41a6"
 
-      {/* RIGHT: SUMMARY SECTION */}
-      <Col xs={24} md={8}>
-        <CompactCard
-          title={<Text strong>Order Summary</Text>}
-          style={{ position: "sticky", top: 16 }}
-        >
-          <Space direction="vertical" style={{ width: "100%" }}>
-            <div>
-              <Text type="secondary">Vendor</Text>
-              <div>
-                {Array.isArray(vendors)
-                  ? vendors.find((v) => (v.id || v._id) === selectedVendor)
-                      ?.vendorName || "Not selected"
-                  : "Not selected"}
-              </div>
-            </div>
+                value={purchaseOrderData.warehouseId || warehouses.find((w) => w.isDefault)?.id}
+                onChange={(v) => set({ warehouseId: v })}
+                placeholder="Main godown"
+                options={warehouses.map((w) => ({ value: w.id, label: w.name }))}
+              />
+            </Col>
+          </Row>
 
-            <Divider style={{ margin: "12px 0" }} />
+          <Row className="fv2-purchaseorderform-1686e3ee75" gutter={12}>
+            <Col xs={24} md={8}>
+              <Text strong>Deliver by</Text>
+              <DatePicker
+                className="fv2-purchaseorderform-0c948f41a6"
 
-            <div>
-              <Text type="secondary">Items</Text>
-              <div>{(purchaseOrderData?.items || []).length}</div>
-            </div>
+                format="D MMM YYYY"
+                value={
+                  purchaseOrderData.expectDeliveryDate
+                    ? dayjs(purchaseOrderData.expectDeliveryDate)
+                    : null
+                }
+                onChange={(d) => set({ expectDeliveryDate: d ? d.format('YYYY-MM-DD') : null })}
+                disabledDate={(d) => d && d < dayjs().startOf('day')}
+              />
+              <Space className="fv2-purchaseorderform-48a7023b1e" size={4}>
+                {[3, 7, 15].map((n) => (
+                  <Tag
+                    className="fv2-purchaseorderform-9f8da327e4"
+                    key={n}
 
-            <div>
-              <Text type="secondary">Grand Total</Text>
-              <div style={{ fontSize: 18, fontWeight: 600 }}>
-                ₹{purchaseOrderData.totalAmount || 0}
-              </div>
-            </div>
+                    onClick={() =>
+                      set({ expectDeliveryDate: dayjs().add(n, 'day').format('YYYY-MM-DD') })
+                    }
+                  >
+                    +{n} days
+                  </Tag>
+                ))}
+              </Space>
+            </Col>
+            <Col xs={24} md={8}>
+              <Text strong>Vendor's quote / ref no.</Text>
+              <Input
+                className="fv2-purchaseorderform-48a7023b1e"
 
-            <Divider style={{ margin: "12px 0" }} />
+                value={purchaseOrderData.vendorRef}
+                onChange={(e) => set({ vendorRef: e.target.value })}
+                placeholder="e.g. SGT/Q/2391"
+              />
+            </Col>
+            <Col xs={24} md={8}>
+              <Text strong>Freight (₹)</Text>
+              <InputNumber
+                className="fv2-purchaseorderform-0c948f41a6"
 
-            <CheckoutBtn
-              block
-              icon={<CheckCircleOutlined />}
-              onClick={handleCreateDocument}
-              disabled={
-                !selectedVendor || (purchaseOrderData?.items || []).length === 0
-              }
-            >
-              Create Purchase Order
-            </CheckoutBtn>
+                min={0}
+                value={purchaseOrderData.freight}
+                onChange={(v) => set({ freight: v || 0 })}
+                placeholder="0"
+              />
+            </Col>
+            <Col className="fv2-purchaseorderform-045eb70690" xs={24} md={12}>
+              <Text strong>Payment terms</Text>
+              <Input
+                className="fv2-purchaseorderform-48a7023b1e"
 
-            <Button block onClick={() => setActiveTab?.("cart")}>
-              Back to Cart
-            </Button>
+                value={purchaseOrderData.paymentTerms}
+                onChange={(e) => set({ paymentTerms: e.target.value, paymentTermsTouched: true })}
+                placeholder={purchase.paymentTerms}
+              />
+            </Col>
+            <Col className="fv2-purchaseorderform-045eb70690" xs={24} md={12}>
+              <Text strong>Delivery terms</Text>
+              <Input
+                className="fv2-purchaseorderform-48a7023b1e"
+
+                value={purchaseOrderData.deliveryTerms}
+                onChange={(e) => set({ deliveryTerms: e.target.value })}
+                placeholder={purchase.deliveryTerms}
+              />
+            </Col>
+            <Col className="fv2-purchaseorderform-045eb70690" span={24}>
+              <Text strong>Notes for the vendor</Text>
+              <Input.TextArea
+                className="fv2-purchaseorderform-48a7023b1e"
+
+                rows={2}
+                value={purchaseOrderData.notes}
+                onChange={(e) => set({ notes: e.target.value })}
+                placeholder="Delivery timing, packing, contact at site…"
+              />
+            </Col>
+          </Row>
+
+          <Divider className="fv2-purchaseorderform-2c2d2bbfc7" />
+          <Space className="fv2-purchaseorderform-adc2398184" wrap>
+            <Text strong>
+              {items.length} product{items.length === 1 ? '' : 's'}
+            </Text>
+            <Space size={4}>
+              <Text type="secondary">GST for all:</Text>
+              {GST.map((g) => (
+                <Tag
+                  className="fv2-purchaseorderform-9f8da327e4"
+                  key={g}
+                  onClick={() => setAllGst(g)}
+                >
+                  {g}%
+                </Tag>
+              ))}
+            </Space>
           </Space>
-        </CompactCard>
+          <Table
+            size="small"
+            columns={columns}
+            dataSource={items}
+            rowKey={(r, i) => `${r.productId}-${i}`}
+            pagination={false}
+            scroll={{ x: 720 }}
+          />
+        </Card>
       </Col>
+
+      <Col xs={24} lg={8}>
+        <Card className="fv2-purchaseorderform-b10776d8af" title="Summary">
+          {[
+            ['Value before discount', t.subTotal],
+            ['Discount', -t.discount],
+            ['Freight', t.freight],
+            ['Round off', t.roundOff],
+          ].map(([k, v, bold]) => (
+            <div className="fv2-purchaseorderform-72940fe5c2" key={k}>
+              <Text strong={bold} type={k === 'Round off' ? 'secondary' : undefined}>
+                {k}
+              </Text>
+              <Text strong={bold} style={{ color: v < 0 ? '#cf1322' : undefined }}>
+                {v < 0 ? '− ' : ''}
+                {inr(Math.abs(v))}
+              </Text>
+            </div>
+          ))}
+          <div className="fv2-purchaseorderform-06b0b6932b">
+            <span className="fv2-purchaseorderform-b07967cb30">PO total</span>
+            <span className="fv2-purchaseorderform-3747da228f">{inr(t.grandTotal)}</span>
+          </div>
+          <Button
+            className="fv2-purchaseorderform-20d32eac44"
+            type="primary"
+            block
+            size="large"
+            icon={<CheckCircleOutlined />}
+
+            onClick={handleCreateDocument}
+            disabled={!selectedVendor || !items.length}
+          >
+            Create purchase order
+          </Button>
+          <Button
+            className="fv2-purchaseorderform-20399d70c5"
+            block
+            onClick={() => setActiveTab?.('cart')}
+          >
+            Back to cart
+          </Button>
+        </Card>
+      </Col>
+      <VendorDetailsModal vendor={vendor} open={editVendor} onClose={() => setEditVendor(false)} />
     </Row>
   );
 };

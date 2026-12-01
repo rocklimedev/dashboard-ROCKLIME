@@ -9,14 +9,15 @@ import { transformWithOxc } from 'vite';
 
 const moduleUrl = (code) => `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
 const mockUrl = moduleUrl(`
-  export const state = { settings: {}, allowed: true, locked: false };
+  export const state = { settings: {}, allowed: true, locked: false, roles: [] };
   export const useAuth = () => ({auth: {token: 'valid', permissions: []}, authChecked: true});
   export const useGetSettingsQuery = () => state.settings;
   export const useLocation = () => ({pathname: '/orders'});
-  export const useRoles = () => [];
+  export const useRoles = () => state.roles;
   export const configuredApps = () => [];
   export const appForPath = () => ({locked: state.locked});
-  export const ADMIN_ROLES = [];
+  export const ADMIN_ROLES = ['ADMIN', 'SUPER_ADMIN', 'DEVELOPER'];
+  export const DEVELOPER_ROLE = 'DEVELOPER';
   export const Navigate = () => 'login';
   export const Outlet = () => 'content';
   export default function useCan() { return () => state.allowed; }
@@ -42,10 +43,10 @@ for (const node of imports.reverse()) {
   code = code.slice(0, node.source.start) + JSON.stringify(target) + code.slice(node.source.end);
 }
 const { default: PrivateRoute } = await import(moduleUrl(code));
-const render = () =>
+const render = (requiredPermission = { module: 'orders', action: 'view' }) =>
   renderToStaticMarkup(
     createElement(PrivateRoute, {
-      requiredPermission: { module: 'orders', action: 'view' },
+      requiredPermission,
     }),
   );
 
@@ -72,4 +73,16 @@ test('confirmed locks and missing permissions still deny access during refresh f
   state.allowed = false;
   assert.equal(render(), 'access denied');
   state.allowed = true;
+});
+
+
+test('DevOps routes require the developer role even for administrators with full permissions', () => {
+  state.settings = { data: { data: {} } };
+  for (const role of ['SALES', 'ADMIN', 'SUPER_ADMIN']) {
+    state.roles = [role];
+    assert.equal(render({ developerOnly: true }), 'access denied');
+  }
+  state.roles = ['DEVELOPER'];
+  assert.equal(render({ developerOnly: true }), 'content');
+  state.roles = [];
 });

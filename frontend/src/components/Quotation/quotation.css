@@ -26,14 +26,13 @@
   border: 1px solid black;
   padding: 8px; /* Slightly increased padding for better touch targets */
   vertical-align: middle;
-  font-size: 14px; /* Base font size for readability */
+  font-size: var(--fv2-font-14px); /* Base font size for readability */
 }
 
 /* Remove border for no-border class */
 .no-border td {
   border: none !important;
 }
-
 
 /* Title cell */
 .title-cell {
@@ -49,7 +48,6 @@
   text-align: center;
   font-weight: bold;
 }
-
 
 /* Product image */
 .product-img {
@@ -95,7 +93,7 @@
 
   .quotation-table th,
   .quotation-table td {
-    font-size: 12px; /* Smaller font size for mobile */
+    font-size: var(--fv2-font-12px); /* Smaller font size for mobile */
     padding: 6px; /* Reduced padding for compact display */
   }
 
@@ -131,7 +129,7 @@
 @media screen and (max-width: 480px) {
   .quotation-table th,
   .quotation-table td {
-    font-size: 10px; /* Further reduce font size for very small screens */
+    font-size: var(--fv2-font-10px); /* Further reduce font size for very small screens */
     padding: 4px; /* Further reduce padding */
   }
 
@@ -218,7 +216,7 @@
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background-color: #f0f0f0;
+  background-color: var(--fv2-color-f0f0f0);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -247,14 +245,15 @@
 
 @media print {
   /* Force the entire quotation to behave like a printable document */
-  body, html {
+  body,
+  html {
     margin: 0 !important;
     padding: 0 !important;
     background: white !important;
   }
 
   .quotation-container {
-    width: 210mm !important;     /* A4 width */
+    width: 210mm !important; /* A4 width */
     min-height: 297mm !important; /* A4 height */
     padding: 10mm !important;
     box-sizing: border-box !important;
@@ -302,4 +301,3 @@
     overflow: visible !important;
   }
 }
-

@@ -9,7 +9,15 @@ const Permissions = lazy(() => import('../../concepts/RBAC/Permissions'));
 const GeneralSettings = lazy(() => import('../../concepts/Settings/GeneralSettings'));
 const Connectors = lazy(() => import('../../concepts/Settings/Connectors'));
 
+const RolePermission = lazy(() => import('../../concepts/RBAC/RolePermission'));
+
 export const userRoutes = [
+  {
+    path: '/roles-permission/apps',
+    name: 'Roles & permissions',
+    isSidebarActive: false,
+    element: <RolePermission />,
+  },
   {
     path: '/u/:id/connectors',
     name: 'Connectors',

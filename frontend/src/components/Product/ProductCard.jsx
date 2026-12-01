@@ -1,24 +1,20 @@
+import './ProductCard.styles.css';
 // src/components/ProductCard.jsx
-import React, { useState } from "react";
-import { Button, Dropdown, Input, message } from "antd";
-import {
-  ShoppingCartOutlined,
-  MoreOutlined,
-  PlusOutlined,
-  MinusOutlined,
-} from "@ant-design/icons";
-import { Link } from "react-router-dom";
-import pos from "../../assets/img/default.png";
-import "./productlist.css";
-import PermissionGate from "../../context/PermissionGate";
-import { useAuth } from "../../context/AuthContext";
+import React, { useState } from 'react';
+import { Button, Dropdown, Input } from 'antd';
+import { ShoppingCartOutlined, MoreOutlined, PlusOutlined, MinusOutlined } from '@ant-design/icons';
+import { Link } from 'react-router-dom';
+import pos from '../../assets/img/default.png';
+import './productlist.css';
+import PermissionGate from '../../context/PermissionGate';
+import { useAuth } from '../../context/AuthContext';
 
 const META_KEYS = {
-  SELLING_PRICE: "9ba862ef-f993-4873-95ef-1fef10036aa5",
-  COMPANY_CODE: "d11da9f9-3f2e-4536-8236-9671200cca4a",
+  SELLING_PRICE: '9ba862ef-f993-4873-95ef-1fef10036aa5',
+  COMPANY_CODE: 'd11da9f9-3f2e-4536-8236-9671200cca4a',
 };
 
-const ProductCard = ({ product, handleAddToCart, cartLoadingStates, menu }) => {
+const ProductCard = ({ product, stock, handleAddToCart, cartLoadingStates, menu }) => {
   const { auth } = useAuth();
 
   const [quantity, setQuantity] = useState(1);
@@ -44,21 +40,17 @@ const ProductCard = ({ product, handleAddToCart, cartLoadingStates, menu }) => {
   // Company Code extraction
   const companyCode = meta[META_KEYS.COMPANY_CODE]
     ? String(meta[META_KEYS.COMPANY_CODE]).trim()
-    : "—";
+    : '—';
 
-  const displayPrice = !isNaN(priceValue)
-    ? `₹${priceValue.toFixed(2)}`
-    : "Price not set";
+  const displayPrice = !isNaN(priceValue) ? `₹${priceValue.toFixed(2)}` : 'Price not set';
 
-  const canAddToCart = auth?.permissions?.some(
-    (p) => p.action === "write" && p.module === "cart"
-  );
+  const canAddToCart = auth?.permissions?.some((p) => p.action === 'write' && p.module === 'cart');
 
   const canEditOrDelete = auth?.permissions?.some(
-    (p) => ["edit", "delete"].includes(p.action) && p.module === "products"
+    (p) => ['edit', 'delete'].includes(p.action) && p.module === 'products',
   );
 
-  const isOutOfStock = product.quantity <= 0;
+  const isOutOfStock = (stock ? stock.available : product.quantity) <= 0;
 
   // UPDATED: Allow any quantity (no stock limit)
   const updateCartQuantity = (newQty) => {
@@ -66,7 +58,7 @@ const ProductCard = ({ product, handleAddToCart, cartLoadingStates, menu }) => {
     // Removed: if (newQty > product.quantity) return;
 
     setQuantity(newQty);
-    handleAddToCart(product, newQty);   // Pass custom quantity
+    handleAddToCart(product, newQty); // Pass custom quantity
   };
 
   const handleIncrement = () => {
@@ -90,28 +82,24 @@ const ProductCard = ({ product, handleAddToCart, cartLoadingStates, menu }) => {
     <div className="card mb-0">
       {/* IMAGE */}
       <div className="image-wrapper">
-        <img
-          src={productImages[0]}
-          alt={product.name}
-          className="product-image-card"
-        />
+        <img src={productImages[0]} alt={product.name} className="product-image-card" />
 
         {isOutOfStock ? (
-          <div className="status-bar out-of-stock">Out of Stock</div>
+          <div className="status-bar out-of-stock">
+            {stock?.incoming > 0 ? `Out of stock · ${stock.incoming} coming` : 'Out of Stock'}
+          </div>
         ) : (
-          <div className="status-bar in-stock">{product.quantity}</div>
+          <div className="status-bar in-stock">
+            {Number(stock ? stock.available : product.quantity).toLocaleString('en-IN')} available
+          </div>
         )}
       </div>
 
       {/* MENU */}
       {canEditOrDelete && (
         <PermissionGate api="edit|delete" module="products">
-          <Dropdown overlay={menu(product)} trigger={["click"]}>
-            <Button
-              type="text"
-              icon={<MoreOutlined />}
-              className="more-options-btn"
-            />
+          <Dropdown overlay={menu(product)} trigger={['click']}>
+            <Button type="text" icon={<MoreOutlined />} className="more-options-btn" />
           </Dropdown>
         </PermissionGate>
       )}
@@ -122,33 +110,19 @@ const ProductCard = ({ product, handleAddToCart, cartLoadingStates, menu }) => {
       </h6>
 
       {/* COMPANY CODE + PRICE */}
-      <div
-        className="meta-row"
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          padding: "0 12px",
-          margin: "8px 0 12px",
-        }}
-      >
+      <div className="meta-row fv2-productcard-aa5b93fe03">
         {/* Left: Company Code */}
         <div className="company-code">
-          <span className="text-muted" style={{ fontSize: "0.9rem" }}>
-            <strong style={{ color: "#1a1a1a", fontWeight: 600 }}>
-              {companyCode}
-            </strong>
+          <span className="text-muted fv2-productcard-f274415696">
+            <strong className="fv2-productcard-9cc8683a79">{companyCode}</strong>
           </span>
         </div>
 
         {/* Right: Price */}
         <div className="price">
           <p
-            className="mb-0 fw-bold"
-            style={{
-              fontSize: "1.1rem",
-              color: isNaN(priceValue) ? "#999" : "#d32f2f",
-            }}
+            className="mb-0 fw-bold fv2-productcard-ba015cdbb6"
+            style={{ color: isNaN(priceValue) ? '#999' : '#d32f2f' }}
           >
             {displayPrice}
           </p>
@@ -163,7 +137,7 @@ const ProductCard = ({ product, handleAddToCart, cartLoadingStates, menu }) => {
               type="primary"
               className="cart-button"
               icon={<ShoppingCartOutlined />}
-              disabled={isNaN(priceValue)}   // Only disable if no price
+              disabled={isNaN(priceValue)} // Only disable if no price
               block
               onClick={() => {
                 setIsSelectingQty(true);
@@ -173,31 +147,11 @@ const ProductCard = ({ product, handleAddToCart, cartLoadingStates, menu }) => {
               Add to Cart
             </Button>
           ) : (
-            <div
-              className="amazon-qty-bar"
-              style={{
-                marginTop: "10px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                width: "100%",
-                background: "#f7f7f7",
-                padding: "8px",
-                borderRadius: "8px",
-                border: "11px solid #ddd",
-                gap: "10px",
-              }}
-            >
+            <div className="amazon-qty-bar fv2-productcard-5f502ece36">
               {/* - BUTTON */}
               <button
-                className="dec"
-                style={{
-                  width: "35px",
-                  height: "35px",
-                  borderRadius: "6px",
-                  background: "#fff",
-                  border: "1px solid #ccc",
-                }}
+                className="dec fv2-productcard-e6cb5e9082"
+
                 onClick={handleDecrement}
                 disabled={quantity <= 1}
               >
@@ -206,27 +160,16 @@ const ProductCard = ({ product, handleAddToCart, cartLoadingStates, menu }) => {
 
               {/* QUANTITY INPUT */}
               <Input
+                className="fv2-productcard-2e454afbc5"
                 type="text"
                 value={quantity}
                 onChange={handleQuantityChange}
-                style={{
-                  width: "60px",
-                  textAlign: "center",
-                  fontWeight: "bold",
-                  borderRadius: "6px",
-                }}
               />
 
               {/* + BUTTON */}
               <button
-                className="inc"
-                style={{
-                  width: "35px",
-                  height: "35px",
-                  borderRadius: "6px",
-                  background: "#fff",
-                  border: "1px solid #ccc",
-                }}
+                className="inc fv2-productcard-e6cb5e9082"
+
                 onClick={handleIncrement}
               >
                 <PlusOutlined />

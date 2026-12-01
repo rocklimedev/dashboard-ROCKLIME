@@ -27,6 +27,7 @@
 }
 
 .role-workspace-crumbs,
+.role-workspace-tabs,
 .role-workspace-title,
 .role-workspace-grid {
   max-width: 1280px;
@@ -49,6 +50,26 @@
 }
 .role-workspace-crumbs .anticon {
   font-size: 8px;
+}
+
+.role-workspace-tabs {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-block: 12px;
+  border-bottom: 1px solid var(--role-border);
+}
+
+.role-workspace-tabs a {
+  padding: 8px 4px;
+  color: var(--role-muted);
+  border-bottom: 2px solid transparent;
+}
+
+.role-workspace-tabs a[aria-current='page'] {
+  color: var(--role-accent);
+  border-bottom-color: currentColor;
+  font-weight: 600;
 }
 
 .role-workspace-title {

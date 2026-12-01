@@ -1,80 +1,93 @@
-import React, { useState } from "react";
-import { message, Modal, Input, Form, Button, Typography } from "antd";
-import { useCreateRoleMutation } from "../../api/rolesApi";
+import ModalShell from '../Common/ModalShell';
+import './AddRoleModal.styles.css';
+import React from 'react';
+import { Button, Input, Form, Typography } from 'antd';
+import { toast } from 'sonner';
+import { useCreateRoleMutation, useRenameRoleMutation } from '../../api/rolesApi';
 
 const { Title } = Typography;
 
-const AddRoleModal = ({ show, onClose }) => {
-  const [roleName, setRoleName] = useState("");
-  const [createRole, { isLoading }] = useCreateRoleMutation();
+const AddRoleModal = ({ show, onClose, onCreated, editingRole, canRename, onDelete }) => {
+  const [createRole, { isLoading: creating }] = useCreateRoleMutation();
+  const [renameRole, { isLoading: renaming }] = useRenameRoleMutation();
   const [form] = Form.useForm();
+  const readOnly = Boolean(editingRole && !canRename);
 
-  const handleSubmit = async () => {
-    if (!roleName.trim()) {
-      message.error("Role name is required.");
-      return;
-    }
-
+  const handleSubmit = async ({ roleName }) => {
+    if (readOnly) return;
     try {
-      await createRole({ roleName }).unwrap();
-      message.success("Role added successfully!");
-      setRoleName("");
+      if (editingRole) {
+        await renameRole({ roleId: editingRole.roleId, roleName: roleName.trim() }).unwrap();
+        toast.success('Role updated.');
+      } else {
+        const role = await createRole({ roleName: roleName.trim() }).unwrap();
+        onCreated?.(role);
+        toast.success('Role added successfully!');
+      }
       form.resetFields();
       onClose();
     } catch (error) {
-      message.error(
-        `Failed to add role: ${error.data?.message || "Please try again."}`
-      );
+      toast.error(error.data?.message || 'Unable to save role.');
     }
   };
 
   const handleCancel = () => {
-    setRoleName("");
     form.resetFields();
     onClose();
   };
 
   return (
-    <Modal
+    <ModalShell
       open={show}
       onCancel={handleCancel}
       title={
-        <Title level={4} style={{ margin: 0 }}>
-          Add New Role
+        <Title className="fv2-addrolemodal-cbed51f617" level={4}>
+          {editingRole ? (readOnly ? 'Role details' : 'Edit Role') : 'Add New Role'}
         </Title>
       }
-      footer={null}
+      onOk={() => form.submit()}
+      okText={editingRole ? 'Save Changes' : 'Add Role'}
+      cancelText={readOnly ? 'Close' : 'Cancel'}
+      footer={
+        editingRole
+          ? (_, { CancelBtn, OkBtn }) => (
+              <>
+                {onDelete && (
+                  <Button danger onClick={onDelete} disabled={creating || renaming}>
+                    Delete role
+                  </Button>
+                )}
+                <CancelBtn />
+                {!readOnly && <OkBtn />}
+              </>
+            )
+          : undefined
+      }
+      onCancelButton={handleCancel}
+      confirmLoading={creating || renaming}
+      cancelButtonProps={{ className: 'fv2-addrolemodal-0148e35b6b' }}
       centered
       width={500}
-      confirmLoading={isLoading}
     >
-      <Form form={form} layout="vertical" onFinish={handleSubmit}>
+      <Form
+        form={form}
+        layout="vertical"
+        initialValues={{ roleName: editingRole?.roleName || '' }}
+        onFinish={handleSubmit}
+      >
         <Form.Item
           label="Role Name"
           name="roleName"
           rules={[
-            { required: true, message: "Please enter a role name!" },
-            { whitespace: true, message: "Role name cannot be empty!" },
+            { required: true, message: 'Please enter a role name!' },
+            { whitespace: true, message: 'Role name cannot be empty!' },
+            { max: 100, message: 'Role name cannot exceed 100 characters.' },
           ]}
         >
-          <Input
-            placeholder="Enter role name"
-            value={roleName}
-            onChange={(e) => setRoleName(e.target.value)}
-            size="large"
-          />
-        </Form.Item>
-
-        <Form.Item style={{ marginBottom: 0, textAlign: "right" }}>
-          <Button onClick={handleCancel} style={{ marginRight: 8 }}>
-            Cancel
-          </Button>
-          <Button type="primary" htmlType="submit" loading={isLoading}>
-            Add Role
-          </Button>
+          <Input placeholder="Enter role name" size="large" readOnly={readOnly} />
         </Form.Item>
       </Form>
-    </Modal>
+    </ModalShell>
   );
 };
 

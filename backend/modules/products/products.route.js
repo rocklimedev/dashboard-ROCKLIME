@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const productController = require('./product.controller');
-const { auth } = require('../../middleware/auth');
+const { auth, requireDeveloper } = require('../../middleware/auth');
 const { guardModule } = require('../../middleware/permission');
 const multer = require('multer');
 const path = require('path');
@@ -65,7 +65,7 @@ const withUpload = (handler) => (req, res) => {
 // 1. CREATE & BULK
 router.post('/', withUpload(productController.createProduct));
 router.get('/', productController.getAllProducts);
-router.post('/bulk-import', productController.bulkImportProducts);
+router.post('/bulk-import', requireDeveloper, productController.bulkImportProducts);
 
 // 2. STATIC / UTILITY ROUTES (These must come BEFORE dynamic routes)
 router.get('/count', productController.getProductCount);
@@ -103,5 +103,5 @@ router.post('/:productId/keywords', productController.addKeywordsToProduct);
 router.delete('/:productId/keywords/:keywordId', productController.removeKeywordFromProduct);
 router.delete('/:productId/keywords', productController.removeAllKeywordsFromProduct);
 // routes/productRoutes.js
-router.post('/bulk-inventory-update', productController.bulkInventoryUpdate);
+router.post('/bulk-inventory-update', requireDeveloper, productController.bulkInventoryUpdate);
 module.exports = router;

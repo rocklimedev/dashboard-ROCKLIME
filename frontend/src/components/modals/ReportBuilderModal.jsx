@@ -1,21 +1,10 @@
+import ModalShell from '../Common/ModalShell';
+import './ReportBuilderModal.styles.css';
 // src/components/inventory/ReportBuilderModal.jsx
-import React, { useState } from "react";
-import {
-  Modal,
-  Input,
-  Table,
-  Button,
-  Space,
-  Typography,
-  message,
-  Empty,
-  Select,
-} from "antd";
-import {
-  FileTextOutlined,
-  FilePdfOutlined,
-  FileExcelOutlined,
-} from "@ant-design/icons";
+import React, { useState } from 'react';
+import { Input, Table, Button, Space, Typography, Empty, Select } from 'antd';
+import { toast } from 'sonner';
+import { FileTextOutlined, FilePdfOutlined, FileExcelOutlined } from '@ant-design/icons';
 
 const { Title, Text } = Typography;
 const { Option } = Select;
@@ -30,53 +19,44 @@ const ReportBuilderModal = ({
   generateExcel,
 }) => {
   const [selectedIds, setSelectedIds] = useState([]);
-  const [searchValue, setSearchValue] = useState("");
+  const [searchValue, setSearchValue] = useState('');
 
   const handleAddProduct = (productId) => {
     if (!selectedIds.includes(productId)) {
       setSelectedIds([...selectedIds, productId]);
-      message.success("Product added to report");
+      toast.success('Product added to report');
     } else {
-      message.info("Already added");
+      toast.info('Already added');
     }
-    setSearchValue(""); // Clear input
+    setSearchValue(''); // Clear input
   };
 
   const handleRemove = (id) => {
     setSelectedIds(selectedIds.filter((x) => x !== id));
   };
 
-  const selectedProducts = products.filter((p) =>
-    selectedIds.includes(p.productId)
-  );
+  const selectedProducts = products.filter((p) => selectedIds.includes(p.productId));
 
   const generateReport = (format) => {
     const reportData = selectedProducts.map((p) => ({
-      Name: p.name || "Unnamed Product",
-      "Product Code": p.product_code || "—",
-      "Company Code": getCompanyCode(p.metaDetails),
-      "Selling Price": getSellingPrice(p.metaDetails)
-        ? `₹${getSellingPrice(p.metaDetails).toLocaleString("en-IN")}`
-        : "—",
+      Name: p.name || 'Unnamed Product',
+      'Product Code': p.product_code || '—',
+      'Company Code': getCompanyCode(p.metaDetails),
+      'Selling Price': getSellingPrice(p.metaDetails)
+        ? `₹${getSellingPrice(p.metaDetails).toLocaleString('en-IN')}`
+        : '—',
       Stock: p.quantity,
-      Status:
-        p.quantity === 0
-          ? "Out of Stock"
-          : p.quantity <= 10
-          ? "Low Stock"
-          : "In Stock",
+      Status: p.quantity === 0 ? 'Out of Stock' : p.quantity <= 10 ? 'Low Stock' : 'In Stock',
     }));
 
-    const title = `Custom Report - ${new Date().toLocaleDateString("en-IN")}`;
-    format === "pdf"
-      ? generatePDF(reportData, title)
-      : generateExcel(reportData, title);
+    const title = `Custom Report - ${new Date().toLocaleDateString('en-IN')}`;
+    format === 'pdf' ? generatePDF(reportData, title) : generateExcel(reportData, title);
 
     onClose();
   };
 
   return (
-    <Modal
+    <ModalShell
       title={
         <Title level={4}>
           <FileTextOutlined /> Build Custom Report
@@ -86,7 +66,7 @@ const ReportBuilderModal = ({
       onCancel={() => {
         onClose();
         setSelectedIds([]);
-        setSearchValue("");
+        setSearchValue('');
       }}
       width={1100}
       footer={[
@@ -98,7 +78,7 @@ const ReportBuilderModal = ({
           type="primary"
           danger
           icon={<FilePdfOutlined />}
-          onClick={() => generateReport("pdf")}
+          onClick={() => generateReport('pdf')}
           disabled={selectedIds.length === 0}
         >
           PDF ({selectedIds.length})
@@ -107,20 +87,21 @@ const ReportBuilderModal = ({
           key="excel"
           type="primary"
           icon={<FileExcelOutlined />}
-          onClick={() => generateReport("excel")}
+          onClick={() => generateReport('excel')}
           disabled={selectedIds.length === 0}
         >
           Excel ({selectedIds.length})
         </Button>,
       ]}
     >
-      <Space direction="vertical" size="large" style={{ width: "100%" }}>
+      <Space className="fv2-reportbuildermodal-2e9aea9e25" direction="vertical" size="large">
         {/* Search Dropdown */}
         <div>
           <Text strong>Add Product to Report</Text>
           <Select
+            className="fv2-reportbuildermodal-4124252bcf"
             showSearch
-            style={{ width: "100%", marginTop: 8 }}
+
             placeholder="Search by name, code, or company code..."
             value={searchValue}
             onChange={handleAddProduct}
@@ -128,7 +109,7 @@ const ReportBuilderModal = ({
             filterOption={false}
             notFoundContent="No product found"
             size="large"
-            dropdownStyle={{ maxHeight: 400, overflow: "auto" }}
+            dropdownStyle={{ maxHeight: 400, overflow: 'auto' }}
           >
             {products
               .filter((p) => {
@@ -143,15 +124,12 @@ const ReportBuilderModal = ({
               .slice(0, 50) // Limit for performance
               .map((p) => (
                 <Option key={p.productId} value={p.productId}>
-                  <div
-                    style={{ display: "flex", justifyContent: "space-between" }}
-                  >
+                  <div className="fv2-reportbuildermodal-24bed8093c">
                     <span>
-                      <strong>{p.name || "Unnamed"}</strong>
+                      <strong>{p.name || 'Unnamed'}</strong>
                     </span>
-                    <span style={{ color: "#888", fontSize: 12 }}>
-                      {p.product_code} • {getCompanyCode(p.metaDetails)} •
-                      Stock: {p.quantity}
+                    <span className="fv2-reportbuildermodal-a8fe090131">
+                      {p.product_code} • {getCompanyCode(p.metaDetails)} • Stock: {p.quantity}
                     </span>
                   </div>
                 </Option>
@@ -165,11 +143,11 @@ const ReportBuilderModal = ({
             Selected Products ({selectedIds.length})
             {selectedIds.length > 0 && (
               <Button
+                className="fv2-reportbuildermodal-96620f34ea"
                 size="small"
                 danger
                 type="text"
                 onClick={() => setSelectedIds([])}
-                style={{ marginLeft: 16 }}
               >
                 Clear All
               </Button>
@@ -183,32 +161,28 @@ const ReportBuilderModal = ({
               dataSource={selectedProducts}
               columns={[
                 {
-                  title: "Name",
-                  dataIndex: "name",
-                  render: (t) => t || "Unnamed",
+                  title: 'Name',
+                  dataIndex: 'name',
+                  render: (t) => t || 'Unnamed',
                 },
-                { title: "Code", dataIndex: "product_code" },
+                { title: 'Code', dataIndex: 'product_code' },
                 {
-                  title: "Company",
+                  title: 'Company',
                   render: (_, r) => getCompanyCode(r.metaDetails),
                 },
                 {
-                  title: "Price",
+                  title: 'Price',
                   render: (_, r) => {
                     const p = getSellingPrice(r.metaDetails);
-                    return p ? `₹${p.toLocaleString("en-IN")}` : "—";
+                    return p ? `₹${p.toLocaleString('en-IN')}` : '—';
                   },
                 },
-                { title: "Stock", dataIndex: "quantity" },
+                { title: 'Stock', dataIndex: 'quantity' },
                 {
-                  title: "Action",
+                  title: 'Action',
                   width: 100,
                   render: (_, r) => (
-                    <Button
-                      danger
-                      size="small"
-                      onClick={() => handleRemove(r.productId)}
-                    >
+                    <Button danger size="small" onClick={() => handleRemove(r.productId)}>
                       Remove
                     </Button>
                   ),
@@ -222,7 +196,7 @@ const ReportBuilderModal = ({
           )}
         </div>
       </Space>
-    </Modal>
+    </ModalShell>
   );
 };
 

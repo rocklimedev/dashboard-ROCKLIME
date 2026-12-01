@@ -10,7 +10,7 @@ import './operations.css';
 const { Title, Text } = Typography;
 const { RangePicker } = DatePicker;
 
-/** Operations → Gate passes: every dispatch with its printable gate pass. */
+/** Orders → Gate passes: every dispatch with its printable gate pass. */
 export default function GatePasses() {
   const [search, setSearch] = useState('');
   const [range, setRange] = useState([dayjs().subtract(30, 'day'), dayjs()]);

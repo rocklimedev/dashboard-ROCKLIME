@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import useCan, { useRoles } from '../utils/useCan';
 import { useGetSettingsQuery } from '../api/settingsApi';
 import { appForPath, configuredApps } from '../apps/registry';
-import { ADMIN_ROLES } from '../apps/registry';
+import { ADMIN_ROLES, DEVELOPER_ROLE } from '../apps/registry';
 import AccessDenied from '../concepts/Error/AccessDenied';
 
 const PrivateRoute = ({ requiredPermission, requiredAppPermission, children }) => {
@@ -63,11 +63,13 @@ const PrivateRoute = ({ requiredPermission, requiredAppPermission, children }) =
   // If no permission required, allow by default
   if (!requiredPermission) return children || <Outlet />;
 
-  const { api, action, module, adminOnly } = requiredPermission;
+  const { api, action, module, adminOnly, developerOnly } = requiredPermission;
 
-  const hasPermission = adminOnly
-    ? roles.some((role) => ADMIN_ROLES.includes(role))
-    : can(module, action || api || 'view');
+  const hasPermission = developerOnly
+    ? roles.includes(DEVELOPER_ROLE)
+    : adminOnly
+      ? roles.some((role) => ADMIN_ROLES.includes(role))
+      : can(module, action || api || 'view');
 
   if (!hasPermission) return <AccessDenied permission={requiredPermission} />;
 

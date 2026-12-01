@@ -1,5 +1,6 @@
-import React from "react";
-import { Modal, Form, Input, Select } from "antd";
+import ModalShell from '../Common/ModalShell';
+import React from 'react';
+import { Form, Input, Select } from 'antd';
 
 const { Option } = Select;
 
@@ -20,18 +21,18 @@ export default function AddEditRoomModal({
   }, [visible, initialValues, form]);
 
   return (
-    <Modal
-      title={isEdit ? "Edit Room" : "Add Room"}
+    <ModalShell
+      title={isEdit ? 'Edit Room' : 'Add Room'}
       open={visible}
       onOk={() => form.submit()}
       onCancel={onCancel}
-      okText={isEdit ? "Save" : "Add Room"}
+      okText={isEdit ? 'Save' : 'Add Room'}
     >
       <Form form={form} onFinish={onFinish} layout="vertical">
         <Form.Item
           name="name"
           label="Room Name"
-          rules={[{ required: true, message: "Please enter room name" }]}
+          rules={[{ required: true, message: 'Please enter room name' }]}
         >
           <Input placeholder="e.g. Master Bathroom, Guest Bedroom" />
         </Form.Item>
@@ -47,6 +48,6 @@ export default function AddEditRoomModal({
           </Select>
         </Form.Item>
       </Form>
-    </Modal>
+    </ModalShell>
   );
 }

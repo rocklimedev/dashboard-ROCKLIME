@@ -1,13 +1,8 @@
-import React from "react";
-import { Modal, Form, Input } from "antd";
+import ModalShell from '../Common/ModalShell';
+import React from 'react';
+import { Form, Input } from 'antd';
 
-export default function EditFloorModal({
-  visible,
-  floorName,
-  onCancel,
-  onFinish,
-  form,
-}) {
+export default function EditFloorModal({ visible, floorName, onCancel, onFinish, form }) {
   React.useEffect(() => {
     if (visible) {
       form.setFieldsValue({ name: floorName });
@@ -15,7 +10,7 @@ export default function EditFloorModal({
   }, [visible, floorName, form]);
 
   return (
-    <Modal
+    <ModalShell
       title="Edit Floor Name"
       open={visible}
       onOk={() => form.submit()}
@@ -26,11 +21,11 @@ export default function EditFloorModal({
         <Form.Item
           name="name"
           label="Floor Name"
-          rules={[{ required: true, message: "Please enter floor name" }]}
+          rules={[{ required: true, message: 'Please enter floor name' }]}
         >
           <Input placeholder="e.g. First Floor" />
         </Form.Item>
       </Form>
-    </Modal>
+    </ModalShell>
   );
 }

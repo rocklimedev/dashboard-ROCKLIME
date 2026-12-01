@@ -1,155 +1,46 @@
+import './CartItemRow.styles.css';
 // src/components/POS-NEW/CartItemRow.jsx
-import React, { useMemo, useState, useEffect } from "react";
-import { useSortable } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import {
-  Row,
-  Col,
-  Typography,
-  Button,
-  InputNumber,
-  Select,
-  Divider,
-  Space,
-  Tag,
-} from "antd";
-import { LazyLoadImage } from "react-lazy-load-image-component";
-import { DeleteFilled, SplitCellsOutlined } from "@ant-design/icons";
-import styled from "styled-components";
-import { useGetProductByIdQuery } from "../../api/productApi";
+import React, { useMemo } from 'react';
+import { useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { Row, Col, Typography, Button, InputNumber, Select, Divider, Space, Tag } from 'antd';
+import { LazyLoadImage } from 'react-lazy-load-image-component';
+import { DeleteFilled, SplitCellsOutlined } from '@ant-design/icons';
+import styled from 'styled-components';
+import { useGetProductByIdQuery } from '../../api/productApi';
+import StockBadge from '../Stock/StockBadge';
+import TileCalculator from './TileCalculator';
 
 const { Text } = Typography;
 const { Option } = Select;
 
 /* ===================== STYLES ===================== */
 
-const ItemContainer = styled.div`
-  padding: 12px 8px;
-  transition: all 0.2s;
-  background: #fff;
-  border-radius: 8px;
-  position: relative;
+const ItemContainer = styled.div.attrs(({ isDragging }) => ({
+  className: `fv2-cartitemrow-item-container${isDragging ? ' fv2-cartitemrow-item-container--dragging' : ''}`,
+}))``;
 
-  &:hover {
-    background: #fafafa;
-  }
+const MainRow = styled(Row).attrs({ className: 'fv2-cartitemrow-main-row' })``;
 
-  ${({ isDragging }) =>
-    isDragging &&
-    `
-    opacity: 0.75;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
-    z-index: 100;
-  `}
+const SnoHandle = styled.div.attrs({ className: 'fv2-cartitemrow-sno-handle' })``;
 
-  @media (min-width: 768px) {
-    padding: 14px 10px;
-  }
-`;
+const CartItemImage = styled(LazyLoadImage).attrs({
+  className: 'fv2-cartitemrow-cart-item-image',
+})``;
 
-const MainRow = styled(Row)`
-  flex-wrap: wrap;
+const QtyTotalCol = styled(Col).attrs({ className: 'fv2-cartitemrow-qty-total-col' })``;
 
-  @media (min-width: 576px) {
-    flex-wrap: nowrap;
-  }
-`;
+const RemoveLabel = styled.span.attrs({ className: 'fv2-cartitemrow-remove-label' })``;
 
-const SnoHandle = styled.div`
-  cursor: grab;
-  min-width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 13px;
-  font-weight: 600;
-  color: #595959;
-  border-radius: 6px;
-  user-select: none;
-  background: #f5f5f5;
+const ResponsiveDivider = styled(Divider).attrs({
+  className: 'fv2-cartitemrow-responsive-divider',
+})``;
 
-  &:hover {
-    background: #e6f4ff;
-    color: #1677ff;
-  }
+const LocationChip = styled(Tag).attrs({ className: 'fv2-cartitemrow-location-chip' })``;
 
-  &:active {
-    cursor: grabbing;
-  }
-`;
+const SplitTags = styled.div.attrs({ className: 'fv2-cartitemrow-split-tags' })``;
 
-const CartItemImage = styled(LazyLoadImage)`
-  border-radius: 8px;
-  object-fit: cover;
-  width: 56px;
-  height: 56px;
-  background: #f5f5f5;
-
-  @media (min-width: 576px) {
-    width: 64px;
-    height: 64px;
-  }
-
-  @media (min-width: 768px) {
-    width: 80px;
-    height: 80px;
-  }
-`;
-
-const QtyTotalCol = styled(Col)`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  margin-top: 10px;
-
-  @media (min-width: 576px) {
-    flex-direction: column;
-    align-items: flex-end;
-    justify-content: flex-start;
-    gap: 8px;
-    width: auto;
-    margin-top: 0;
-  }
-`;
-
-const RemoveLabel = styled.span`
-  display: none;
-
-  @media (min-width: 576px) {
-    display: inline;
-    margin-left: 4px;
-  }
-`;
-
-const ResponsiveDivider = styled(Divider)`
-  margin: 12px 0 0 0 !important;
-
-  @media (min-width: 576px) {
-    margin: 12px 0 0 80px !important;
-  }
-`;
-
-const LocationChip = styled(Tag)`
-  margin-top: 6px;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-`;
-
-const SplitTags = styled.div`
-  margin-top: 6px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-`;
-
-const AssignRow = styled.div`
-  margin-top: 8px;
-`;
+const AssignRow = styled.div.attrs({ className: 'fv2-cartitemrow-assign-row' })``;
 
 /* ===================== HELPERS ===================== */
 
@@ -191,6 +82,7 @@ const getLocations = (item) => {
 
 const CartItemRow = ({
   item,
+  stockInfo,
   itemDiscounts = {},
   itemDiscountTypes = {},
   updatingItems = {},
@@ -243,17 +135,15 @@ const CartItemRow = ({
   const imageUrl =
     item?.imageUrl ||
     (Array.isArray(product?.images) ? product?.images[0] : null) ||
-    "https://via.placeholder.com/80";
+    'https://via.placeholder.com/80';
 
   const isOption =
     Boolean(item?.isOption) ||
     Boolean(item?.isOptionFor) ||
-    Boolean(item?.optionType && item?.optionType !== "main");
+    Boolean(item?.optionType && item?.optionType !== 'main');
 
-  const isQuotationMode = (documentType || "").toLowerCase() === "quotation";
-  const showDiscountAndTax = ["quotation", "order"].includes(
-    (documentType || "").toLowerCase(),
-  );
+  const isQuotationMode = (documentType || '').toLowerCase() === 'quotation';
+  const showDiscountAndTax = ['quotation', 'order'].includes((documentType || '').toLowerCase());
 
   const currentParentName = item?.parentProductId
     ? mainCartItems.find((m) => m.productId === item.parentProductId)?.name
@@ -264,49 +154,40 @@ const CartItemRow = ({
   const primaryLoc = useMemo(() => getPrimaryLocation(item), [item]);
 
   const totalQty = Number(item?.quantity) || 0;
-  const totalAssigned = locations.reduce(
-    (s, l) => s + (Number(l.assignedQuantity) || 0),
-    0,
-  );
+  const totalAssigned = locations.reduce((s, l) => s + (Number(l.assignedQuantity) || 0), 0);
   const remainingQty = Math.max(0, totalQty - totalAssigned);
   const isSplit = locations.length > 1;
   const hasPartialUnassigned = remainingQty > 0 && locations.length > 0;
 
-  const viewAssignedQty =
-    item?._viewAssignedQty != null ? Number(item._viewAssignedQty) : null;
+  const viewAssignedQty = item?._viewAssignedQty != null ? Number(item._viewAssignedQty) : null;
   const isPartialUnassignedView = Boolean(item?._partialUnassigned);
 
   const isLocationView = viewAssignedQty != null;
-  const displayQty = isLocationView
-    ? viewAssignedQty
-    : Number(item?.quantity) || 1;
+  const displayQty = isLocationView ? viewAssignedQty : Number(item?.quantity) || 1;
 
   const locationLabel = useMemo(() => {
     if (!primaryLoc?.floorId) return null;
     const floorName =
       primaryLoc.floorName ||
       floors.find((f) => f.floorId === primaryLoc.floorId)?.floorName ||
-      "Floor";
+      'Floor';
     if (!primaryLoc.roomId) return floorName;
     const floor = floors.find((f) => f.floorId === primaryLoc.floorId);
     const roomName =
       primaryLoc.roomName ||
       floor?.rooms?.find((r) => r.roomId === primaryLoc.roomId)?.roomName ||
-      "Room";
-    return `${floorName} › ${roomName}`;
+      'Room';
+    return floor?.implicit || !floor?.floorName ? roomName : `${floorName} › ${roomName}`;
   }, [primaryLoc, floors]);
 
   const resolveLocLabel = (loc) => {
     const floorName =
-      loc.floorName ||
-      floors.find((f) => f.floorId === loc.floorId)?.floorName ||
-      "Floor";
+      loc.floorName || floors.find((f) => f.floorId === loc.floorId)?.floorName || 'Floor';
     if (!loc.roomId) return floorName;
     const floor = floors.find((f) => f.floorId === loc.floorId);
     const roomName =
-      loc.roomName ||
-      floor?.rooms?.find((r) => r.roomId === loc.roomId)?.roomName ||
-      "Room";
+      loc.roomName || floor?.rooms?.find((r) => r.roomId === loc.roomId)?.roomName || 'Room';
+    if (floor?.implicit || !floor?.floorName) return roomName;
     return `${floorName} › ${roomName}`;
   };
 
@@ -318,7 +199,7 @@ const CartItemRow = ({
   const handleQtyChange = (raw) => {
     const newVal = Math.max(1, Number(raw) || 1);
 
-    if (isLocationView && typeof onUpdateAssignedQuantity === "function") {
+    if (isLocationView && typeof onUpdateAssignedQuantity === 'function') {
       onUpdateAssignedQuantity(
         itemId,
         newVal,
@@ -331,40 +212,30 @@ const CartItemRow = ({
     }
   };
 
-  /* ── Floor / Room assignment via explicit selects (no drag-drop) ── */
-  const [selectedFloorId, setSelectedFloorId] = useState(
-    primaryLoc?.floorId || undefined,
-  );
-  const [selectedRoomId, setSelectedRoomId] = useState(
-    primaryLoc?.roomId || undefined,
-  );
-
-  // Keep selects in sync if the item's assignment changes externally
-  useEffect(() => {
-    setSelectedFloorId(primaryLoc?.floorId || undefined);
-    setSelectedRoomId(primaryLoc?.roomId || undefined);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [primaryLoc?.floorId, primaryLoc?.roomId]);
-
-  const roomsForSelectedFloor = useMemo(() => {
-    const floor = floors.find((f) => f.floorId === selectedFloorId);
-    return floor?.rooms || [];
-  }, [floors, selectedFloorId]);
-
-  const canAssign = Boolean(selectedFloorId && selectedRoomId);
-
-  const handleAssignClick = () => {
-    if (!canAssign) return;
-    onLocationChange?.(itemId, selectedFloorId, selectedRoomId);
+  /* ── Room assignment: one picker, assigns on choice ── */
+  // Rooms-only quotations keep their rooms under a hidden floor (implicit).
+  const roomOptions = useMemo(() => {
+    const rows = floors.filter((f) => (f.rooms || []).length);
+    const opt = (f, r) => ({ value: `${f.floorId}|${r.roomId}`, label: r.roomName });
+    if (rows.every((f) => f.implicit || !f.floorName))
+      return rows.flatMap((f) => f.rooms.map((r) => opt(f, r)));
+    return rows.map((f) => ({
+      label: f.implicit ? 'Rooms' : f.floorName,
+      options: f.rooms.map((r) => opt(f, r)),
+    }));
+  }, [floors]);
+  const hasRooms = floors.some((f) => (f.rooms || []).length);
+  const assignedValue =
+    primaryLoc?.floorId && primaryLoc?.roomId
+      ? `${primaryLoc.floorId}|${primaryLoc.roomId}`
+      : undefined;
+  const handleRoomPick = (v) => {
+    if (!v) return onLocationChange?.(itemId, null, null);
+    const [floorId, roomId] = String(v).split('|');
+    onLocationChange?.(itemId, floorId, roomId);
   };
 
-  const handleClearAssignment = () => {
-    setSelectedFloorId(undefined);
-    setSelectedRoomId(undefined);
-    onLocationChange?.(itemId, null, null);
-  };
-
-  if (isLoading) return <div style={{ padding: "20px" }}>Loading...</div>;
+  if (isLoading) return <div className="fv2-cartitemrow-645379e773">Loading...</div>;
 
   return (
     <ItemContainer ref={setSortableRef} style={style} isDragging={isDragging}>
@@ -372,12 +243,8 @@ const CartItemRow = ({
         {/* S.No. — drag this to reorder (priority) */}
         {dragEnabled && (
           <Col flex="0 0 36px">
-            <SnoHandle
-              {...sortableAttributes}
-              {...sortableListeners}
-              title="Drag to reorder"
-            >
-              {serialNumber ?? "–"}
+            <SnoHandle {...sortableAttributes} {...sortableListeners} title="Drag to reorder">
+              {serialNumber ?? '–'}
             </SnoHandle>
           </Col>
         )}
@@ -388,29 +255,39 @@ const CartItemRow = ({
         </Col>
 
         {/* CONTENT */}
-        <Col flex="1 1 160px" style={{ minWidth: 0 }}>
-          <Text strong ellipsis style={{ display: "block" }}>
+        <Col className="fv2-cartitemrow-23e4be640d" flex="1 1 160px">
+          <Text className="fv2-cartitemrow-b8fd776dfa" strong ellipsis>
             {product?.name || item?.name}
           </Text>
 
-          <div style={{ marginTop: 4 }}>
-            <Text type="success">
-              ₹{Number(item?.price || 0).toLocaleString()}
-            </Text>
+          <div className="fv2-cartitemrow-1fbc87ccc0">
+            <Text type="success">₹{Number(item?.price || 0).toLocaleString()}</Text>
             {isOption && (
-              <Tag color="orange" style={{ marginLeft: 8 }}>
+              <Tag className="fv2-cartitemrow-318bf3c263" color="orange">
                 Optional
               </Tag>
             )}
             {isSplit && (
-              <Tag color="purple" style={{ marginLeft: 8 }}>
+              <Tag className="fv2-cartitemrow-318bf3c263" color="purple">
                 Split
               </Tag>
             )}
           </div>
+          {stockInfo && (
+            <div className="fv2-cartitemrow-1fbc87ccc0">
+              <StockBadge
+                available={stockInfo.available}
+                reserved={stockInfo.reserved}
+                incoming={stockInfo.incoming}
+                lowAt={stockInfo.lowAt}
+                nextDate={stockInfo.nextIncoming}
+                need={Number(item?.quantity) || 0}
+              />
+            </div>
+          )}
 
           {isQuotationMode && viewAssignedQty != null && (
-            <div style={{ marginTop: 4 }}>
+            <div className="fv2-cartitemrow-1fbc87ccc0">
               {isPartialUnassignedView ? (
                 <Tag color="orange">Unassigned portion ×{viewAssignedQty}</Tag>
               ) : (
@@ -426,118 +303,62 @@ const CartItemRow = ({
           {isQuotationMode && isSplit && (
             <SplitTags>
               {locations.map((l, idx) => (
-                <Tag
-                  key={`${l.floorId}-${l.roomId || "none"}-${idx}`}
-                  color="purple"
-                >
+                <Tag key={`${l.floorId}-${l.roomId || 'none'}-${idx}`} color="purple">
                   {resolveLocLabel(l)} ×{l.assignedQuantity || 1}
                 </Tag>
               ))}
-              {hasPartialUnassigned && (
-                <Tag color="orange">Unassigned ×{remainingQty}</Tag>
-              )}
+              {hasPartialUnassigned && <Tag color="orange">Unassigned ×{remainingQty}</Tag>}
             </SplitTags>
           )}
 
-          {isQuotationMode &&
-            !isSplit &&
-            hasPartialUnassigned &&
-            locations.length === 1 && (
-              <div style={{ marginTop: 4 }}>
-                <Tag color="orange">Unassigned ×{remainingQty}</Tag>
-              </div>
-            )}
+          {isQuotationMode && !isSplit && hasPartialUnassigned && locations.length === 1 && (
+            <div className="fv2-cartitemrow-1fbc87ccc0">
+              <Tag color="orange">Unassigned ×{remainingQty}</Tag>
+            </div>
+          )}
 
-          {/* ── Explicit Floor + Room assignment (replaces drag/drop) ── */}
-          {isQuotationMode && onLocationChange && (
+          {/* ── Room: pick it and the item is assigned ── */}
+          {isQuotationMode && onLocationChange && hasRooms && !isSplit && (
             <AssignRow>
-              <Space wrap size={4}>
-                <Select
-                  size="small"
-                  placeholder="Select floor"
-                  style={{ width: 130 }}
-                  value={selectedFloorId}
-                  onChange={(val) => {
-                    setSelectedFloorId(val);
-                    setSelectedRoomId(undefined);
-                  }}
-                >
-                  {floors.map((f) => (
-                    <Option key={f.floorId} value={f.floorId}>
-                      {f.floorName}
-                    </Option>
-                  ))}
-                </Select>
+              <Select
+                className="fv2-cartitemrow-938dfc111d"
+                size="small"
+                allowClear
+                showSearch
+                optionFilterProp="label"
+                placeholder="Choose room"
 
-                <Select
-                  size="small"
-                  placeholder="Select room"
-                  style={{ width: 130 }}
-                  value={selectedRoomId}
-                  onChange={setSelectedRoomId}
-                  disabled={
-                    !selectedFloorId || roomsForSelectedFloor.length === 0
-                  }
-                >
-                  {roomsForSelectedFloor.map((r) => (
-                    <Option key={r.roomId} value={r.roomId}>
-                      {r.roomName}
-                    </Option>
-                  ))}
-                </Select>
-
-                <Button
-                  size="small"
-                  type="primary"
-                  disabled={!canAssign}
-                  onClick={handleAssignClick}
-                >
-                  Assign
-                </Button>
-
-                {primaryLoc?.floorId && (
-                  <Button size="small" onClick={handleClearAssignment}>
-                    Clear
-                  </Button>
-                )}
-              </Space>
-
-              <Text
-                type="secondary"
-                style={{ fontSize: 11, display: "block", marginTop: 4 }}
-              >
-                Select both a floor and a room to assign this item
-              </Text>
+                value={assignedValue}
+                onChange={handleRoomPick}
+                options={roomOptions}
+              />
             </AssignRow>
           )}
 
           {isQuotationMode && onSplit && (totalQty > 1 || isSplit) && (
-            <div style={{ marginTop: 6 }}>
+            <div className="fv2-cartitemrow-d8f7c55c9a">
               <Button
+                className="fv2-cartitemrow-43c85038d7"
                 type="link"
                 size="small"
                 icon={<SplitCellsOutlined />}
-                style={{ padding: 0, height: "auto" }}
+
                 onClick={handleSplitClick}
               >
-                {isSplit ? "Edit split" : "Split across floors/rooms"}
+                {isSplit ? 'Edit split' : 'Split across floors/rooms'}
               </Button>
             </div>
           )}
 
           {isQuotationMode && handleMakeOption && (
-            <Space style={{ marginTop: 8 }} wrap>
+            <Space className="fv2-cartitemrow-16aa65c514" wrap>
               <Select
+                className="fv2-cartitemrow-fb26dcf3b0"
                 size="small"
-                value={item.optionType || "main"}
+                value={item.optionType || 'main'}
                 onChange={(v) =>
-                  handleMakeOption(
-                    item.productId,
-                    v === "main" ? null : v,
-                    item.parentProductId,
-                  )
+                  handleMakeOption(item.productId, v === 'main' ? null : v, item.parentProductId)
                 }
-                style={{ width: 120 }}
               >
                 <Option value="main">Main Product</Option>
                 <Option value="addon">Add-on</Option>
@@ -547,18 +368,17 @@ const CartItemRow = ({
           )}
 
           {isOption && isQuotationMode && mainCartItems.length > 0 && (
-            <div style={{ marginTop: 8 }}>
-              <Text type="secondary" style={{ fontSize: "12px" }}>
+            <div className="fv2-cartitemrow-16aa65c514">
+              <Text className="fv2-cartitemrow-f30652ca3e" type="secondary">
                 Attach to Main Product:
               </Text>
               <Select
+                className="fv2-cartitemrow-0d7e10774a"
                 size="small"
                 placeholder="Select main product..."
                 value={item.parentProductId || item.isOptionFor || undefined}
-                onChange={(parentId) =>
-                  handleAssignOptionToParent?.(item.productId, parentId)
-                }
-                style={{ width: "100%", marginTop: 4 }}
+                onChange={(parentId) => handleAssignOptionToParent?.(item.productId, parentId)}
+
                 allowClear
               >
                 {mainCartItems.map((main) => (
@@ -569,7 +389,7 @@ const CartItemRow = ({
               </Select>
 
               {currentParentName && (
-                <Tag color="blue" style={{ marginTop: 6 }}>
+                <Tag className="fv2-cartitemrow-d8f7c55c9a" color="blue">
                   Attached to: {currentParentName}
                 </Tag>
               )}
@@ -577,22 +397,22 @@ const CartItemRow = ({
           )}
 
           {showDiscountAndTax && (
-            <Space style={{ marginTop: 8 }} wrap>
+            <Space className="fv2-cartitemrow-16aa65c514" wrap>
               <Select
+                className="fv2-cartitemrow-9a71741ce7"
                 size="small"
-                value={itemDiscountTypes[item?.productId] || "percent"}
+                value={itemDiscountTypes[item?.productId] || 'percent'}
                 onChange={(v) => handleDiscountTypeChange?.(item.productId, v)}
-                style={{ width: 70 }}
               >
                 <Option value="percent">%</Option>
                 <Option value="fixed">₹</Option>
               </Select>
 
               <InputNumber
+                className="fv2-cartitemrow-f89aeb003c"
                 size="small"
                 value={itemDiscounts[item?.productId] ?? 0}
                 onChange={(v) => handleDiscountChange?.(item.productId, v ?? 0)}
-                style={{ width: 90 }}
               />
             </Space>
           )}
@@ -610,11 +430,12 @@ const CartItemRow = ({
             </Button>
 
             <InputNumber
+              className="fv2-cartitemrow-9cb1382127"
               min={1}
               size="small"
               value={displayQty}
               onChange={handleQtyChange}
-              style={{ width: 56 }}
+
               disabled={updatingItems[item?.productId]}
             />
 
@@ -625,11 +446,16 @@ const CartItemRow = ({
             >
               +
             </Button>
+            <TileCalculator
+              product={product}
+              onApply={handleQtyChange}
+              disabled={updatingItems[item?.productId]}
+            />
           </Space>
 
-          <div style={{ textAlign: "right" }}>
-            <Text strong style={{ color: "#52c41a", fontSize: 15 }}>
-              ₹{lineTotal?.(item) || "0.00"}
+          <div className="fv2-cartitemrow-784a37453a">
+            <Text className="fv2-cartitemrow-9ef4911efa" strong>
+              ₹{lineTotal?.(item) || '0.00'}
             </Text>
           </div>
 

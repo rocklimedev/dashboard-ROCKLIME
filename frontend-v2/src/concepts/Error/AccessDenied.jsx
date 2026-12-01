@@ -28,12 +28,14 @@ export default function AccessDenied({ permission }) {
               Page: <Typography.Text code>{location.pathname}</Typography.Text>
             </Typography.Text>
             <Typography.Text strong>
-              Required {required?.adminOnly ? 'role' : 'permission'}:{' '}
-              {required?.adminOnly
-                ? 'ADMIN, SUPER_ADMIN or DEVELOPER'
-                : required?.module
-                  ? `${required.module} → ${required.action || required.api || 'view'}`
-                  : 'Please ask your administrator to review your page permissions.'}
+              Required {required?.adminOnly || required?.developerOnly ? 'role' : 'permission'}:{' '}
+              {required?.developerOnly
+                ? 'DEVELOPER'
+                : required?.adminOnly
+                  ? 'ADMIN, SUPER_ADMIN or DEVELOPER'
+                  : required?.module
+                    ? `${required.module} → ${required.action || required.api || 'view'}`
+                    : 'Please ask your administrator to review your page permissions.'}
             </Typography.Text>
           </Space>
         </Result>

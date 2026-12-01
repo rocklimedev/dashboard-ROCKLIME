@@ -84,3 +84,20 @@ test('Admin Console can be disabled or locked while administrators retain recove
   assert.equal(await checkAppLock({ originalUrl: '/api/customers' }, { roles: ['ADMIN'] }), null);
   assert.equal(await checkAppLock({ originalUrl: '/api/settings' }, { roles: ['SALES'] }), null);
 });
+
+test('dispatch history, dispatch details and gate passes follow the Orders app lock', async () => {
+  const user = { roles: ['SALES'] };
+  const urls = [
+    '/api/order/dispatch-history',
+    '/api/order/dispatch/123',
+    '/api/stock/ops/gate-passes?page=1',
+  ];
+  registry = [{ key: 'operations', enabled: false }];
+  for (const originalUrl of urls) {
+    assert.equal(await checkAppLock({ originalUrl }, user), undefined);
+  }
+  registry = [{ key: 'orders', enabled: false }];
+  for (const originalUrl of urls) {
+    assert.equal((await checkAppLock({ originalUrl }, user)).key, 'orders');
+  }
+});

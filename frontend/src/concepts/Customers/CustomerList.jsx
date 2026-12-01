@@ -1,31 +1,19 @@
-import React, { useState, useEffect } from "react";
-import {
-  useGetCustomersQuery,
-  useDeleteCustomerMutation,
-} from "../../api/customerApi";
-import Avatar from "react-avatar";
-import { BiTrash } from "react-icons/bi";
-import {
-  EyeOutlined,
-  SearchOutlined,
-  EditOutlined,
-  MoreOutlined,
-} from "@ant-design/icons";
-import {
-  message,
-  Button,
-  Dropdown,
-  Menu,
-  Pagination,
-  Select,
-  Input,
-} from "antd";
-import DeleteModal from "../../components/Common/DeleteModal";
-import PageHeader from "../../components/Common/PageHeader";
-import { useNavigate } from "react-router-dom";
-import PermissionGate from "../../context/PermissionGate";
+import ListToolbar from '../../components/Common/ListToolbar';
+import ListPagination from '../../components/Common/ListPagination';
+import './CustomerList.styles.css';
+import React, { useState, useEffect } from 'react';
+import { useGetCustomersQuery, useDeleteCustomerMutation } from '../../api/customerApi';
+import Avatar from 'react-avatar';
+import { BiTrash } from 'react-icons/bi';
+import { EyeOutlined, EditOutlined, MoreOutlined } from '@ant-design/icons';
+import { Button, Dropdown, Menu, Segmented, Space, Tag } from 'antd';
+import { toast } from 'sonner';
+import DeleteModal from '../../components/Common/DeleteModal';
+import PageHeader from '../../components/Common/PageHeader';
 
-const { Option } = Select;
+const Checkable = Tag.CheckableTag;
+import { useNavigate } from 'react-router-dom';
+import PermissionGate from '../../context/PermissionGate';
 
 const CustomerList = () => {
   const navigate = useNavigate();
@@ -35,12 +23,12 @@ const CustomerList = () => {
   const [customerToDelete, setCustomerToDelete] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [customerTypeFilter, setCustomerTypeFilter] = useState("All");
-  const [sortBy, setSortBy] = useState("Recently Added");
-  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [searchTerm, setSearchTerm] = useState('');
+  const [customerTypeFilter, setCustomerTypeFilter] = useState('All');
+  const [sortBy, setSortBy] = useState('Recently Added');
+  const [statusFilter, setStatusFilter] = useState('ALL');
   // Debounced search
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState('');
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -61,6 +49,14 @@ const CustomerList = () => {
     page: currentPage,
     limit: pageSize,
     search: debouncedSearch || undefined,
+    type: customerTypeFilter !== 'All' ? customerTypeFilter : undefined,
+    owes: statusFilter === 'OWES' ? '1' : undefined,
+    sort: {
+      'Recently Added': 'recent',
+      Ascending: 'name_asc',
+      Descending: 'name_desc',
+      Oldest: 'oldest',
+    }[sortBy],
   });
 
   const customers = response?.data || [];
@@ -74,48 +70,16 @@ const CustomerList = () => {
   const [deleteCustomer] = useDeleteCustomerMutation();
 
   const customerTypes = [
-    { value: "All", label: "All Customers" },
-    { value: "Retail", label: "Retail" },
-    { value: "Architect", label: "Architect" },
-    { value: "Interior", label: "Interior" },
-    { value: "Builder", label: "Builder" },
-    { value: "Contractor", label: "Contractor" },
+    { value: 'All', label: 'All Customers' },
+    { value: 'Retail', label: 'Retail' },
+    { value: 'Architect', label: 'Architect' },
+    { value: 'Interior', label: 'Interior' },
+    { value: 'Builder', label: 'Builder' },
+    { value: 'Contractor', label: 'Contractor' },
   ];
 
-  // Client-side filtering & sorting
-  const filteredCustomers = React.useMemo(() => {
-    let result = customers;
-
-    if (customerTypeFilter !== "All") {
-      result = result.filter((c) => {
-        if (customerTypeFilter === "Retail") {
-          return !c.customerType || c.customerType === "Retail";
-        }
-        return c.customerType === customerTypeFilter;
-      });
-    }
-    if (statusFilter !== "ALL") {
-      result = result.filter(
-        (customer) => customer.customerStatus === statusFilter,
-      );
-    }
-    switch (sortBy) {
-      case "Ascending":
-        return [...result].sort((a, b) =>
-          (a.name || "").localeCompare(b.name || ""),
-        );
-      case "Descending":
-        return [...result].sort((a, b) =>
-          (b.name || "").localeCompare(a.name || ""),
-        );
-      case "Recently Added":
-        return [...result].sort(
-          (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
-        );
-      default:
-        return result;
-    }
-  }, [customers, customerTypeFilter, sortBy]);
+  // filtering and sorting happen on the server (all customers, not just this page)
+  const filteredCustomers = customers;
 
   // Handlers
   const handlePageChange = (page, newPageSize) => {
@@ -126,7 +90,7 @@ const CustomerList = () => {
     }
   };
 
-  const handleAddCustomer = () => navigate("/customer/add");
+  const handleAddCustomer = () => navigate('/customer/add');
 
   const handleEditCustomer = (customer) => {
     navigate(`/customer/edit/${customer.customerId}`, { state: { customer } });
@@ -142,17 +106,17 @@ const CustomerList = () => {
 
     try {
       await deleteCustomer(customerToDelete).unwrap();
-      message.success("Customer deleted successfully");
+      toast.success('Customer deleted successfully');
 
       if (filteredCustomers.length === 1 && currentPage > 1) {
         setCurrentPage(currentPage - 1);
       }
     } catch (err) {
-      const msg = err?.data?.message || "Failed to delete customer";
-      if (msg.toLowerCase().includes("quotation")) {
-        message.error("Cannot delete — customer has linked quotations.");
+      const msg = err?.data?.message || 'Failed to delete customer';
+      if (msg.toLowerCase().includes('quotation')) {
+        toast.error('Cannot delete — customer has linked quotations.');
       } else {
-        message.error(msg);
+        toast.error(msg);
       }
     } finally {
       setShowDeleteModal(false);
@@ -161,9 +125,10 @@ const CustomerList = () => {
   };
 
   const clearFilters = () => {
-    setSearchTerm("");
-    setCustomerTypeFilter("All");
-    setSortBy("Recently Added");
+    setSearchTerm('');
+    setCustomerTypeFilter('All');
+    setStatusFilter('ALL');
+    setSortBy('Recently Added');
     setCurrentPage(1);
   };
 
@@ -182,7 +147,7 @@ const CustomerList = () => {
     return (
       <div className="content p-4">
         <div className="alert alert-danger">
-          Error: {error?.data?.message || "Failed to load customers"}
+          Error: {error?.data?.message || 'Failed to load customers'}
         </div>
       </div>
     );
@@ -199,66 +164,70 @@ const CustomerList = () => {
 
         <div className="card-body">
           {/* Filters */}
-          <div className="row mb-4 align-items-center g-3">
-            <div className="col-lg-3">
-              <Select
-                value={customerTypeFilter}
-                onChange={(val) => {
-                  setCustomerTypeFilter(val);
-                  setCurrentPage(1);
-                }}
-                style={{ width: "100%" }}
-                size="large"
-              >
-                {customerTypes.map((type) => (
-                  <Option key={type.value} value={type.value}>
-                    {type.label}
-                    {type.value !== "All" && (
-                      <span className="text-muted ms-2">
-                        (
-                        {
-                          customers.filter((c) =>
-                            type.value === "Retail"
-                              ? !c.customerType || c.customerType === "Retail"
-                              : c.customerType === type.value,
-                          ).length
-                        }
-                        )
-                      </span>
-                    )}
-                  </Option>
-                ))}
-              </Select>
-            </div>
-
-            <div className="col-lg-4">
-              <Input
-                prefix={<SearchOutlined className="text-muted" />}
-                placeholder="Search name, email, phone..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                size="large"
-                allowClear
-              />
-            </div>
-
-            <div className="col-lg-5 d-flex justify-content-end gap-2 flex-wrap">
-              <Select
-                value={sortBy}
-                onChange={setSortBy}
-                style={{ width: 180 }}
-                size="large"
-              >
-                <Option value="Recently Added">Recently Added</Option>
-                <Option value="Ascending">Name: A to Z</Option>
-                <Option value="Descending">Name: Z to A</Option>
-              </Select>
-
-              <Button onClick={clearFilters} size="large">
-                Clear
-              </Button>
-            </div>
-          </div>
+          <ListToolbar
+            exportTitle={'Customers'}
+            exportData={filteredCustomers.map((c) => ({
+              Name: c.name,
+              Email: c.email,
+              Phone: c.phone ?? c.mobileNumber,
+              Type: c.customerType,
+              'Business value': c.businessValue,
+              Due: c.due,
+            }))}
+            search={{
+              placeholder: 'Search name, email, phone...',
+              value: searchTerm,
+              onChange: (e) => setSearchTerm(e.target.value),
+              size: 'large',
+              allowClear: true,
+            }}
+            filters={[
+              {
+                key: 'customer-type',
+                type: 'custom',
+                content: (
+                  <Space wrap size={8}>
+                    <Segmented
+                      value={customerTypeFilter}
+                      onChange={(val) => {
+                        setCustomerTypeFilter(val);
+                        setCurrentPage(1);
+                      }}
+                      options={customerTypes.map((t) => ({
+                        value: t.value,
+                        label: t.value === 'All' ? 'All' : t.label,
+                      }))}
+                    />
+                    <Checkable
+                      checked={statusFilter === 'OWES'}
+                      onChange={(on) => {
+                        setStatusFilter(on ? 'OWES' : 'ALL');
+                        setCurrentPage(1);
+                      }}
+                    >
+                      Owes money
+                    </Checkable>
+                  </Space>
+                ),
+              },
+              {
+                key: 'sort',
+                type: 'select',
+                props: {
+                  value: sortBy,
+                  onChange: setSortBy,
+                  size: 'large',
+                  options: [
+                    { value: 'Recently Added', label: 'Newest first' },
+                    { value: 'Oldest', label: 'Oldest first' },
+                    { value: 'Ascending', label: 'Name: A to Z' },
+                    { value: 'Descending', label: 'Name: Z to A' },
+                  ],
+                },
+              },
+            ]}
+            onClear={clearFilters}
+          />
 
           {/* Loading indicator */}
           {isFetching && !isLoading && (
@@ -281,7 +250,11 @@ const CustomerList = () => {
                     <th>Contact</th>
                     <th>Quotations</th>
                     <th>Orders</th>
-                    <th>Business Value</th>
+                    <th title="Orders won (not cancelled) plus quotations not yet converted">
+                      Business Value
+                    </th>
+                    <th>Owes</th>
+                    <th>Last order</th>
                     <th className="text-end">Actions</th>
                   </tr>
                 </thead>
@@ -305,16 +278,12 @@ const CustomerList = () => {
                               rel="noopener noreferrer"
                               className="fw-semibold text-primary d-block"
                             >
-                              {c.name || "Unnamed Customer"}
+                              {c.name || 'Unnamed Customer'}
                             </a>
 
-                            {c.companyName && (
-                              <small className="text-muted">
-                                {c.companyName}
-                              </small>
-                            )}
+                            {c.companyName && <small className="text-muted">{c.companyName}</small>}
                             <span className="badge bg-light text-dark">
-                              {c.customerType || "Retail"}
+                              {c.customerType || 'Retail'}
                             </span>
                           </div>
                         </div>
@@ -322,51 +291,62 @@ const CustomerList = () => {
 
                       <td>
                         <div>
-                          <div>{c.mobileNumber || ""}</div>
-                          <small className="text-muted">{c.email || ""}</small>
+                          <div>{c.mobileNumber || ''}</div>
+                          <small className="text-muted">{c.email || ''}</small>
                         </div>
                       </td>
 
                       <td>
-                        {Number(c.quotationValue || 0) > 0 ||
-                        Number(c.quotations || 0) > 0 ? (
+                        {Number(c.quotationValue || 0) > 0 || Number(c.quotations || 0) > 0 ? (
                           <small className="text-muted">
-                            ₹
-                            {Number(c.quotationValue || 0).toLocaleString(
-                              "en-IN",
-                            )}{" "}
-                            ({c.quotations || 0})
+                            ₹{Number(c.quotationValue || 0).toLocaleString('en-IN')} (
+                            {c.quotations || 0})
                           </small>
                         ) : (
-                          ""
+                          ''
                         )}
                       </td>
 
                       <td>
-                        {Number(c.orderValue || 0) > 0 ||
-                        Number(c.orders || 0) > 0 ? (
+                        {Number(c.orderValue || 0) > 0 || Number(c.orders || 0) > 0 ? (
                           <small className="text-success">
-                            ₹{Number(c.orderValue || 0).toLocaleString("en-IN")}{" "}
-                            ({c.orders || 0})
+                            ₹{Number(c.orderValue || 0).toLocaleString('en-IN')} ({c.orders || 0})
                           </small>
                         ) : (
-                          ""
+                          ''
                         )}
                       </td>
                       <td>
-                        {Number(c.quotationValue || 0) +
-                          Number(c.orderValue || 0) >
-                        0 ? (
+                        {Number(c.businessValue || 0) > 0 ? (
                           <div className="small">
                             ₹
-                            {(
-                              Number(c.quotationValue || 0) +
-                              Number(c.orderValue || 0)
-                            ).toLocaleString("en-IN")}
+                            {Number(c.businessValue || 0).toLocaleString('en-IN', {
+                              maximumFractionDigits: 2,
+                            })}
                           </div>
                         ) : (
-                          ""
+                          ''
                         )}
+                      </td>
+                      <td>
+                        {Number(c.due || 0) > 0.5 ? (
+                          <small className="text-danger fw-semibold">
+                            ₹{Math.round(Number(c.due)).toLocaleString('en-IN')}
+                          </small>
+                        ) : (
+                          <small className="text-muted">—</small>
+                        )}
+                      </td>
+                      <td>
+                        <small className="text-muted">
+                          {c.lastOrder
+                            ? new Date(c.lastOrder).toLocaleDateString('en-IN', {
+                                day: 'numeric',
+                                month: 'short',
+                                year: 'numeric',
+                              })
+                            : '—'}
+                        </small>
                       </td>
 
                       <td className="text-end">
@@ -381,7 +361,7 @@ const CustomerList = () => {
 
                           <PermissionGate api="view|delete" module="customers">
                             <Dropdown
-                              trigger={["click"]}
+                              trigger={['click']}
                               overlay={
                                 <Menu>
                                   <PermissionGate api="view" module="customers">
@@ -397,10 +377,7 @@ const CustomerList = () => {
                                     </Menu.Item>
                                   </PermissionGate>
 
-                                  <PermissionGate
-                                    api="delete"
-                                    module="customers"
-                                  >
+                                  <PermissionGate api="delete" module="customers">
                                     <Menu.Item
                                       key="delete"
                                       danger
@@ -413,11 +390,7 @@ const CustomerList = () => {
                                 </Menu>
                               }
                             >
-                              <Button
-                                size="small"
-                                type="text"
-                                icon={<MoreOutlined />}
-                              />
+                              <Button size="small" type="text" icon={<MoreOutlined />} />
                             </Dropdown>
                           </PermissionGate>
                         </div>
@@ -431,22 +404,15 @@ const CustomerList = () => {
 
           {/* Pagination */}
           {pagination.total > 0 && (
-            <div className="mt-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
-              <div className="text-muted small">
-                Showing {(currentPage - 1) * pageSize + 1}–
-                {Math.min(currentPage * pageSize, pagination.total)} of{" "}
-                {pagination.total} customers
-              </div>
-              <Pagination
-                current={currentPage}
-                pageSize={pageSize}
-                total={pagination.total}
-                onChange={handlePageChange}
-                showSizeChanger
-                pageSizeOptions={["10", "20", "50", "100"]}
-                disabled={isFetching}
-              />
-            </div>
+            <ListPagination
+              itemLabel="customers"
+              current={currentPage}
+              pageSize={pageSize}
+              total={pagination.total}
+              onChange={handlePageChange}
+              showSizeChanger
+              disabled={isFetching}
+            />
           )}
         </div>
 

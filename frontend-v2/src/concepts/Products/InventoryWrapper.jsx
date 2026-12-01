@@ -1,3 +1,5 @@
+import { DEVELOPER_ROLE } from '../../apps/registry';
+import { useRoles } from '../../utils/useCan';
 import Loader from '../../components/Common/Loader';
 import './InventoryWrapper.styles.css';
 import React, { useState, useMemo, useEffect } from 'react';
@@ -36,6 +38,7 @@ import { useGetAllBrandsQuery } from '../../api/brandsApi';
 const { Text } = Typography;
 
 const InventoryWrapper = () => {
+  const developer = useRoles().includes(DEVELOPER_ROLE);
   const navigate = useNavigate();
   const location = useLocation();
   const screens = Grid.useBreakpoint();
@@ -646,13 +649,15 @@ const InventoryWrapper = () => {
               <Link to="/inventory/onboard-new-brand">
                 <Button icon={<PlusOutlined />}>Onboard New Brand Workspace</Button>
               </Link>
-              <Button
-                type="primary"
-                icon={<PlusOutlined />}
-                onClick={() => navigate('/inventory/import?tab=inventory')}
-              >
-                Update Inventory
-              </Button>
+              {developer && (
+                <Button
+                  type="primary"
+                  icon={<PlusOutlined />}
+                  onClick={() => navigate('/inventory/import?tab=inventory')}
+                >
+                  Update Inventory
+                </Button>
+              )}
               <Button
                 type="primary"
                 icon={<PlusOutlined />}

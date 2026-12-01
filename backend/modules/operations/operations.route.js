@@ -2,7 +2,7 @@ const express = require('express');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
-const { auth } = require('../../middleware/auth');
+const { auth, requireDeveloper } = require('../../middleware/auth');
 const { Product, ProductMeta, sequelize } = require('../../models');
 const { buildDuplicateReport } = require('./duplicate-report');
 const router = express.Router();
@@ -22,11 +22,7 @@ const services = [
   },
 ];
 let busy = false;
-router.use(auth, (req, res, next) => {
-  if (!req.user.roles.some((role) => ['ADMIN', 'SUPER_ADMIN', 'DEVELOPER'].includes(role)))
-    return res.status(403).json({ message: 'Operations requires an administrator role.' });
-  next();
-});
+router.use(auth, requireDeveloper);
 router.get('/', async (req, res, next) => {
   try {
     await fs.mkdir(directory, { recursive: true });

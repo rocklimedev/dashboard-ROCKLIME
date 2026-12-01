@@ -1,3 +1,10 @@
+import { duplicateQuotationLocation } from './duplicateQuotationLocation';
+import Loader from '../Common/Loader';
+import QuotationProductImageModal from './QuotationProductImageModal';
+import useCan from '../../utils/useCan';
+import { useSearchProductsQuery } from '../../api/productApi';
+import './QuotationProductSheet.styles.css';
+import { lineAmounts } from '../../utils/quotationMath';
 // src/components/Quotation/QuotationProductSheet.jsx
 //
 // Fully self-contained multi-location quantity split support.
@@ -10,29 +17,36 @@
 //   - Editing qty on a share only affects that location's assignedQuantity
 //   - Drag the S.No. handle to reorder rows within a section (like the Cart)
 //   - A share is only ever "Unassigned" or "Floor + Room" — never a bare
-//     floor. There is exactly ONE Unassigned tab, at the top level; there
-//     is no per-floor "Unassigned" sub-tab anymore.
+//     floor. There is exactly ONE Unassigned tab, at the top level.
+//   - Floor and room tabs each have rename (✏️) and delete (🗑) icons.
+//     Deleting moves that tab's items back to Unassigned (handled by the
+//     parent via onDeleteFloor / onDeleteRoom).
 
-import React, { useMemo, useState, useEffect } from "react";
+import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import {
   Tabs,
   Input,
   InputNumber,
   Select,
   Button,
-  Spin,
   Typography,
   Space,
   Tooltip,
   Alert,
-  message,
-} from "antd";
+  Image,
+  Popover,
+} from 'antd';
+import { toast } from 'sonner';
 import {
   DeleteOutlined,
+  EditOutlined,
+  CopyOutlined,
   PlusOutlined,
   SearchOutlined,
   ScissorOutlined,
-} from "@ant-design/icons";
+  UploadOutlined,
+  CloseOutlined,
+} from '@ant-design/icons';
 import {
   DndContext,
   closestCenter,
@@ -40,56 +54,93 @@ import {
   KeyboardSensor,
   useSensor,
   useSensors,
-} from "@dnd-kit/core";
+} from '@dnd-kit/core';
 import {
   arrayMove,
   SortableContext,
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
   useSortable,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import "./quotationproductsheet.css";
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import './quotationproductsheet.css';
+import { productImage, productCompanyCode } from './productSyncHelpers';
+import { v4 as uuidv4 } from 'uuid';
+import { shareKey, nextSectionPriority, reorderShares, addCatalogShare } from './shareHelpers';
 
 const { Option } = Select;
 const { Text } = Typography;
 
-const UNASSIGNED = "__unassigned__";
+const UNASSIGNED = '__unassigned__';
+const UNASSIGNED_TARGET = { floorId: null, roomId: null, floorName: null, roomName: null };
 
 // A section only ever exists for the single global Unassigned bucket, or
 // for a concrete floor+room pair. A floor without a room is not a valid
 // section, so it collapses to Unassigned.
-const sectionKey = (floorId, roomId) =>
-  floorId && roomId ? `${floorId}::${roomId}` : UNASSIGNED;
+const sectionKey = (floorId, roomId) => (floorId && roomId ? `${floorId}::${roomId}` : UNASSIGNED);
 
-const locationKey = (loc) => `${loc?.floorId || ""}::${loc?.roomId || ""}`;
+const locationKey = shareKey;
 
 // Stable row id used both as React key and as the dnd-kit sortable id.
-const rowId = (p) => `${p.productId}::${p._locationKey || "root"}`;
-
+const rowId = (p) => `${p.productId}::${p._locationKey || 'root'}`;
+// Company code lives in product.meta under this key.
+// Copy into quotation items so the code is shown immediately and survives saving.
+const codeOf = productCompanyCode;
 const lineTotal = (p, qtyOverride) => {
-  const qty =
-    qtyOverride !== undefined ? Number(qtyOverride) : Number(p.qty) || 0;
+  const qty = qtyOverride !== undefined ? Number(qtyOverride) : Number(p.qty) || 0;
   const price = Number(p.sellingPrice) || 0;
-  const disc = Number(p.discount) || 0;
-  const discAmt =
-    p.discountType === "percent" ? (price * qty * disc) / 100 : disc * qty;
-  return price * qty - discAmt;
+  return lineAmounts({ ...p, price, quantity: qty }).net;
 };
+
+/* ───────────────────────── Tab label with rename / delete ───────────────────────── */
+function TabLabel({ text, onEdit, onDelete, onDuplicate }) {
+  // Only the icons swallow the click, so the label text still
+  // bubbles up to the Tabs and switches the tab.
+  const handle = (fn) => (e) => {
+    e.stopPropagation();
+    fn?.();
+  };
+
+  return (
+    <span className="fv2-quotationproductsheet-0efdaa01bf">
+      {text}
+      <Tooltip title="Rename">
+        <EditOutlined className="fv2-quotationproductsheet-2e0996d2d9" onClick={handle(onEdit)} />
+      </Tooltip>
+      <Tooltip title="Duplicate"><CopyOutlined aria-label="Duplicate" className="fv2-quotationproductsheet-2e0996d2d9" onClick={handle(onDuplicate)} /></Tooltip>
+      <Tooltip title="Delete">
+        <DeleteOutlined
+          className="fv2-quotationproductsheet-cc5cfcaf91"
+
+          onClick={handle(onDelete)}
+        />
+      </Tooltip>
+    </span>
+  );
+}
 
 /* ───────────────────────── Catalog row ───────────────────────── */
 function CatalogItem({ product, price, onAdd, alreadyAdded }) {
+  const code = codeOf(product);
   return (
     <div className="qs-catalog-item">
-      <span className="qs-catalog-name">{product.name}</span>
+      <span className="qs-catalog-name">
+        {product.name}
+        {code && (
+          <Text className="fv2-quotationproductsheet-2cb7ca63f8" type="secondary">
+            {code}
+          </Text>
+        )}
+      </span>
       <span className="qs-catalog-price">₹{price.toFixed(2)}</span>
       <Button
         type="text"
         size="small"
         icon={<PlusOutlined />}
-        disabled={alreadyAdded}
         title={
-          alreadyAdded ? "Already added" : "Add to the section you're viewing"
+          alreadyAdded
+            ? "Add one more quantity to the section you're viewing"
+            : "Add to the section you're viewing"
         }
         onClick={() => onAdd(product)}
       />
@@ -99,18 +150,18 @@ function CatalogItem({ product, price, onAdd, alreadyAdded }) {
 
 /* ───────────────────────── S.No. drag handle (reorder) ───────────────────────── */
 const SNO_HANDLE_STYLE = {
-  cursor: "grab",
+  cursor: 'grab',
   minWidth: 28,
   height: 28,
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
   fontSize: 12,
   fontWeight: 600,
-  color: "#595959",
+  color: '#595959',
   borderRadius: 6,
-  userSelect: "none",
-  background: "#f5f5f5",
+  userSelect: 'none',
+  background: '#f5f5f5',
 };
 
 /* ───────────────────────── Product row ───────────────────────── */
@@ -123,20 +174,23 @@ function ProductRow({
   onSplitShare,
   onRemove,
   onAddOption,
+  onUploadImage,
   dragEnabled = true,
 }) {
   const sectionQty = product._sectionQty ?? product.qty;
-  const hasMultipleLocations =
-    Array.isArray(product.locations) && product.locations.length > 1;
+  const hasMultipleLocations = Array.isArray(product.locations) && product.locations.length > 1;
+  const hasFlatPrice = product.flatPrice != null && product.flatPrice !== '';
+  const [flatPriceOpen, setFlatPriceOpen] = useState(false);
+  const [additionalDiscountOpen, setAdditionalDiscountOpen] = useState(false);
+  const [failedImageUrl, setFailedImageUrl] = useState(null);
+  const imageUrl = String(productImage(product)).trim();
 
   /**
    * Floor selection is staged locally and does NOT move the item by
    * itself — a floor with no room is not a valid assignment. The move
    * only commits (via onMoveShare) once a room is also chosen.
    */
-  const [pendingFloorId, setPendingFloorId] = useState(
-    product.floorId || undefined,
-  );
+  const [pendingFloorId, setPendingFloorId] = useState(product.floorId || undefined);
 
   useEffect(() => {
     setPendingFloorId(product.floorId || undefined);
@@ -144,14 +198,7 @@ function ProductRow({
 
   const pendingFloor = floors.find((f) => f.floorId === pendingFloorId);
 
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: rowId(product),
     disabled: !dragEnabled,
   });
@@ -160,16 +207,14 @@ function ProductRow({
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.75 : 1,
-    background: isDragging ? "#fafafa" : undefined,
-    boxShadow: isDragging ? "0 10px 25px rgba(0,0,0,0.15)" : undefined,
-    position: "relative",
-    zIndex: isDragging ? 100 : "auto",
+    background: isDragging ? '#fafafa' : undefined,
+    boxShadow: isDragging ? '0 10px 25px rgba(0,0,0,0.15)' : undefined,
+    position: 'relative',
+    zIndex: isDragging ? 100 : 'auto',
   };
 
   const handleFloorChange = (floorId) => {
     if (!floorId) {
-      // Clearing the floor clears the whole assignment outright — there
-      // is nothing partial worth keeping.
       setPendingFloorId(undefined);
       onMoveShare(product.productId, product._locationKey, {
         floorId: null,
@@ -177,13 +222,11 @@ function ProductRow({
       });
       return;
     }
-    // Stage locally; wait for a room pick before this actually moves.
     setPendingFloorId(floorId);
   };
 
   const handleRoomChange = (roomId) => {
     if (!roomId || !pendingFloorId) {
-      // No room chosen → nothing to commit, stays/returns to Unassigned.
       onMoveShare(product.productId, product._locationKey, {
         floorId: null,
         roomId: null,
@@ -202,50 +245,107 @@ function ProductRow({
     <tr
       ref={setNodeRef}
       style={style}
-      className={`qs-row${product.isOptionFor ? " qs-option-row" : ""}`}
+      className={`qs-row${product.isOptionFor ? ' qs-option-row' : ''}`}
     >
       {dragEnabled && (
-        <td className="qs-cell qs-sno-cell" style={{ width: 40 }}>
-          <div
-            {...attributes}
-            {...listeners}
-            style={SNO_HANDLE_STYLE}
-            title="Drag to reorder"
-          >
-            {serialNumber ?? "–"}
+        <td className="qs-cell qs-sno-cell fv2-quotationproductsheet-df00efa5d6">
+          <div {...attributes} {...listeners} style={SNO_HANDLE_STYLE} title="Drag to reorder">
+            {serialNumber ?? '–'}
           </div>
         </td>
       )}
 
+      <td className="qs-cell">
+        {imageUrl && failedImageUrl !== imageUrl ? (
+          <Image
+            className="fv2-quotationproductsheet-614b82d889"
+            src={imageUrl}
+            alt={product.name}
+            width={48}
+            height={48}
+            onError={() => setFailedImageUrl(imageUrl)}
+          />
+        ) : onUploadImage && product.productId ? (
+          <Tooltip title="Upload product image">
+            <Button
+              size="small"
+              icon={<UploadOutlined />}
+              aria-label={`Upload image for ${product.name}`}
+              onClick={() => onUploadImage(product)}
+            />
+          </Tooltip>
+        ) : (
+          <Text type="secondary">—</Text>
+        )}
+      </td>
       <td className="qs-cell qs-name-cell">
         {product.isOptionFor && <span className="qs-option-arrow">↳ </span>}
         {product.name}
         {hasMultipleLocations && (
-          <Text type="secondary" style={{ fontSize: 11, marginLeft: 6 }}>
+          <Text className="fv2-quotationproductsheet-8e51cc71e3" type="secondary">
             (split)
           </Text>
         )}
       </td>
-
+      <td className="qs-cell qs-readonly">{codeOf(product) || '–'}</td>
       <td className="qs-cell">
         <InputNumber
           size="small"
           min={1}
           value={sectionQty}
-          onChange={(v) =>
-            onChangeSectionQty(product.productId, product._locationKey, v)
-          }
+          onChange={(v) => onChangeSectionQty(product.productId, product._locationKey, v)}
           className="qs-cell-input"
         />
       </td>
 
-      <td className="qs-cell qs-readonly">
-        ₹{Number(product.sellingPrice || 0).toFixed(2)}
+      <td className="qs-cell qs-price-cell">
+        <Space size={4}>
+          <Text
+            className="qs-readonly"
+            delete={hasFlatPrice}
+            type={hasFlatPrice ? 'secondary' : undefined}
+          >
+            ₹{Number(product.sellingPrice || 0).toFixed(2)}
+          </Text>
+          <Popover
+            trigger="click"
+            placement="topRight"
+            title="Flat price / unit ₹"
+            open={flatPriceOpen}
+            onOpenChange={setFlatPriceOpen}
+            destroyOnHidden
+            content={
+              <InputNumber
+                autoFocus
+                size="small"
+                min={0}
+                precision={2}
+                value={product.flatPrice}
+                placeholder="Optional"
+                aria-label="Flat price / unit ₹"
+                onChange={(value) =>
+                  onChangeSectionQty(product.productId, null, null, { flatPrice: value })
+                }
+                onPressEnter={() => setFlatPriceOpen(false)}
+              />
+            }
+          >
+            <Button size="small" aria-label="Edit flat price per unit" aria-expanded={flatPriceOpen}>
+              F
+            </Button>
+          </Popover>
+        </Space>
+        {hasFlatPrice && (
+          <div>
+            <Text strong>₹{Number(product.flatPrice).toFixed(2)}</Text>
+          </div>
+        )}
       </td>
 
       <td className="qs-cell">
         <Space.Compact>
           <InputNumber
+            className="fv2-quotationproductsheet-a66291620a"
             size="small"
             min={0}
             value={product.discount}
@@ -254,9 +354,9 @@ function ProductRow({
                 discount: v,
               })
             }
-            style={{ width: 70 }}
           />
           <Select
+            className="fv2-quotationproductsheet-2ed18c2afc"
             size="small"
             value={product.discountType}
             onChange={(v) =>
@@ -264,21 +364,56 @@ function ProductRow({
                 discountType: v,
               })
             }
-            style={{ width: 56 }}
           >
             <Option value="fixed">₹</Option>
             <Option value="percent">%</Option>
           </Select>
+          <Popover
+            trigger="click"
+            placement="topRight"
+            title="Additional discount / unit ₹"
+            open={additionalDiscountOpen}
+            onOpenChange={setAdditionalDiscountOpen}
+            destroyOnHidden
+            content={
+              <InputNumber
+                autoFocus
+                size="small"
+                min={0}
+                precision={2}
+                value={product.additionalDiscount}
+                placeholder="0"
+                aria-label="Additional discount / unit ₹"
+                onChange={(value) =>
+                  onChangeSectionQty(product.productId, null, null, { additionalDiscount: value })
+                }
+                onPressEnter={() => setAdditionalDiscountOpen(false)}
+              />
+            }
+          >
+            <Button
+              size="small"
+              icon={<PlusOutlined />}
+              aria-label="Edit additional discount per unit"
+              aria-expanded={additionalDiscountOpen}
+            />
+          </Popover>
         </Space.Compact>
+        {Number(product.additionalDiscount) > 0 && (
+          <div>
+            <Text type="secondary">+ ₹{Number(product.additionalDiscount).toFixed(2)} / unit</Text>
+          </div>
+        )}
       </td>
 
       <td className="qs-cell qs-location-cell">
         <Space.Compact className="qs-location-selects">
           <Select
+            className="fv2-quotationproductsheet-fa9259d0b4"
             size="small"
             placeholder="Floor"
             value={pendingFloorId}
-            style={{ width: 110 }}
+
             allowClear
             onChange={handleFloorChange}
           >
@@ -289,10 +424,11 @@ function ProductRow({
             ))}
           </Select>
           <Select
+            className="fv2-quotationproductsheet-fa9259d0b4"
             size="small"
             placeholder="Room"
             value={product.roomId || undefined}
-            style={{ width: 110 }}
+
             allowClear
             disabled={!pendingFloorId}
             onChange={handleRoomChange}
@@ -306,10 +442,7 @@ function ProductRow({
         </Space.Compact>
 
         {!isFullyAssigned && (
-          <Text
-            type="secondary"
-            style={{ fontSize: 11, display: "block", marginTop: 2 }}
-          >
+          <Text className="fv2-quotationproductsheet-a1ff7e3d33" type="secondary">
             Pick both a floor and a room to assign
           </Text>
         )}
@@ -331,16 +464,13 @@ function ProductRow({
           </Tooltip>
         )}
 
-        {/* Split button – only when this share has qty ≥ 2 */}
         {sectionQty >= 2 && (
           <Tooltip title="Split 1 qty into a new Unassigned share">
             <Button
               type="text"
               size="small"
               icon={<ScissorOutlined />}
-              onClick={() =>
-                onSplitShare(product.productId, product._locationKey)
-              }
+              onClick={() => onSplitShare(product.productId, product._locationKey)}
             />
           </Tooltip>
         )}
@@ -352,11 +482,74 @@ function ProductRow({
           icon={<DeleteOutlined />}
           onClick={() =>
             onRemove(product.productId, {
+              _locationKey: product._locationKey,
               floorId: product.floorId || null,
               roomId: product.roomId || null,
               areaId: product.areaId || null,
             })
           }
+        />
+      </td>
+    </tr>
+  );
+}
+
+function ProductSearchRow({ onSelect, onCancel }) {
+  const [search, setSearch] = useState('');
+  const [query, setQuery] = useState('');
+  const term = search.trim();
+
+  useEffect(() => {
+    const timeout = setTimeout(() => setQuery(term), 400);
+    return () => clearTimeout(timeout);
+  }, [term]);
+
+  const { currentData = [], isFetching, isError } = useSearchProductsQuery(query, {
+    skip: query.length < 2,
+  });
+  const searching = term.length >= 2 && (term !== query || isFetching);
+  const options =
+    term.length >= 2 && term === query && !isFetching && !isError
+      ? currentData.map((product) => {
+          const code = codeOf(product) || product.product_code;
+          return {
+            value: product.id || product.productId,
+            label: code ? `${code} · ${product.name}` : product.name,
+            product,
+          };
+        })
+      : [];
+
+  let searchMessage = 'Type at least 2 characters';
+  if (searching) searchMessage = 'Searching products…';
+  else if (term.length >= 2) searchMessage = isError ? 'Product search failed' : 'No products found';
+
+  return (
+    <tr className="qs-row">
+      <td className="qs-cell" colSpan={9}>
+        <Select
+          autoFocus
+          showSearch
+          filterOption={false}
+          size="small"
+          className="qs-product-code-search"
+          placeholder="Search by product code or name"
+          aria-label="Search by product code or name"
+          searchValue={search}
+          onSearch={setSearch}
+          options={options}
+          loading={searching}
+          notFoundContent={searchMessage}
+          onSelect={(_, option) => onSelect(option.product)}
+        />
+      </td>
+      <td className="qs-cell qs-actions">
+        <Button
+          size="small"
+          type="text"
+          icon={<CloseOutlined />}
+          aria-label="Cancel adding product"
+          onClick={onCancel}
         />
       </td>
     </tr>
@@ -374,12 +567,12 @@ function SheetSection({
   onSplitShare,
   onRemove,
   onAddOption,
+  onUploadImage,
   onReorder,
+  onAddProduct,
 }) {
-  const subtotal = products.reduce(
-    (sum, p) => sum + lineTotal(p, p._sectionQty ?? p.qty),
-    0,
-  );
+  const [addingProduct, setAddingProduct] = useState(false);
+  const subtotal = products.reduce((sum, p) => sum + lineTotal(p, p._sectionQty ?? p.qty), 0);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -412,33 +605,30 @@ function SheetSection({
           </Text>
         )}
         <Text type="secondary" className="qs-section-summary">
-          {products.length} item{products.length !== 1 ? "s" : ""} · ₹
-          {subtotal.toFixed(2)}
+          {products.length} item{products.length !== 1 ? 's' : ''} · ₹{subtotal.toFixed(2)}
         </Text>
       </div>
 
-      {products.length === 0 ? (
+      {products.length === 0 && !addingProduct ? (
         <div className="qs-section-empty">
-          No products here yet — search the catalog above and hit “+” to add
+          No products here yet.
         </div>
       ) : (
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={handleDragEnd}
-        >
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
           <SortableContext items={ids} strategy={verticalListSortingStrategy}>
             <table className="qs-table">
               <thead>
                 <tr>
-                  <th style={{ width: 40 }}>S.No.</th>
+                  <th className="fv2-quotationproductsheet-df00efa5d6">S.No.</th>
+                  <th className="fv2-quotationproductsheet-e63f5dbcff">Image</th>
                   <th>Product</th>
-                  <th style={{ width: 90 }}>Qty</th>
-                  <th style={{ width: 100 }}>Price</th>
-                  <th style={{ width: 160 }}>Discount</th>
-                  <th style={{ width: 240 }}>Location</th>
-                  <th style={{ width: 110 }}>Total</th>
-                  <th style={{ width: 100 }} />
+                  <th className="fv2-quotationproductsheet-3b450b0d5e">Code</th>
+                  <th className="fv2-quotationproductsheet-66fa7bcae1">Qty</th>
+                  <th className="fv2-quotationproductsheet-17b19330ea">Price</th>
+                  <th className="fv2-quotationproductsheet-92f3162422">Discount</th>
+                  <th className="fv2-quotationproductsheet-290858a7fd">Location</th>
+                  <th className="fv2-quotationproductsheet-fa9259d0b4">Total</th>
+                  <th className="fv2-quotationproductsheet-17b19330ea" />
                 </tr>
               </thead>
               <tbody>
@@ -453,13 +643,33 @@ function SheetSection({
                     onSplitShare={onSplitShare}
                     onRemove={onRemove}
                     onAddOption={onAddOption}
+                    onUploadImage={onUploadImage}
                   />
                 ))}
+                {addingProduct && (
+                  <ProductSearchRow
+                    onSelect={(product) => {
+                      onAddProduct(product);
+                      setAddingProduct(false);
+                    }}
+                    onCancel={() => setAddingProduct(false)}
+                  />
+                )}
               </tbody>
             </table>
           </SortableContext>
         </DndContext>
       )}
+      <div className="qs-section-footer">
+        <Button
+          size="small"
+          icon={<PlusOutlined />}
+          disabled={addingProduct}
+          onClick={() => setAddingProduct(true)}
+        >
+          Add product record
+        </Button>
+      </div>
     </div>
   );
 }
@@ -475,13 +685,35 @@ export default function QuotationProductSheet({
   safeNum,
   onAddOption,
   onAddFloor,
+  onEditFloor,
+  onDeleteFloor,
   onAddRoom,
+  onEditRoom,
+  onDeleteRoom,
 }) {
   const [activeTab, setActiveTab] = useState(UNASSIGNED);
+  const [imageUploadProduct, setImageUploadProduct] = useState(null);
+  const can = useCan();
+  const onUploadImage = can('products', 'edit') ? setImageUploadProduct : undefined;
   const [activeRoomTab, setActiveRoomTab] = useState({});
 
-  const priceOf = (p) =>
-    safeNum(p.meta?.["9ba862ef-f993-4873-95ef-1fef10036aa5"], 0);
+  // If the active floor tab was deleted (or was never valid), fall back to
+  // Unassigned. Derived rather than stored, so cancelling a delete
+  // confirmation never jumps the user off their current tab.
+  const safeActiveTab =
+    activeTab === UNASSIGNED || formData.floors.some((f) => f.floorId === activeTab)
+      ? activeTab
+      : UNASSIGNED;
+
+  // Same idea for each floor's room tab: stale/missing key → first room.
+  const currentRoomKeyFor = (floor) => {
+    const rooms = floor.rooms || [];
+    if (!rooms.length) return null;
+    const stored = activeRoomTab[floor.floorId];
+    return rooms.some((r) => r.roomId === stored) ? stored : rooms[0].roomId;
+  };
+
+  const priceOf = (p) => safeNum(p.meta?.['9ba862ef-f993-4873-95ef-1fef10036aa5'], 0);
 
   // ─── Group by exploding locations[] ──────────────────────────────
   // Anything that isn't a concrete floor+room pair (including legacy
@@ -500,13 +732,12 @@ export default function QuotationProductSheet({
                 assignedQuantity: Number(p.qty) || 0,
                 floorName: p.floorName || null,
                 roomName: p.roomName || null,
+                priority: p.priority ?? 0,
               },
             ];
 
       locs.forEach((loc) => {
         const key = sectionKey(loc.floorId, loc.roomId);
-        // A floor-only (no room) entry is not a valid assignment —
-        // normalize it to Unassigned so it doesn't silently disappear.
         const isValidAssignment = Boolean(loc.floorId && loc.roomId);
 
         (map[key] = map[key] || []).push({
@@ -517,28 +748,22 @@ export default function QuotationProductSheet({
           roomName: isValidAssignment ? loc.roomName : null,
           _sectionQty: Number(loc.assignedQuantity) || 0,
           _locationKey: locationKey(loc),
+          // prefer location priority
           _sectionPriority: loc.priority ?? p.priority ?? 0,
         });
       });
     });
 
+    // Sort each section independently using the per-location priority
     Object.values(map).forEach((arr) =>
       arr.sort((a, b) => (a._sectionPriority ?? 0) - (b._sectionPriority ?? 0)),
     );
+
     return map;
   }, [formData.products]);
 
   // ─── Helpers ─────────────────────────────────────────────────────
-  const resolveNames = (floorId, roomId) => {
-    const floor = formData.floors.find((f) => f.floorId === floorId);
-    const room = floor?.rooms?.find((r) => r.roomId === roomId);
-    return {
-      floorName: floor?.floorName || null,
-      roomName: room?.roomName || null,
-    };
-  };
-
-  const buildSingleLocation = (floorId, roomId, floorName, roomName, qty) =>
+  const buildSingleLocation = (floorId, roomId, floorName, roomName, qty, priority = 0) =>
     floorId && roomId
       ? [
           {
@@ -549,6 +774,7 @@ export default function QuotationProductSheet({
             areaId: null,
             areaName: null,
             assignedQuantity: qty,
+            priority,
           },
         ]
       : [];
@@ -574,194 +800,200 @@ export default function QuotationProductSheet({
   };
 
   // ─── Change qty of one share ─────────────────────────────────────
-  const updateSectionQty = (productId, locKey, newQty, extraFields = null) => {
-    setFormData((prev) => ({
-      ...prev,
-      products: prev.products.map((p) => {
-        if (p.productId !== productId) return p;
+  // ✅ OPTIMIZED: useCallback prevents re-renders of child components
+  const updateSectionQty = useCallback((productId, locKey, newQty, extraFields = null) => {
+    setFormData((prev) => {
+      const productIndex = prev.products.findIndex((p) => p.productId === productId);
+      if (productIndex === -1) return prev;
 
-        if (extraFields) {
-          return { ...p, ...extraFields };
-        }
+      const p = prev.products[productIndex];
 
-        let locs = Array.isArray(p.locations) ? [...p.locations] : [];
+      if (extraFields) {
+        const updated = [...prev.products];
+        updated[productIndex] = { ...p, ...extraFields };
+        return { ...prev, products: updated };
+      }
 
-        if (locs.length === 0) {
-          locs = [
-            {
-              floorId: p.floorId || null,
-              roomId: p.roomId || null,
-              floorName: p.floorName || null,
-              roomName: p.roomName || null,
-              areaId: null,
-              areaName: null,
-              assignedQuantity: Number(p.qty) || 0,
-            },
-          ];
-        }
+      let locs = Array.isArray(p.locations) ? [...p.locations] : [];
 
-        const idx = locs.findIndex((l) => locationKey(l) === locKey);
-        if (idx === -1) return p;
+      if (locs.length === 0) {
+        locs = [
+          {
+            floorId: p.floorId || null,
+            roomId: p.roomId || null,
+            floorName: p.floorName || null,
+            roomName: p.roomName || null,
+            areaId: null,
+            areaName: null,
+            assignedQuantity: Number(p.qty) || 0,
+            priority: p.priority ?? 0,
+          },
+        ];
+      }
 
-        const safeQty = Math.max(1, Number(newQty) || 1);
-        locs[idx] = { ...locs[idx], assignedQuantity: safeQty };
+      const idx = locs.findIndex((l) => locationKey(l) === locKey);
+      if (idx === -1) return prev;
 
-        const total = locs.reduce(
-          (s, l) => s + (Number(l.assignedQuantity) || 0),
-          0,
-        );
+      const safeQty = Math.max(1, Number(newQty) || 1);
+      locs[idx] = { ...locs[idx], assignedQuantity: safeQty };
 
-        return syncSingularFields({
-          ...p,
-          locations: locs,
-          qty: total,
-        });
-      }),
-    }));
-  };
+      const total = locs.reduce((s, l) => s + (Number(l.assignedQuantity) || 0), 0);
+
+      const updated = [...prev.products];
+      updated[productIndex] = syncSingularFields({
+        ...p,
+        locations: locs,
+        qty: total,
+      });
+
+      return { ...prev, products: updated };
+    });
+  }, []);
 
   // ─── Move one share to another floor/room ────────────────────────
   // A share is only ever "Unassigned" (null/null) or "Floor + Room"
   // (both set) — never a bare floor. Any call missing one half is
   // treated as a full clear back to Unassigned.
-  const moveShare = (productId, locKey, { floorId, roomId }) => {
+  // ✅ OPTIMIZED: useCallback prevents re-renders of child components
+  const moveShare = useCallback((productId, locKey, { floorId, roomId }) => {
     const isValidTarget = Boolean(floorId && roomId);
     const targetFloorId = isValidTarget ? floorId : null;
     const targetRoomId = isValidTarget ? roomId : null;
-    const { floorName, roomName } = resolveNames(targetFloorId, targetRoomId);
 
-    setFormData((prev) => ({
-      ...prev,
-      products: prev.products.map((p) => {
-        if (p.productId !== productId) return p;
+    setFormData((prev) => {
+      const floor = prev.floors.find((f) => f.floorId === targetFloorId);
+      const room = floor?.rooms?.find((r) => r.roomId === targetRoomId);
+      const floorName = floor?.floorName || null;
+      const roomName = room?.roomName || null;
+      const productIndex = prev.products.findIndex((p) => p.productId === productId);
+      if (productIndex === -1) return prev;
 
-        let locs = Array.isArray(p.locations) ? [...p.locations] : [];
+      const p = prev.products[productIndex];
+      let locs = Array.isArray(p.locations) ? [...p.locations] : [];
 
-        if (locs.length === 0) {
-          locs = [
-            {
-              floorId: p.floorId || null,
-              roomId: p.roomId || null,
-              floorName: p.floorName || null,
-              roomName: p.roomName || null,
-              areaId: null,
-              areaName: null,
-              assignedQuantity: Number(p.qty) || 0,
-            },
-          ];
-        }
+      if (locs.length === 0) {
+        locs = [
+          {
+            floorId: p.floorId || null,
+            roomId: p.roomId || null,
+            floorName: p.floorName || null,
+            roomName: p.roomName || null,
+            areaId: null,
+            areaName: null,
+            assignedQuantity: Number(p.qty) || 0,
+            priority: p.priority ?? 0,
+          },
+        ];
+      }
 
-        const idx = locs.findIndex((l) => locationKey(l) === locKey);
-        if (idx === -1) return p;
+      const idx = locs.findIndex((l) => locationKey(l) === locKey);
+      if (idx === -1) return prev;
 
-        locs[idx] = {
-          ...locs[idx],
-          floorId: targetFloorId,
-          floorName: targetFloorId ? floorName : null,
-          roomId: targetRoomId,
-          roomName: targetRoomId ? roomName : null,
+      locs[idx] = {
+        ...locs[idx],
+        floorId: targetFloorId,
+        floorName: targetFloorId ? floorName : null,
+        roomId: targetRoomId,
+        roomName: targetRoomId ? roomName : null,
+        priority: nextSectionPriority(prev.products, targetFloorId, targetRoomId),
+      };
+
+      // Merge if target already exists
+      const targetKey = sectionKey(locs[idx].floorId, locs[idx].roomId);
+      const otherIdx = locs.findIndex(
+        (l, i) => i !== idx && sectionKey(l.floorId, l.roomId) === targetKey,
+      );
+      if (otherIdx !== -1) {
+        locs[otherIdx] = {
+          ...locs[otherIdx],
+          assignedQuantity:
+            (Number(locs[otherIdx].assignedQuantity) || 0) +
+            (Number(locs[idx].assignedQuantity) || 0),
         };
+        locs.splice(idx, 1);
+      }
 
-        // Merge if target already exists
-        const targetKey = locationKey(locs[idx]);
-        const otherIdx = locs.findIndex(
-          (l, i) => i !== idx && locationKey(l) === targetKey,
-        );
-        if (otherIdx !== -1) {
-          locs[otherIdx] = {
-            ...locs[otherIdx],
-            assignedQuantity:
-              (Number(locs[otherIdx].assignedQuantity) || 0) +
-              (Number(locs[idx].assignedQuantity) || 0),
-          };
-          locs.splice(idx, 1);
-        }
+      const total = locs.reduce((s, l) => s + (Number(l.assignedQuantity) || 0), 0);
 
-        const total = locs.reduce(
-          (s, l) => s + (Number(l.assignedQuantity) || 0),
-          0,
-        );
+      const updated = [...prev.products];
+      updated[productIndex] = syncSingularFields({
+        ...p,
+        locations: locs,
+        qty: total,
+      });
 
-        return syncSingularFields({
-          ...p,
-          locations: locs,
-          qty: total,
-        });
-      }),
-    }));
-  };
+      return { ...prev, products: updated };
+    });
+  }, []);
 
   // ─── Split 1 qty from current share into a new Unassigned share ──
-  const splitShare = (productId, locKey) => {
-    setFormData((prev) => ({
-      ...prev,
-      products: prev.products.map((p) => {
-        if (p.productId !== productId) return p;
+  // ✅ OPTIMIZED: useCallback prevents re-renders of child components
+  const splitShare = useCallback((productId, locKey) => {
+    setFormData((prev) => {
+      const productIndex = prev.products.findIndex((p) => p.productId === productId);
+      if (productIndex === -1) return prev;
 
-        let locs = Array.isArray(p.locations) ? [...p.locations] : [];
+      const p = prev.products[productIndex];
+      let locs = Array.isArray(p.locations) ? [...p.locations] : [];
 
-        if (locs.length === 0) {
-          locs = [
-            {
-              floorId: p.floorId || null,
-              roomId: p.roomId || null,
-              floorName: p.floorName || null,
-              roomName: p.roomName || null,
-              areaId: null,
-              areaName: null,
-              assignedQuantity: Number(p.qty) || 0,
-            },
-          ];
-        }
+      if (locs.length === 0) {
+        locs = [
+          {
+            floorId: p.floorId || null,
+            roomId: p.roomId || null,
+            floorName: p.floorName || null,
+            roomName: p.roomName || null,
+            areaId: null,
+            areaName: null,
+            assignedQuantity: Number(p.qty) || 0,
+            priority: p.priority ?? 0,
+          },
+        ];
+      }
 
-        const idx = locs.findIndex((l) => locationKey(l) === locKey);
-        if (idx === -1) return p;
+      const idx = locs.findIndex((l) => locationKey(l) === locKey);
+      if (idx === -1) return prev;
 
-        const currentQty = Number(locs[idx].assignedQuantity) || 0;
-        if (currentQty < 2) {
-          message.warning("Need at least 2 quantity to split");
-          return p;
-        }
+      const currentQty = Number(locs[idx].assignedQuantity) || 0;
+      if (currentQty < 2) {
+        toast.warning('Need at least 2 quantity to split');
+        return prev;
+      }
 
-        // Reduce current share by 1
-        locs[idx] = {
-          ...locs[idx],
-          assignedQuantity: currentQty - 1,
-        };
+      locs[idx] = {
+        ...locs[idx],
+        assignedQuantity: currentQty - 1,
+      };
 
-        // Add new Unassigned share of 1
-        locs.push({
-          floorId: null,
-          floorName: null,
-          roomId: null,
-          roomName: null,
-          areaId: null,
-          areaName: null,
-          assignedQuantity: 1,
-        });
+      // Find max priority and add 1 so new split goes to the end
+      const priority = nextSectionPriority(prev.products, null, null);
 
-        const total = locs.reduce(
-          (s, l) => s + (Number(l.assignedQuantity) || 0),
-          0,
-        );
+      locs.push({
+        shareId: uuidv4(),
+        floorId: null,
+        floorName: null,
+        roomId: null,
+        roomName: null,
+        areaId: null,
+        areaName: null,
+        assignedQuantity: 1,
+        priority,
+      });
 
-        return syncSingularFields({
-          ...p,
-          locations: locs,
-          qty: total,
-        });
-      }),
-    }));
+      const total = locs.reduce((s, l) => s + (Number(l.assignedQuantity) || 0), 0);
 
-    message.success("Split 1 qty → Unassigned. Assign it to a floor + room.");
-  };
+      const updated = [...prev.products];
+      updated[productIndex] = syncSingularFields({
+        ...p,
+        locations: locs,
+        qty: total,
+      });
 
-  const removeProduct = (productId) => {
-    setFormData((prev) => ({
-      ...prev,
-      products: prev.products.filter((p) => p.productId !== productId),
-    }));
-  };
+      toast.success('Split 1 qty → Unassigned. Assign it to a floor + room.');
+      return { ...prev, products: updated };
+    });
+  }, []);
+
   // ── Remove Product (location-aware) ──────────────────────────────
   // If the product isn't split across multiple rooms, this behaves like a
   // normal delete. If it IS split, deleting from one room only removes
@@ -775,39 +1007,23 @@ export default function QuotationProductSheet({
           return acc;
         }
 
-        // Not split (or no location info passed) — full delete, same as before.
-        if (
-          !Array.isArray(p.locations) ||
-          p.locations.length <= 1 ||
-          !location
-        ) {
+        if (!Array.isArray(p.locations) || p.locations.length <= 1 || !location) {
           return acc; // drop it
         }
 
-        // Remove only the split matching this specific floor/room/area.
         const remainingLocations = p.locations.filter(
-          (loc) =>
-            !(
-              loc.floorId === location.floorId &&
-              loc.roomId === location.roomId &&
-              loc.areaId === location.areaId
-            ),
+          (loc) => locationKey(loc) !== location._locationKey,
         );
 
-        // Nothing matched — leave product untouched (shouldn't normally happen).
         if (remainingLocations.length === p.locations.length) {
           acc.push(p);
           return acc;
         }
 
-        // That was the last split — drop the product entirely.
         if (remainingLocations.length === 0) {
           return acc;
         }
 
-        // Recompute overall qty from remaining splits and re-sync the
-        // flat floor/room/area fields (used for table display) to the
-        // new primary (first remaining) split.
         const newQty = remainingLocations.reduce(
           (sum, loc) => sum + safeNum(loc.assignedQuantity, 0),
           0,
@@ -829,92 +1045,39 @@ export default function QuotationProductSheet({
       }, []),
     }));
   };
+
   /**
    * Reorder handler passed to each SheetSection.
    * `reorderedSectionProducts` is the section's exploded rows in their
    * new visual order. We map that order back onto `priority` for just
    * those productIds — mirrors handleCartOrderChange in Cart.jsx.
+   *
+   * FIXED: When a product is split across multiple locations, we track
+   * priority PER LOCATION KEY, not just per productId.
+   *
+   * ✅ OPTIMIZED: useCallback prevents re-renders of child components
    */
-  const reorderSection = (reorderedSectionProducts) => {
-    // Map of (productId + locationKey) → new index
-    // This ensures split products maintain independent priorities per location
-    const newOrderByLocation = new Map();
-    reorderedSectionProducts.forEach((row, idx) => {
-      const key = `${row.productId}::${row._locationKey}`;
-      newOrderByLocation.set(key, idx);
-    });
-
+  const reorderSection = useCallback((reorderedSectionProducts) => {
     setFormData((prev) => ({
       ...prev,
-      products: prev.products.map((p) => {
-        let locs = Array.isArray(p.locations) ? [...p.locations] : [];
-
-        // Ensure we have a locations array (legacy single-location products)
-        if (locs.length === 0) {
-          locs = [
-            {
-              floorId: p.floorId || null,
-              roomId: p.roomId || null,
-              floorName: p.floorName || null,
-              roomName: p.roomName || null,
-              areaId: null,
-              areaName: null,
-              assignedQuantity: Number(p.qty) || 0,
-              priority: p.priority ?? 0,
-            },
-          ];
-        }
-
-        // Update priority for each location that was reordered in this section
-        let hasUpdates = false;
-        const updatedLocs = locs.map((loc) => {
-          const locKey = locationKey(loc);
-          const lookupKey = `${p.productId}::${locKey}`;
-
-          if (newOrderByLocation.has(lookupKey)) {
-            hasUpdates = true;
-            return {
-              ...loc,
-              priority: newOrderByLocation.get(lookupKey),
-            };
-          }
-          // Locations not in this section keep their existing priority
-          return loc;
-        });
-
-        if (!hasUpdates) {
-          return p; // No changes needed
-        }
-
-        return {
-          ...p,
-          locations: updatedLocs,
-          // Only sync product-level priority when there's a single location
-          priority:
-            updatedLocs.length === 1 ? updatedLocs[0].priority : p.priority,
-        };
-      }),
+      products: reorderShares(prev.products, reorderedSectionProducts),
     }));
-  };
-
+  }, []);
   // ─── Catalog add ─────────────────────────────────────────────────
   // Adding from the catalog while viewing a floor tab only targets a
   // real floor+room pair. If the floor has no rooms (or none is
   // selected), the new item goes to the global Unassigned tab instead
   // of landing on a bare floor.
   const getCurrentTarget = () => {
-    if (activeTab === UNASSIGNED || !activeTab) {
-      return { floorId: null, roomId: null, floorName: null, roomName: null };
-    }
-    const floor = formData.floors.find((f) => f.floorId === activeTab);
-    if (!floor || !floor.rooms?.length) {
-      return { floorId: null, roomId: null, floorName: null, roomName: null };
-    }
-    const roomId = activeRoomTab[floor.floorId] || floor.rooms[0].roomId;
+    if (safeActiveTab === UNASSIGNED) return UNASSIGNED_TARGET;
+
+    const floor = formData.floors.find((f) => f.floorId === safeActiveTab);
+    if (!floor || !floor.rooms?.length) return UNASSIGNED_TARGET;
+
+    const roomId = currentRoomKeyFor(floor);
     const room = floor.rooms.find((r) => r.roomId === roomId);
-    if (!room) {
-      return { floorId: null, roomId: null, floorName: null, roomName: null };
-    }
+    if (!room) return UNASSIGNED_TARGET;
+
     return {
       floorId: floor.floorId,
       roomId: room.roomId,
@@ -923,20 +1086,20 @@ export default function QuotationProductSheet({
     };
   };
 
-  const addFromCatalog = (product) => {
+  const addFromCatalog = (product, target = getCurrentTarget()) => {
     const productId = product.id || product.productId;
-    if (formData.products.some((p) => p.productId === productId)) return;
 
-    const target = getCurrentTarget();
     const price = priceOf(product);
 
     const newProduct = {
       productId,
-      name: product.name || "Unknown",
+      name: product.name || 'Unknown',
+      companyCode: productCompanyCode(product),
+      imageUrl: productImage(product),
       qty: 1,
       sellingPrice: price,
       discount: 0,
-      discountType: "fixed",
+      discountType: 'fixed',
       priority: formData.products.length,
       isOptionFor: null,
       groupId: `grp-${String(productId).slice(0, 8)}`,
@@ -952,12 +1115,13 @@ export default function QuotationProductSheet({
         target.floorName,
         target.roomName,
         1,
+        formData.products.length,
       ),
     };
 
     setFormData((prev) => ({
       ...prev,
-      products: [...prev.products, newProduct],
+      products: addCatalogShare(prev.products, newProduct, target, uuidv4()),
     }));
   };
 
@@ -966,18 +1130,23 @@ export default function QuotationProductSheet({
     [formData.products],
   );
 
+  const duplicateLocation = (floorId, roomId = null) => {
+    setFormData(previous => {
+      const result = duplicateQuotationLocation(previous.floors, previous.products, floorId, roomId, uuidv4);
+      return { ...previous, floors: result.floors, products: result.products };
+    });
+    toast.success(roomId ? 'Room duplicated with its products' : 'Floor duplicated with its rooms and products');
+  };
+
   // ─── Tabs ────────────────────────────────────────────────────────
   // Only ONE Unassigned tab exists, at the top level. Each floor tab
-  // shows just its rooms — no per-floor "Unassigned" sub-tab, since a
-  // floor with no room is never a valid place for an item to live.
+  // shows just its rooms. Floor and room tabs carry rename/delete icons.
   const tabItems = [
     {
       key: UNASSIGNED,
       closable: false,
       label: `Unassigned${
-        productsBySection[UNASSIGNED]?.length
-          ? ` (${productsBySection[UNASSIGNED].length})`
-          : ""
+        productsBySection[UNASSIGNED]?.length ? ` (${productsBySection[UNASSIGNED].length})` : ''
       }`,
       children: (
         <SheetSection
@@ -990,35 +1159,40 @@ export default function QuotationProductSheet({
           onSplitShare={splitShare}
           onRemove={removeProductFromLocation}
           onAddOption={onAddOption}
+          onUploadImage={onUploadImage}
           onReorder={reorderSection}
+          onAddProduct={(product) => addFromCatalog(product, UNASSIGNED_TARGET)}
         />
       ),
     },
     ...formData.floors.map((floor) => {
       const rooms = floor.rooms || [];
       const total = rooms.reduce(
-        (sum, r) =>
-          sum +
-          (productsBySection[sectionKey(floor.floorId, r.roomId)]?.length || 0),
+        (sum, r) => sum + (productsBySection[sectionKey(floor.floorId, r.roomId)]?.length || 0),
         0,
       );
 
+      // Floor with no rooms yet
       if (!rooms.length) {
         return {
           key: floor.floorId,
           closable: false,
-          label: `🏢 ${floor.floorName}`,
+          label: (
+            <TabLabel
+              text={`🏢 ${floor.floorName}`}
+              onEdit={() => onEditFloor?.(floor)}
+              onDuplicate={() => duplicateLocation(floor.floorId)}
+              onDelete={() => onDeleteFloor?.(floor)}
+            />
+          ),
           children: (
-            <div style={{ padding: 12 }}>
+            <div className="fv2-quotationproductsheet-7578ce9763">
               <Alert
                 message="Add a room to this floor before assigning items"
                 type="info"
                 showIcon
                 action={
-                  <Button
-                    size="small"
-                    onClick={() => onAddRoom?.(floor.floorId)}
-                  >
+                  <Button size="small" onClick={() => onAddRoom?.(floor.floorId)}>
                     Add Room
                   </Button>
                 }
@@ -1034,9 +1208,14 @@ export default function QuotationProductSheet({
         return {
           key: room.roomId,
           closable: false,
-          label: `🛏️ ${room.roomName}${
-            roomProducts.length ? ` (${roomProducts.length})` : ""
-          }`,
+          label: (
+            <TabLabel
+              text={`🛏️ ${room.roomName}${roomProducts.length ? ` (${roomProducts.length})` : ''}`}
+              onEdit={() => onEditRoom?.(floor.floorId, room)}
+              onDuplicate={() => duplicateLocation(floor.floorId, room.roomId)}
+              onDelete={() => onDeleteRoom?.(floor.floorId, room)}
+            />
+          ),
           children: (
             <SheetSection
               title={room.roomName}
@@ -1047,7 +1226,16 @@ export default function QuotationProductSheet({
               onSplitShare={splitShare}
               onRemove={removeProductFromLocation}
               onAddOption={onAddOption}
+              onUploadImage={onUploadImage}
               onReorder={reorderSection}
+              onAddProduct={(product) =>
+                addFromCatalog(product, {
+                  floorId: floor.floorId,
+                  floorName: floor.floorName,
+                  roomId: room.roomId,
+                  roomName: room.roomName,
+                })
+              }
             />
           ),
         };
@@ -1056,11 +1244,18 @@ export default function QuotationProductSheet({
       return {
         key: floor.floorId,
         closable: false,
-        label: `🏢 ${floor.floorName}${total ? ` (${total})` : ""}`,
+        label: (
+          <TabLabel
+            text={`🏢 ${floor.floorName}${total ? ` (${total})` : ''}`}
+            onEdit={() => onEditFloor?.(floor)}
+            onDuplicate={() => duplicateLocation(floor.floorId)}
+              onDelete={() => onDeleteFloor?.(floor)}
+          />
+        ),
         children: (
           <div className="qs-floor-sheet">
             <Tabs
-              activeKey={activeRoomTab[floor.floorId] || rooms[0].roomId}
+              activeKey={currentRoomKeyFor(floor)}
               onChange={(key) =>
                 setActiveRoomTab((prev) => ({
                   ...prev,
@@ -1068,7 +1263,7 @@ export default function QuotationProductSheet({
                 }))
               }
               onEdit={(targetKey, action) => {
-                if (action === "add") onAddRoom?.(floor.floorId);
+                if (action === 'add') onAddRoom?.(floor.floorId);
               }}
               items={roomTabItems}
               type="editable-card"
@@ -1095,16 +1290,16 @@ export default function QuotationProductSheet({
         />
         {(searchTerm || searchResult.length > 0) && (
           <Text className="qs-catalog-list-label">
-            Click “+” to add a result into the floor/room tab you're viewing
-            below
+            Click "+" to add a result into the floor/room tab you're viewing. If it is already
+            there, one more quantity is added.
           </Text>
         )}
         <div className="qs-catalog-list-horizontal">
           {isSearching ? (
-            <Spin size="small" style={{ margin: "0 16px" }} />
+            <Loader className="fv2-quotationproductsheet-fdc34dabd4" size="small" />
           ) : searchResult.length === 0 ? (
             <Text type="secondary" className="qs-catalog-empty-hint">
-              {searchTerm ? "No products found" : "Type to search the catalog"}
+              {searchTerm ? 'No products found' : 'Type to search the catalog'}
             </Text>
           ) : (
             searchResult.map((p) => {
@@ -1125,10 +1320,10 @@ export default function QuotationProductSheet({
 
       <div className="qs-workbook-body">
         <Tabs
-          activeKey={activeTab}
+          activeKey={safeActiveTab}
           onChange={setActiveTab}
           onEdit={(targetKey, action) => {
-            if (action === "add") onAddFloor?.();
+            if (action === 'add') onAddFloor?.();
           }}
           items={tabItems}
           type="editable-card"
@@ -1136,6 +1331,12 @@ export default function QuotationProductSheet({
           addIcon={<PlusOutlined />}
         />
       </div>
+      {imageUploadProduct && (
+        <QuotationProductImageModal
+          product={imageUploadProduct}
+          onClose={() => setImageUploadProduct(null)}
+        />
+      )}
     </div>
   );
 }

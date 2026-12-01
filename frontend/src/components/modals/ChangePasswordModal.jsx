@@ -1,7 +1,10 @@
+import ModalShell from '../Common/ModalShell';
+import './ChangePasswordModal.styles.css';
 // src/components/settings/ChangePasswordModal.jsx
-import React from "react";
-import { Modal, Form, Input, Button, message } from "antd";
-import { useChangePasswordMutation } from "../../api/authApi";
+import React from 'react';
+import { Form, Input } from 'antd';
+import { toast } from 'sonner';
+import { useChangePasswordMutation } from '../../api/authApi';
 
 const ChangePasswordModal = ({ visible, onClose }) => {
   const [form] = Form.useForm();
@@ -14,23 +17,31 @@ const ChangePasswordModal = ({ visible, onClose }) => {
         newPassword: values.newPassword,
       }).unwrap();
 
-      message.success("Password changed successfully!");
+      toast.success('Password changed successfully!');
       form.resetFields();
       onClose();
     } catch (error) {
-      message.error(error?.data?.message || "Failed to change password");
+      toast.error(error?.data?.message || 'Failed to change password');
     }
   };
 
   return (
-    <Modal
+    <ModalShell
       title="Change Password"
       open={visible}
       onCancel={() => {
         form.resetFields();
         onClose();
       }}
-      footer={null}
+      onOk={() => form.submit()}
+      okText={<>Save Changes</>}
+      onCancelButton={() => {
+        form.resetFields();
+        onClose();
+      }}
+      confirmLoading={isLoading}
+      okButtonProps={{ disabled: isLoading }}
+      cancelButtonProps={{ className: 'fv2-changepasswordmodal-af7645dc97' }}
       width={500}
       destroyOnClose
     >
@@ -38,9 +49,7 @@ const ChangePasswordModal = ({ visible, onClose }) => {
         <Form.Item
           name="currentPassword"
           label="Current Password"
-          rules={[
-            { required: true, message: "Please enter your current password" },
-          ]}
+          rules={[{ required: true, message: 'Please enter your current password' }]}
         >
           <Input.Password placeholder="Enter current password" />
         </Form.Item>
@@ -49,34 +58,14 @@ const ChangePasswordModal = ({ visible, onClose }) => {
           name="newPassword"
           label="New Password"
           rules={[
-            { required: true, message: "Please enter a new password" },
-            { min: 6, message: "Password must be at least 6 characters" },
+            { required: true, message: 'Please enter a new password' },
+            { min: 6, message: 'Password must be at least 6 characters' },
           ]}
         >
           <Input.Password placeholder="Enter new password" />
         </Form.Item>
-
-        <Form.Item style={{ marginBottom: 0, textAlign: "right" }}>
-          <Button
-            onClick={() => {
-              form.resetFields();
-              onClose();
-            }}
-            style={{ marginRight: 8 }}
-          >
-            Cancel
-          </Button>
-          <Button
-            type="primary"
-            htmlType="submit"
-            loading={isLoading}
-            disabled={isLoading}
-          >
-            Save Changes
-          </Button>
-        </Form.Item>
       </Form>
-    </Modal>
+    </ModalShell>
   );
 };
 

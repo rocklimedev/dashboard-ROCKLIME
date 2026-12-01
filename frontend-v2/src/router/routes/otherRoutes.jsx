@@ -20,9 +20,6 @@ const DocumentFormats = lazy(() =>
     default: m.DocumentFormats,
   })),
 );
-const OrganiseApps = lazy(() =>
-  import('../../concepts/Settings/AdminConfiguration').then((m) => ({ default: m.OrganiseApps })),
-);
 export const otherRoutes = [
   {
     path: '/settings/document-formats',
@@ -34,7 +31,7 @@ export const otherRoutes = [
     path: '/settings/apps',
     name: 'Organise apps',
     isSidebarActive: false,
-    element: <OrganiseApps />,
+    element: <Navigate to="/roles-permission/apps" replace />,
   },
   { path: '/apps', name: 'Apps', isSidebarActive: false, element: <AppsHome /> },
   {

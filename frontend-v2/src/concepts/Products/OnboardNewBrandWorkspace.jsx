@@ -1,3 +1,5 @@
+import { DEVELOPER_ROLE } from '../../apps/registry';
+import { useRoles } from '../../utils/useCan';
 import ModalShell from '../../components/Common/ModalShell';
 import './OnboardNewBrandWorkspace.styles.css';
 import { useRef, useState } from 'react';
@@ -56,6 +58,7 @@ const aliases = {
 };
 
 export default function OnboardNewBrandWorkspace() {
+  const developer = useRoles().includes(DEVELOPER_ROLE);
   const { data: brands = [] } = useGetAllBrandsQuery();
   const { data: metas = [], isLoading: loadingMetadata } = useGetAllProductMetaQuery();
   const [workbook, setWorkbook] = useState(null);
@@ -277,9 +280,11 @@ export default function OnboardNewBrandWorkspace() {
           <Link to="/inventory/list">
             <Button icon={<ArrowLeftOutlined />}>Inventory</Button>
           </Link>
-          <Link to="/settings/maintenance">
-            <Button>Maintenance tools</Button>
-          </Link>
+          {developer && (
+            <Link to="/settings/maintenance">
+              <Button>Maintenance tools</Button>
+            </Link>
+          )}
           <Button icon={<FileExcelOutlined />} onClick={template}>
             Download template
           </Button>

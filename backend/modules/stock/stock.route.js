@@ -8,6 +8,7 @@ router.use(auth);
 // Reading stock needs "inventory" view; any change needs "inventory" edit.
 router.use(
   guardModule('inventory', [
+    { method: 'GET', path: /^\/ops\/gate-passes$/, module: 'orders', action: 'view' },
     { method: 'GET', path: /^\/orders\//, module: 'orders', action: 'view' },
     { method: 'POST', path: /^\/availability$/, action: 'view' },
     { method: 'POST', path: /./, action: 'edit' },

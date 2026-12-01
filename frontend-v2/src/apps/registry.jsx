@@ -44,7 +44,10 @@ import {
   CheckSquareOutlined,
 } from '@ant-design/icons';
 
+export const DEVELOPER_ROLE = 'DEVELOPER';
 export const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN', 'DEVELOPER'];
+
+const DISPATCH_PATHS = ['/operations/gate-passes', '/orders/dispatch', '/dispatch/', '/disptach'];
 
 export const APPS = [
   {
@@ -93,7 +96,7 @@ export const APPS = [
     icon: <img className="cm-app-icon-image" src={ordersIcon} alt="" aria-hidden="true" />,
     module: 'orders',
     home: '/orders/list',
-    match: ['/orders/list', '/orders/from-quotation', '/order/', '/cart/order'],
+    match: ['/orders/list', '/orders/from-quotation', '/order/', '/cart/order', ...DISPATCH_PATHS],
     shared: ['/customer/', '/quotation/'],
     items: [
       { label: 'All orders', to: '/orders/list', icon: <UnorderedListOutlined /> },
@@ -112,29 +115,6 @@ export const APPS = [
         action: 'write',
         icon: <PlusCircleOutlined />,
       },
-    ],
-  },
-  {
-    key: 'operations',
-    name: 'Operations',
-    description: 'Dispatch, receiving, live stock and imports',
-    color: '#08979c',
-    icon: <img className="cm-app-icon-image" src={operationsIcon} alt="" aria-hidden="true" />,
-    module: 'inventory',
-    home: '/operations',
-    match: [
-      '/operations',
-      '/inventory/',
-      '/bulk-import',
-      '/jobs/',
-      '/job/',
-      '/orders/dispatch',
-      '/dispatch/',
-      '/disptach',
-    ],
-    shared: ['/order/', '/orders/list', '/product/', '/po/', '/disptach'],
-    items: [
-      { label: 'Today', to: '/operations', icon: <HomeOutlined /> },
       {
         section: 'Dispatch',
         label: 'Gate passes',
@@ -148,6 +128,20 @@ export const APPS = [
         module: 'orders',
         icon: <HistoryOutlined />,
       },
+    ],
+  },
+  {
+    key: 'operations',
+    name: 'Operations',
+    description: 'Receiving and live stock',
+    color: '#08979c',
+    icon: <img className="cm-app-icon-image" src={operationsIcon} alt="" aria-hidden="true" />,
+    module: 'inventory',
+    home: '/operations',
+    match: ['/operations', '/inventory/'],
+    shared: ['/order/', '/orders/list', '/product/', '/po/'],
+    items: [
+      { label: 'Today', to: '/operations', icon: <HomeOutlined /> },
       { section: 'Stock', label: 'Live stock', to: '/inventory/list', icon: <DatabaseOutlined /> },
       {
         label: 'Receive goods',
@@ -163,15 +157,6 @@ export const APPS = [
       },
       { label: 'Movements', to: '/inventory/list?tab=movements', icon: <SwapOutlined /> },
       { label: 'Godowns', to: '/inventory/list?tab=godowns', icon: <BankOutlined /> },
-      {
-        section: 'Imports',
-        label: 'Bulk import',
-        to: '/inventory/import',
-        module: 'products',
-        action: 'write',
-        icon: <ImportOutlined />,
-      },
-      { label: 'Import jobs', to: '/jobs/list', module: 'jobs', icon: <HistoryOutlined /> },
     ],
   },
   {
@@ -203,20 +188,12 @@ export const APPS = [
   {
     key: 'catalogue',
     name: 'Catalogue',
-    description: 'Products, inventory, brands and categories',
+    description: 'Products, inventory and brand catalogues',
     color: '#531dab',
     icon: <img className="cm-app-icon-image" src={catalogueIcon} alt="" aria-hidden="true" />,
     module: 'products',
     home: '/category-selector',
-    match: [
-      '/catalogues',
-      '/inventory/products',
-      '/category-selector',
-      '/store/',
-      '/meta/',
-      '/categories-keywords',
-      '/product/',
-    ],
+    match: ['/catalogues', '/inventory/products', '/category-selector', '/store/', '/product/'],
     items: [
       { label: 'Products', to: '/category-selector', icon: <AppstoreOutlined /> },
       {
@@ -228,18 +205,6 @@ export const APPS = [
       },
       { label: 'Brand catalogues', to: '/catalogues', icon: <BookOutlined /> },
       { label: 'Add product', to: '/product/add', action: 'write', icon: <PlusCircleOutlined /> },
-      {
-        label: 'Brands, groups & vendors',
-        to: '/meta/list',
-        module: 'brands',
-        icon: <TagsOutlined />,
-      },
-      {
-        label: 'Categories & keywords',
-        to: '/categories-keywords/list',
-        module: 'categories',
-        icon: <ApartmentOutlined />,
-      },
     ],
   },
   {
@@ -277,7 +242,7 @@ export const APPS = [
   {
     key: 'settings',
     name: 'Admin Console',
-    description: 'Customers, users, roles, activity logs, company and document formats',
+    description: 'Customers, roles, company settings and catalogue administration',
     color: '#434343',
     icon: <img className="cm-app-icon-image" src={adminIcon} alt="" aria-hidden="true" />,
     home: '/settings/company',
@@ -289,6 +254,8 @@ export const APPS = [
       '/customers',
       '/customer/',
       '/activity-logs',
+      '/meta/',
+      '/categories-keywords',
     ],
     items: [
       {
@@ -303,7 +270,6 @@ export const APPS = [
         adminOnly: true,
         icon: <FilePdfOutlined />,
       },
-      { label: 'Organise apps', to: '/settings/apps', adminOnly: true, icon: <AppstoreOutlined /> },
       {
         section: 'Customers',
         label: 'All customers',
@@ -338,9 +304,41 @@ export const APPS = [
         icon: <HistoryOutlined />,
       },
       {
+        section: 'Catalogue',
+        label: 'Brands, groups & vendors',
+        to: '/meta/list',
+        module: 'brands',
+        icon: <TagsOutlined />,
+      },
+      {
+        label: 'Categories & keywords',
+        to: '/categories-keywords/list',
+        module: 'categories',
+        icon: <ApartmentOutlined />,
+      },
+    ],
+  },
+  {
+    key: 'devops',
+    name: 'DevOps',
+    description: 'Bulk imports, import jobs and maintenance tools',
+    color: '#1677ff',
+    icon: <ToolOutlined />,
+    developerOnly: true,
+    home: '/inventory/import',
+    match: ['/inventory/import', '/bulk-import', '/jobs/', '/job/', '/settings/maintenance'],
+    items: [
+      {
+        label: 'Bulk import',
+        to: '/inventory/import',
+        module: 'products',
+        action: 'write',
+        icon: <ImportOutlined />,
+      },
+      { label: 'Import jobs', to: '/jobs/list', module: 'jobs', icon: <HistoryOutlined /> },
+      {
         label: 'Maintenance tools',
         to: '/settings/maintenance',
-        adminOnly: true,
         icon: <ToolOutlined />,
       },
     ],
@@ -389,6 +387,7 @@ export function visibleApps(can, roles = [], configuration) {
   const allowed = (x) =>
     (!x.adminOnly || admin) && (!x.module || can(x.module, x.action || 'view'));
   return configuredApps(configuration, roles)
+    .filter((app) => roles.includes(DEVELOPER_ROLE) || !isDeveloperPath(app.home))
     .map((app) => {
       const items = app.items.filter((i) =>
         allowed({ ...i, module: i.module || app.module, action: i.action }),
@@ -407,6 +406,17 @@ export function visibleApps(can, roles = [], configuration) {
       (app) =>
         app.items.length && (!app.adminOnly || admin) && (!app.module || can(app.module, 'view')),
     );
+}
+
+export function isDeveloperPath(url) {
+  const [path] = url.split('?');
+  return Boolean(
+    APPS.find((app) => app.developerOnly).match.some((prefix) =>
+      prefix.endsWith('/')
+        ? path.startsWith(prefix)
+        : path === prefix || path.startsWith(prefix + '/'),
+    ),
+  );
 }
 
 const longest = (apps, pathname, key) => {
@@ -429,13 +439,21 @@ const longest = (apps, pathname, key) => {
  */
 export function appForPath(pathname, apps = APPS, search = '', currentKey = null) {
   const here = pathname + (search || '');
-  const exact = apps.find((app) => (app.items || []).some((i) => i.to === here));
+  const exact =
+    apps.find((app) => (app.items || []).some((i) => i.to === here)) ||
+    apps.find((app) => (app.items || []).some((i) => i.to === pathname));
   if (exact) return exact;
+  const owner = longest(apps, pathname, 'match');
+  if (
+    owner?.developerOnly ||
+    (owner?.key === 'orders' && DISPATCH_PATHS.some((prefix) => pathname.startsWith(prefix)))
+  )
+    return owner;
   const current = currentKey && apps.find((a) => a.key === currentKey);
   if (
     current &&
     [...(current.match || []), ...(current.shared || [])].some((m) => pathname.startsWith(m))
   )
     return current;
-  return longest(apps, pathname, 'match') || longest(apps, pathname, 'shared');
+  return owner || longest(apps, pathname, 'shared');
 }

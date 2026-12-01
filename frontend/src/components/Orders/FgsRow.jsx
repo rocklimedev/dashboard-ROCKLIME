@@ -1,14 +1,11 @@
+import './FgsRow.styles.css';
 // src/components/purchase/FGSRow.jsx
-import React from "react";
-import { Link } from "react-router-dom";
-import { Tag, Select, Button, Dropdown, Menu } from "antd";
-import {
-  EditOutlined,
-  DeleteOutlined,
-  MoreOutlined,
-} from "@ant-design/icons";
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { Tag, Select, Button, Dropdown, Menu } from 'antd';
+import { EditOutlined, DeleteOutlined, MoreOutlined } from '@ant-design/icons';
 
-import PermissionGate from "../../context/PermissionGate";
+import PermissionGate from '../../context/PermissionGate';
 
 const FGSRow = ({
   fgs,
@@ -27,17 +24,14 @@ const FGSRow = ({
   getFGSStatusColor,
 }) => {
   const createdByDisplay = fgs?.createdBy ? (
-    fgs.createdBy.name ||
-    fgs.createdBy.email ||
-    fgs.createdBy.username ||
-    "—"
+    fgs.createdBy.name || fgs.createdBy.email || fgs.createdBy.username || '—'
   ) : (
-    <span style={{ color: "#999", fontStyle: "italic" }}>—</span>
+    <span className="fv2-fgsrow-1c4fbec42f">—</span>
   );
 
   const serial = (filters.page - 1) * filters.limit + idx + 1;
-  const vendorName = vendorMap[fgs.vendorId] || "—";
-  const status = fgs.status || "draft";
+  const vendorName = vendorMap[fgs.vendorId] || '—';
+  const status = fgs.status || 'draft';
 
   return (
     <tr key={fgs.id}>
@@ -49,9 +43,10 @@ const FGSRow = ({
         <PermissionGate api="write" module="field_guided_sheets">
           {editingFGSStatusId === fgs.id ? (
             <Select
+              className="fv2-fgsrow-9dca2aba7f"
               value={status}
               onChange={(val) => handleFGSStatusChange(fgs.id, val)}
-              style={{ width: 140 }}
+
               loading={isUpdatingFGSStatus}
               autoFocus
               size="small"
@@ -69,12 +64,9 @@ const FGSRow = ({
               onClick={() => setEditingFGSStatusId(fgs.id)}
             >
               <span
-                className={`priority-badge status-${status}`}
+                className={`priority-badge status-${status}` + ' fv2-fgsrow-695bf80881'}
                 style={{
-                  padding: "4px 10px",
-                  borderRadius: "4px",
-                  fontSize: "13px",
-                  fontWeight: 500,
+                  borderRadius: '4px',
                   backgroundColor: getFGSStatusBg(status),
                   color: getFGSStatusColor(status),
                   border: `1px solid #ef9a9a`,
@@ -82,31 +74,24 @@ const FGSRow = ({
               >
                 {status.charAt(0).toUpperCase() + status.slice(1)}
               </span>
-              <EditOutlined style={{ fontSize: "14px" }} />
+              <EditOutlined className="fv2-fgsrow-3bb21dfc5b" />
             </div>
           )}
         </PermissionGate>
       </td>
       <td>{vendorName}</td>
-      <td>{fgs.totalAmount ? `Rs. ${fgs.totalAmount}` : "—"}</td>
-      <td>
-        {fgs.orderDate
-          ? new Date(fgs.orderDate).toLocaleDateString("en-IN")
-          : "—"}
-      </td>
+      <td>{fgs.totalAmount ? `Rs. ${fgs.totalAmount}` : '—'}</td>
+      <td>{fgs.orderDate ? new Date(fgs.orderDate).toLocaleDateString('en-IN') : '—'}</td>
       <td>
         {fgs.expectDeliveryDate
-          ? new Date(fgs.expectDeliveryDate).toLocaleDateString("en-IN")
-          : "—"}
+          ? new Date(fgs.expectDeliveryDate).toLocaleDateString('en-IN')
+          : '—'}
       </td>
       <td>{createdByDisplay}</td>
       <td>
         <div className="d-flex gap-2">
           <PermissionGate api="edit" module="field_guided_sheets">
-            <EditOutlined
-              style={{ cursor: "pointer" }}
-              onClick={() => handleEditFGS(fgs)}
-            />
+            <EditOutlined className="fv2-fgsrow-cb158fae2c" onClick={() => handleEditFGS(fgs)} />
           </PermissionGate>
 
           <PermissionGate api="delete" module="field_guided_sheets">
@@ -121,10 +106,10 @@ const FGSRow = ({
                   >
                     Delete
                   </Menu.Item>
-                  {status === "approved" && (
+                  {status === 'approved' && (
                     <Menu.Item
                       key="convert"
-                      icon={<span style={{ color: "#e31e24" }}>→</span>}
+                      icon={<span className="fv2-fgsrow-07b004af9d">→</span>}
                       onClick={() => handleConvertToPO(fgs.id, fgs.fgsNumber)}
                     >
                       Convert to PO
@@ -132,7 +117,7 @@ const FGSRow = ({
                   )}
                 </Menu>
               }
-              trigger={["click"]}
+              trigger={['click']}
             >
               <Button type="text" icon={<MoreOutlined />} />
             </Dropdown>
