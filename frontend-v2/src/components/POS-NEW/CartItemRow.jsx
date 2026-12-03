@@ -263,7 +263,9 @@ const CartItemRow = ({
           </Text>
 
           <div className="fv2-cartitemrow-1fbc87ccc0">
-            {companyCode && <Text type="secondary">Company code {companyCode}</Text>}
+            {companyCode && (
+              <Text type="secondary" style={{ marginInlineEnd: 8 }}>{companyCode}</Text>
+            )}
             <Text type="success">₹{Number(item?.price || 0).toLocaleString()}</Text>
             {isOption && (
               <Tag className="fv2-cartitemrow-318bf3c263" color="orange">
