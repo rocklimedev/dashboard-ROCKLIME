@@ -23,11 +23,23 @@ export const crmApi = baseApi.injectEndpoints({
     }),
     getCrmDeal: builder.query({
       query: (id) => `/crm/deals/${id}`,
-      providesTags: (r, e, id) => ['Crm', { type: 'Crm', id }],
+      providesTags: (r, e, id) => ['Crm', { type: 'Crm', id }, 'Quotations', 'Orders', 'OrderDispatches', 'Invoices'],
     }),
     getCustomerDeals: builder.query({
       query: (customerId) => `/crm/customer/${customerId}`,
       providesTags: ['Crm'],
+    }),
+    getDocumentDeals: builder.query({
+      query: ({ type, documentId }) => `/crm/documents/${type}/${encodeURIComponent(documentId)}`,
+      providesTags: ['Crm', 'Quotations', 'Orders', 'OrderDispatches', 'Invoices'],
+    }),
+    linkDealDocument: builder.mutation({
+      query: ({ id, type, documentId }) => ({
+        url: `/crm/deals/${id}/documents`,
+        method: 'POST',
+        body: { type, documentId },
+      }),
+      invalidatesTags: ['Crm'],
     }),
     getCrmTasks: builder.query({
       query: (params) => `/crm/tasks${qs(params)}`,
@@ -103,7 +115,7 @@ export const crmApi = baseApi.injectEndpoints({
       invalidatesTags: ['Crm'],
     }),
     dealCustomer: builder.mutation({
-      query: (id) => ({ url: `/crm/deals/${id}/customer`, method: 'POST' }),
+      query: ({ id, customerId }) => ({ url: `/crm/deals/${id}/customer`, method: 'POST', body: { customerId } }),
       invalidatesTags: ['Crm', 'Customers'],
     }),
     linkDealQuotation: builder.mutation({
@@ -140,6 +152,8 @@ export const {
   useGetCrmDealsQuery,
   useGetCrmDealQuery,
   useGetCustomerDealsQuery,
+  useGetDocumentDealsQuery,
+  useLinkDealDocumentMutation,
   useGetCrmTasksQuery,
   useCreateDealMutation,
   useUpdateDealMutation,

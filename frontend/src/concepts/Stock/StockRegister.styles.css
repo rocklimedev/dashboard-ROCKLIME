@@ -1,0 +1,26 @@
+.stock-register-toolbar,
+.stock-register-summary {
+  margin-bottom: 16px;
+}
+
+.stock-register-summary {
+  background: #f2f2f2;
+  border-inline-start: 2px solid #e71921;
+  padding: 10px 14px 2px;
+}
+
+.stock-register .ant-table-thead > tr > th {
+  background: #1a1a1a;
+  color: #fff;
+}
+
+.stock-register .ant-table-tbody > tr:nth-child(even) > td {
+  background: #f5f5f5;
+}
+
+.stock-register .stock-register-item {
+  height: auto;
+  padding: 0;
+  text-align: start;
+  white-space: normal;
+}

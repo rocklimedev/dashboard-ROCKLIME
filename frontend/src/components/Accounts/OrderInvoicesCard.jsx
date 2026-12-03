@@ -1,6 +1,7 @@
 import ModalShell from '../Common/ModalShell';
 import './OrderInvoicesCard.styles.css';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Alert,
   Button,
@@ -115,7 +116,7 @@ export default function OrderInvoicesCard({ orderId }) {
               render: (v, r) => (
                 <Space size={4}>
                   <Text delete={r.status === 'CANCELLED'} strong={r.status === 'ISSUED'}>
-                    {v}
+                    <Link to={`/order/invoices/${r.id}`}>{v}</Link>
                   </Text>
                   {r.status === 'CANCELLED' && (
                     <Tooltip title={r.cancelReason}>

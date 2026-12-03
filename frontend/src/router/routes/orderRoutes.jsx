@@ -1,13 +1,68 @@
 import { lazy } from 'react';
 // src/routes/orderRoutes.js
-import { FaFileAlt, FaUsers } from 'react-icons/fa';
+import { FaFileAlt } from 'react-icons/fa';
 const AddNewOrder = lazy(() => import('../../concepts/Order/AddNewOrder'));
 const OrderPage = lazy(() => import('../../concepts/Order/Orderpage'));
 const OrderWrapper = lazy(() => import('../../concepts/Order/OrderWrapper'));
 const DispatchDetails = lazy(() => import('../../concepts/Order/DispatchDetails'));
 const DispatchHistory = lazy(() => import('../../concepts/Order/DispatchHistory'));
+const InvoiceDetails = lazy(() => import('../../concepts/Order/InvoiceDetails'));
+const DeliveryChallans = lazy(() => import('../../concepts/Order/DeliveryChallans'));
+const DeliveryChallanDetails = lazy(() =>
+  import('../../concepts/Order/DeliveryChallans').then(({ DeliveryChallanDetails }) => ({
+    default: DeliveryChallanDetails,
+  })),
+);
+
+const GatePasses = lazy(() => import('../../concepts/Order/GatePasses'));
+const GatePassPage = lazy(() =>
+  import('../../concepts/Order/GatePasses').then(({ GatePassPage }) => ({ default: GatePassPage })),
+);
+const GatePassForm = lazy(() => import('../../concepts/Order/GatePassForm'));
 
 export const orderRoutes = [
+  {
+    path: '/orders/delivery-challans',
+    name: 'Delivery Challans',
+    isSidebarActive: false,
+    element: <DeliveryChallans />,
+  },
+  {
+    path: '/orders/delivery-challans/:id',
+    name: 'Delivery Challan Details',
+    isSidebarActive: false,
+    element: <DeliveryChallanDetails />,
+  },
+  {
+    path: '/order/invoices/:id',
+    name: 'Invoice details',
+    isSidebarActive: false,
+    element: <InvoiceDetails />,
+  },
+  {
+    path: '/orders/gate-passes',
+    name: 'Gate passes',
+    isSidebarActive: false,
+    element: <GatePasses />,
+  },
+  {
+    path: '/orders/gate-passes/new',
+    name: 'New gate pass',
+    isSidebarActive: false,
+    element: <GatePassForm />,
+  },
+  {
+    path: '/orders/gate-passes/:id',
+    name: 'Gate pass details',
+    isSidebarActive: false,
+    element: <GatePassPage />,
+  },
+  {
+    path: '/orders/gate-passes/:id/edit',
+    name: 'Edit gate pass',
+    isSidebarActive: false,
+    element: <GatePassForm />,
+  },
   {
     path: '/dispatch/:dispatchId',
     name: 'Dispatch Details',

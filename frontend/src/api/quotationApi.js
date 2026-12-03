@@ -2,6 +2,13 @@ import { baseApi } from '../store/baseApi';
 
 export const quotationApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
+    getQuotationSiteLayout: builder.query({
+      query: ({ customerId, shipTo }) => ({
+        url: '/quotation/site-layout',
+        params: { customerId, ...(shipTo && { shipTo }) },
+      }),
+      providesTags: ['Quotations'],
+    }),
     getAllQuotations: builder.query({
       query: (filters = {}) => {
         const params = new URLSearchParams();
@@ -86,7 +93,7 @@ export const quotationApi = baseApi.injectEndpoints({
         method: 'POST',
         body: newQuotation,
       }),
-      invalidatesTags: ['Quotations'],
+      invalidatesTags: (result, error, body) => result && body.dealId ? ['Quotations', 'Crm'] : ['Quotations'],
     }),
 
     updateQuotation: builder.mutation({
@@ -173,6 +180,7 @@ export const quotationApi = baseApi.injectEndpoints({
 });
 
 export const {
+  useLazyGetQuotationSiteLayoutQuery,
   useGetQuotationExportSettingsQuery,
   useSaveQuotationExportSettingsMutation,
   useGetQuotationDispatchesQuery,

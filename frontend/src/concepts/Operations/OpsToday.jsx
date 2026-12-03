@@ -1,328 +1,343 @@
-import './OpsToday.styles.css';
-import { Link, useNavigate } from 'react-router-dom';
-import { Button, Card, Col, Empty, List, Row, Skeleton, Space, Tag, Typography } from 'antd';
+import { useNavigate } from 'react-router-dom';
+import { Button, Skeleton } from 'antd';
 import {
   CarOutlined,
-  InboxOutlined,
-  EditOutlined,
-  ReloadOutlined,
-  WarningOutlined,
-  FieldTimeOutlined,
   CheckCircleFilled,
+  EditOutlined,
+  ExclamationCircleOutlined,
+  FieldTimeOutlined,
+  InboxOutlined,
+  ProfileOutlined,
+  ReloadOutlined,
+  ToolOutlined,
+  WarningOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { useGetOpsBoardQuery } from '../../api/stockApi';
 import useCan from '../../utils/useCan';
 import { MOVEMENT_LABELS, signed } from '../../components/Stock/stockLabels';
-import './operations.css';
+import InventoryShell from './InventoryShell';
+import './inventory.css';
 
-const { Title, Text } = Typography;
-const due = (d) => {
-  if (!d) return 'no due date';
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** Plain wording for due dates: "2 days late", "Due today", "Due 9 Dec". */
+const dueText = (d) => {
+  if (!d) return 'No due date';
   const n = dayjs(d).startOf('day').diff(dayjs().startOf('day'), 'day');
-  return n < 0
-    ? `${-n}d late`
-    : n === 0
-      ? 'due today'
-      : n === 1
-        ? 'due tomorrow'
-        : `due ${dayjs(d).format('D MMM')}`;
+  if (n < 0) return `${-n} ${-n === 1 ? 'day' : 'days'} late`;
+  if (n === 0) return 'Due today';
+  if (n === 1) return 'Due tomorrow';
+  return `Due ${dayjs(d).format('D MMM')}`;
 };
 
-function Stat({ label, value, to, tone, hint }) {
-  const body = (
-    <div className={`ops-stat ${tone ? `is-${tone}` : ''}`}>
-      <div className="ops-stat__value">{value ?? '—'}</div>
-      <div className="ops-stat__label">{label}</div>
-      {hint && <div className="ops-stat__hint">{hint}</div>}
-    </div>
-  );
-  return to ? <Link to={to}>{body}</Link> : body;
-}
-
-function Panel({ title, icon, to, count, children }) {
+/** A large, labelled button for something that needs doing. */
+function Task({ tone, icon, title, detail, cta, to }) {
+  const navigate = useNavigate();
   return (
-    <Card
-      size="small"
-      className="ops-panel"
-      title={
-        <Space size={6}>
-          {icon}
-          <span>{title}</span>
-          {count != null && <Tag className="fv2-opstoday-cd9e230692">{count}</Tag>}
-        </Space>
-      }
-      extra={to && <Link to={to}>See all</Link>}
+    <button
+      type="button"
+      className={`inv-task ${tone ? `inv-task--${tone}` : ''}`}
+      onClick={() => navigate(to)}
     >
-      {children}
-    </Card>
+      <span className="inv-task__icon">{icon}</span>
+      <span className="inv-task__body">
+        <span className="inv-task__title">{title}</span>
+        {detail && <span className="inv-task__detail">{detail}</span>}
+      </span>
+      <span className="inv-task__cta">{cta} →</span>
+    </button>
   );
 }
 
-/** Operations → Today: what the godown has to do, with one click to each job. */
+/** A card with a heading, a count and a "View all" link. */
+function Section({ title, count, viewAllTo, onViewAll, children }) {
+  return (
+    <section className="inv-card">
+      <div className="inv-card__head">
+        <span className="inv-card__title">
+          {title}
+          {count != null && <span className="inv-section__count"> ({count})</span>}
+        </span>
+        {viewAllTo && (
+          <Button type="link" size="small" onClick={() => onViewAll(viewAllTo)}>
+            View all
+          </Button>
+        )}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function NoItems({ text }) {
+  return <div className="inv-empty">{text}</div>;
+}
+
+/** Inventory home: says what to do first, then shows the detail behind it. */
 export default function OpsToday() {
   const navigate = useNavigate();
   const can = useCan();
   const { data, isLoading } = useGetOpsBoardQuery(undefined, { pollingInterval: 60000 });
   const c = data?.counts || {};
+  const toDispatch = data?.toDispatch || [];
+  const onRoad = data?.onRoad || [];
+  const toReceive = data?.toReceive || [];
+  const moves = data?.recentMoves || [];
+
+  // Only tasks that need attention appear, most urgent first.
+  const tasks = [
+    c.late > 0 && {
+      key: 'late',
+      tone: 'danger',
+      icon: <ExclamationCircleOutlined />,
+      title: `${plural(c.late, 'order')} past due`,
+      detail: 'Dispatch these first',
+      cta: 'Review',
+      to: '/orders/list?tab=LATE',
+    },
+    c.toDispatch > 0 && {
+      key: 'dispatch',
+      tone: 'warn',
+      icon: <CarOutlined />,
+      title: `${plural(c.toDispatch, 'order')} to pack and dispatch`,
+      detail: `${c.readyToPack || 0} ready now · ${c.waitingForStock || 0} waiting for stock`,
+      cta: 'Open orders',
+      to: '/orders/list?tab=TODISPATCH',
+    },
+    c.toReceive > 0 && {
+      key: 'receive',
+      tone: null,
+      icon: <InboxOutlined />,
+      title: `${plural(c.toReceive, 'purchase order')} arriving`,
+      detail: 'Record what has come in',
+      cta: 'Receive',
+      to: '/inventory/receive',
+    },
+    c.lowStock > 0 && {
+      key: 'low',
+      tone: 'warn',
+      icon: <WarningOutlined />,
+      title: `${plural(c.lowStock, 'item')} running low`,
+      detail: 'Check before the next order',
+      cta: 'View stock',
+      to: '/inventory/list',
+    },
+    c.damagedPieces > 0 && {
+      key: 'damaged',
+      tone: 'warn',
+      icon: <ToolOutlined />,
+      title: `${plural(c.damagedPieces, 'damaged piece')} to fix or write off`,
+      detail: `${c.damagedProducts || 0} products affected`,
+      cta: 'Review',
+      to: '/inventory/list?filter=damaged',
+    },
+    c.openCounts > 0 && {
+      key: 'counts',
+      tone: null,
+      icon: <ProfileOutlined />,
+      title: `${plural(c.openCounts, 'stock count')} in progress`,
+      detail: 'Finish and approve to update stock',
+      cta: 'Continue',
+      to: '/inventory/stock-workspace',
+    },
+  ].filter(Boolean);
 
   return (
-    <div className="page-wrapper">
-      <div className="content">
-        <div className="ops-head">
-          <div>
-            <Title className="fv2-opstoday-c4a645aa62" level={4}>
-              Today in the godown
-            </Title>
-            <Text type="secondary">{dayjs().format('dddd, D MMMM')}</Text>
-          </div>
-          <Space wrap>
-            <Button
-              type="primary"
-              icon={<EditOutlined />}
-              onClick={() => navigate('/inventory/stock-workspace')}
-            >
-              Stock entry & counts
+    <InventoryShell
+      title="Inventory"
+      subtitle={`${dayjs().format('dddd, D MMMM')} · what needs doing today`}
+      actions={
+        <>
+          {can('purchase_orders', 'view') && (
+            <Button icon={<InboxOutlined />} onClick={() => navigate('/inventory/receive')}>
+              Receive goods
             </Button>
-            {can('purchase_orders', 'view') && (
-              <Button icon={<InboxOutlined />} onClick={() => navigate('/operations/receive')}>
-                Receive goods
-              </Button>
+          )}
+          <Button
+            type="primary"
+            icon={<EditOutlined />}
+            onClick={() => navigate('/inventory/stock-workspace')}
+          >
+            Update stock
+          </Button>
+        </>
+      }
+    >
+      {isLoading ? (
+        <Skeleton active />
+      ) : (
+        <>
+          <section className="inv-section">
+            <h2 className="inv-section__title">To do</h2>
+            {tasks.length ? (
+              <div className="inv-tasks">
+                {tasks.map(({ key, ...task }) => (
+                  <Task key={key} {...task} />
+                ))}
+              </div>
+            ) : (
+              <div className="inv-allclear">
+                <CheckCircleFilled /> Nothing needs attention right now.
+              </div>
             )}
-          </Space>
-        </div>
+          </section>
 
-        {isLoading ? (
-          <Skeleton active />
-        ) : (
-          <>
-            <div className="ops-stats">
-              <Stat
-                label="To dispatch"
-                value={c.toDispatch}
-                to="/orders/list?tab=TODISPATCH"
-                hint={`${c.readyToPack || 0} ready · ${c.waitingForStock || 0} waiting`}
-              />
-              <Stat
-                label="Late"
-                value={c.late}
-                tone={c.late ? 'danger' : null}
-                to="/orders/list?tab=LATE"
-              />
-              <Stat label="On the road" value={c.onRoad} to="/orders/list?tab=TRANSIT" />
-              <Stat label="To receive" value={c.toReceive} to="/operations/receive" />
-              <Stat
-                label="Low stock"
-                value={c.lowStock}
-                tone={c.lowStock ? 'warn' : null}
-                to="/inventory/list"
-              />
-              <Stat
-                label="Damaged"
-                value={c.damagedPieces}
-                hint={c.damagedProducts ? `${c.damagedProducts} products` : null}
-                to="/inventory/list?filter=damaged"
-              />
+          <div className="inv-grid">
+            <Section
+              title="Ready to dispatch"
+              count={c.toDispatch}
+              viewAllTo="/orders/list?tab=TODISPATCH"
+              onViewAll={navigate}
+            >
+              {toDispatch.length ? (
+                toDispatch.slice(0, 8).map((o) => (
+                  <button
+                    key={o.id}
+                    type="button"
+                    className="inv-row"
+                    onClick={() => navigate(`/order/${o.id}`)}
+                  >
+                    <div className="inv-row__main">
+                      <div className="inv-row__title">
+                        #{o.orderNo} · {o.customer || 'No customer'}
+                      </div>
+                      <div className={`inv-row__meta ${o.late ? 'inv-row__meta--late' : ''}`}>
+                        {dueText(o.dueDate)}
+                        {o.priority === 'high' ? ' · High priority' : ''}
+                        {o.status === 'PARTIALLY_DISPATCHED' ? ' · Part sent' : ''}
+                      </div>
+                    </div>
+                    {o.ready ? (
+                      <span className="inv-pill inv-pill--ok">Ready · {o.left} pcs</span>
+                    ) : (
+                      <span className="inv-pill inv-pill--warn">
+                        {o.reserved} of {o.left} in stock
+                      </span>
+                    )}
+                  </button>
+                ))
+              ) : (
+                <NoItems text="No orders waiting to go out." />
+              )}
+            </Section>
+
+            <div className="inv-stack">
+              <Section
+                title="Out for delivery"
+                count={c.onRoad}
+                viewAllTo="/orders/list?tab=TRANSIT"
+                onViewAll={navigate}
+              >
+                {onRoad.length ? (
+                  onRoad.slice(0, 6).map((d) => (
+                    <button
+                      key={d.id}
+                      type="button"
+                      className="inv-row"
+                      onClick={() => navigate(`/order/${d.orderId}`)}
+                    >
+                      <div className="inv-row__main">
+                        <div className="inv-row__title">
+                          #{d.orderNo} · {d.customer || 'No customer'}
+                        </div>
+                        <div className="inv-row__meta">
+                          <FieldTimeOutlined />{' '}
+                          {[
+                            d.vehicleNo,
+                            d.driverName,
+                            dayjs(d.dispatchDate || d.createdAt).format('D MMM, h:mm a'),
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </div>
+                      </div>
+                      <span className="inv-pill inv-pill--info">{d.totalQuantity} pcs</span>
+                    </button>
+                  ))
+                ) : (
+                  <NoItems text="Nothing is out for delivery." />
+                )}
+              </Section>
+
+              <Section
+                title="Arriving from vendors"
+                count={c.toReceive}
+                viewAllTo="/inventory/receive"
+                onViewAll={navigate}
+              >
+                {toReceive.length ? (
+                  toReceive.slice(0, 6).map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className="inv-row"
+                      onClick={() => navigate(`/inventory/receive?po=${p.id}`)}
+                    >
+                      <div className="inv-row__main">
+                        <div className="inv-row__title">
+                          {p.poNumber} · {p.vendor || 'No vendor'}
+                        </div>
+                        <div className={`inv-row__meta ${p.late ? 'inv-row__meta--late' : ''}`}>
+                          {p.expectDeliveryDate
+                            ? `Expected ${dayjs(p.expectDeliveryDate).format('D MMM')}${p.late ? ' (late)' : ''}`
+                            : 'No delivery date given'}
+                          {p.status === 'partial_delivered' ? ' · Part received' : ''}
+                        </div>
+                      </div>
+                      <span className="inv-pill inv-pill--info">Receive</span>
+                    </button>
+                  ))
+                ) : (
+                  <NoItems text="No purchase orders on the way." />
+                )}
+              </Section>
             </div>
+          </div>
 
-            <Row gutter={[14, 14]}>
-              <Col xs={24} lg={12}>
-                <Panel
-                  title="Pack & dispatch"
-                  icon={<CarOutlined />}
-                  count={c.toDispatch}
-                  to="/orders/list?tab=TODISPATCH"
-                >
-                  {data.toDispatch.length ? (
-                    <List
-                      size="small"
-                      dataSource={data.toDispatch}
-                      renderItem={(o) => (
-                        <List.Item
-                          className="ops-row"
-                          onClick={() => navigate(`/order/${o.id}`)}
-                          extra={
-                            o.ready ? (
-                              <Tag color="green" icon={<CheckCircleFilled />}>
-                                Ready · {o.left} pcs
-                              </Tag>
-                            ) : (
-                              <Tag color="orange">
-                                {o.reserved}/{o.left} pcs in stock
-                              </Tag>
-                            )
-                          }
-                        >
-                          <div>
-                            <Text strong>#{o.orderNo}</Text> <Text>{o.customer || '—'}</Text>
-                            <div>
-                              <Text
-                                className="fv2-opstoday-f223443d19"
-                                type={o.late ? 'danger' : 'secondary'}
-                              >
-                                {due(o.dueDate)}
-                                {o.priority === 'high' ? ' · high priority' : ''}
-                                {o.status === 'PARTIALLY_DISPATCHED' ? ' · part sent' : ''}
-                              </Text>
-                            </div>
-                          </div>
-                        </List.Item>
-                      )}
-                    />
-                  ) : (
-                    <Empty
-                      image={Empty.PRESENTED_IMAGE_SIMPLE}
-                      description="Nothing waiting to go out"
-                    />
-                  )}
-                </Panel>
-              </Col>
-
-              <Col xs={24} lg={12}>
-                <Space className="fv2-opstoday-845591578f" direction="vertical" size={14}>
-                  <Panel
-                    title="On the road"
-                    icon={<FieldTimeOutlined />}
-                    count={c.onRoad}
-                    to="/orders/list?tab=TRANSIT"
-                  >
-                    {data.onRoad.length ? (
-                      <List
-                        size="small"
-                        dataSource={data.onRoad.slice(0, 6)}
-                        renderItem={(d) => (
-                          <List.Item
-                            className="ops-row"
-                            onClick={() => navigate(`/order/${d.orderId}`)}
-                            extra={<Text type="secondary">{d.totalQuantity} pcs</Text>}
-                          >
-                            <div>
-                              <Text strong>#{d.orderNo}</Text> <Text>{d.customer || '—'}</Text>
-                              <div>
-                                <Text className="fv2-opstoday-f223443d19" type="secondary">
-                                  {[
-                                    d.vehicleNo,
-                                    d.driverName,
-                                    dayjs(d.dispatchDate || d.createdAt).format('D MMM, h:mm a'),
-                                  ]
-                                    .filter(Boolean)
-                                    .join(' · ')}
-                                </Text>
-                              </div>
-                            </div>
-                          </List.Item>
-                        )}
-                      />
-                    ) : (
-                      <Empty
-                        image={Empty.PRESENTED_IMAGE_SIMPLE}
-                        description="Nothing out for delivery"
-                      />
-                    )}
-                  </Panel>
-
-                  <Panel
-                    title="Arriving from vendors"
-                    icon={<InboxOutlined />}
-                    count={c.toReceive}
-                    to="/operations/receive"
-                  >
-                    {data.toReceive.length ? (
-                      <List
-                        size="small"
-                        dataSource={data.toReceive.slice(0, 6)}
-                        renderItem={(p) => (
-                          <List.Item
-                            className="ops-row"
-                            onClick={() => navigate(`/operations/receive?po=${p.id}`)}
-                            extra={
-                              <Button size="small" type="link">
-                                Receive
-                              </Button>
-                            }
-                          >
-                            <div>
-                              <Text strong>{p.poNumber}</Text> <Text>{p.vendor || '—'}</Text>
-                              <div>
-                                <Text
-                                  className="fv2-opstoday-f223443d19"
-                                  type={p.late ? 'danger' : 'secondary'}
-                                >
-                                  {p.expectDeliveryDate
-                                    ? `expected ${dayjs(p.expectDeliveryDate).format('D MMM')}${p.late ? ' (late)' : ''}`
-                                    : 'no date given'}
-                                  {p.status === 'partial_delivered' ? ' · part received' : ''}
-                                </Text>
-                              </div>
-                            </div>
-                          </List.Item>
-                        )}
-                      />
-                    ) : (
-                      <Empty
-                        image={Empty.PRESENTED_IMAGE_SIMPLE}
-                        description="No purchase orders on the way"
-                      />
-                    )}
-                  </Panel>
-                </Space>
-              </Col>
-
-              <Col xs={24}>
-                <Panel
-                  title="Latest stock movements"
-                  icon={<ReloadOutlined />}
-                  to="/inventory/list?tab=movements"
-                >
-                  {data.recentMoves.length ? (
-                    <List
-                      size="small"
-                      dataSource={data.recentMoves}
-                      renderItem={(x) => {
-                        const ch = x.onHandChange || x.damagedChange;
-                        return (
-                          <List.Item
-                            extra={
-                              <Text strong style={{ color: ch > 0 ? '#389e0d' : '#cf1322' }}>
-                                {signed(ch)}
-                                {x.damagedChange && !x.onHandChange ? ' damaged' : ''}
-                              </Text>
-                            }
-                          >
-                            <div className="fv2-opstoday-e5babd18d1">
-                              <Text>{x.product}</Text>
-                              <div>
-                                <Text className="fv2-opstoday-f223443d19" type="secondary">
-                                  {[
-                                    MOVEMENT_LABELS[x.movement] || x.movement,
-                                    x.refNo,
-                                    x.reason,
-                                    x.user,
-                                    dayjs(x.createdAt).format('D MMM, h:mm a'),
-                                  ]
-                                    .filter(Boolean)
-                                    .join(' · ')}
-                                </Text>
-                              </div>
-                            </div>
-                          </List.Item>
-                        );
-                      }}
-                    />
-                  ) : (
-                    <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No movements yet" />
-                  )}
-                </Panel>
-              </Col>
-            </Row>
-            {c.late > 0 && (
-              <Text className="fv2-opstoday-38c121de85" type="danger">
-                <WarningOutlined /> {c.late} order{c.late > 1 ? 's are' : ' is'} past the due date.
-              </Text>
+          <section className="inv-card" style={{ marginTop: 16 }}>
+            <div className="inv-card__head">
+              <span className="inv-card__title">Recent stock changes</span>
+              <Button
+                type="link"
+                size="small"
+                icon={<ReloadOutlined />}
+                onClick={() => navigate('/inventory/list?tab=movements')}
+              >
+                All movements
+              </Button>
+            </div>
+            {moves.length ? (
+              moves.slice(0, 8).map((x) => {
+                const ch = x.onHandChange || x.damagedChange;
+                return (
+                  <div key={x.id} className="inv-feed-row">
+                    <div>
+                      <div style={{ fontWeight: 600 }}>{x.product}</div>
+                      <div className="inv-feed-row__detail">
+                        {[
+                          MOVEMENT_LABELS[x.movement] || x.movement,
+                          x.reason,
+                          x.user,
+                          dayjs(x.createdAt).format('D MMM, h:mm a'),
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </div>
+                    </div>
+                    <span className={`inv-feed-row__delta ${ch > 0 ? 'is-up' : 'is-down'}`}>
+                      {signed(ch)}
+                      {x.damagedChange && !x.onHandChange ? ' damaged' : ''}
+                    </span>
+                  </div>
+                );
+              })
+            ) : (
+              <NoItems text="No stock changes yet." />
             )}
-          </>
-        )}
-      </div>
-    </div>
+          </section>
+        </>
+      )}
+    </InventoryShell>
   );
 }

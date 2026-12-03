@@ -46,6 +46,7 @@ const getDocumentTypeFromPath = (pathname) => {
 const CartLayout = ({
   children,
   quotationData = { floors: [] },
+  quotationSite,
   handleQuotationChange = () => {},
   quotationWorkspace = null,
   renderToolbar,
@@ -777,6 +778,7 @@ const CartLayout = ({
     handleAssignOptionToParent,
     onCartOrderChange: handleCartOrderChange,
     quotationData,
+    quotationSite,
     handleQuotationChange,
   };
 

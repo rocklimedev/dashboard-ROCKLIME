@@ -77,12 +77,22 @@ test('API locks distinguish Accounts from Orders and cover purchase orders and t
   assert.equal(await checkAppLock({ originalUrl: '/api/settings' }, user), null);
 });
 
-test('Admin Console can be disabled or locked while administrators retain recovery access', async () => {
-  registry = [{ key: 'settings', name: 'Admin Console', enabled: false, lockedRoles: ['SALES'] }];
+test('Customers follow the Deals app lock while administrators retain recovery access', async () => {
+  registry = [{ key: 'crm', name: 'Deals', enabled: false, lockedRoles: ['SALES'] }];
   assert.doesNotThrow(() => validateConfiguration('apps', { entries: registry }));
-  assert.equal((await checkAppLock({ originalUrl: '/api/customers' }, { roles: ['SALES'] })).key, 'settings');
+  assert.equal((await checkAppLock({ originalUrl: '/api/customers' }, { roles: ['SALES'] })).key, 'crm');
   assert.equal(await checkAppLock({ originalUrl: '/api/customers' }, { roles: ['ADMIN'] }), null);
   assert.equal(await checkAppLock({ originalUrl: '/api/settings' }, { roles: ['SALES'] }), null);
+});
+
+test('Command Center locks cover Accounts APIs and leave Orders independent', async () => {
+  registry = [{ key: 'reports', enabled: false }];
+  const user = { roles: ['SALES'] };
+  for (const originalUrl of ['/api/payments', '/api/invoices/123']) {
+    assert.equal((await checkAppLock({ originalUrl }, user)).key, 'reports');
+    assert.equal(await checkAppLock({ originalUrl }, { roles: ['ADMIN'] }), null);
+  }
+  assert.equal(await checkAppLock({ originalUrl: '/api/order/123' }, user), undefined);
 });
 
 test('dispatch history, dispatch details and gate passes follow the Orders app lock', async () => {
@@ -90,9 +100,9 @@ test('dispatch history, dispatch details and gate passes follow the Orders app l
   const urls = [
     '/api/order/dispatch-history',
     '/api/order/dispatch/123',
-    '/api/stock/ops/gate-passes?page=1',
+    '/api/order/gate-passes?page=1',
   ];
-  registry = [{ key: 'operations', enabled: false }];
+  registry = [{ key: 'inventory', enabled: false }];
   for (const originalUrl of urls) {
     assert.equal(await checkAppLock({ originalUrl }, user), undefined);
   }
@@ -100,4 +110,38 @@ test('dispatch history, dispatch details and gate passes follow the Orders app l
   for (const originalUrl of urls) {
     assert.equal((await checkAppLock({ originalUrl }, user)).key, 'orders');
   }
+});
+
+test('legacy Operations entries use the Inventory key and display name', () => {
+  const { normalizeAppEntries } = require('../modules/settings/admin-configuration');
+  assert.deepEqual(normalizeAppEntries([{ key: 'operations', name: 'Operations', enabled: false }]), [
+    { key: 'inventory', name: 'Inventory', enabled: false },
+  ]);
+  assert.deepEqual(normalizeAppEntries([
+    { key: 'inventory', name: 'Operations', lockedRoles: ['SALES'] },
+    { key: 'workshop', name: 'Operations', custom: true },
+  ]), [
+    { key: 'inventory', name: 'Inventory', lockedRoles: ['SALES'] },
+    { key: 'workshop', name: 'Operations', custom: true },
+  ]);
+  // An entry already saved under the new key takes precedence over a legacy one.
+  assert.deepEqual(
+    normalizeAppEntries([
+      { key: 'operations', enabled: false },
+      { key: 'inventory', enabled: true },
+    ]),
+    [{ key: 'inventory', enabled: true }],
+  );
+});
+
+test('saved Reports entries display Command Center without changing locks or custom names', () => {
+  const { normalizeAppEntries } = require('../modules/settings/admin-configuration');
+  assert.deepEqual(
+    normalizeAppEntries([{ key: 'reports', name: 'Reports', enabled: false, lockedRoles: ['SALES'] }]),
+    [{ key: 'reports', name: 'Command Center', enabled: false, lockedRoles: ['SALES'] }],
+  );
+  assert.deepEqual(
+    normalizeAppEntries([{ key: 'reports', name: 'Sales review' }]),
+    [{ key: 'reports', name: 'Sales review' }],
+  );
 });

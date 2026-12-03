@@ -6,6 +6,7 @@ export function reconcileQuotationItems(serverItems, localItems = []) {
     return {
       ...server,
       ...local,
+      ...(server.companyCode ? { companyCode: server.companyCode } : {}),
       id: local?.id || server.id || server.productId,
       productId: server.productId,
       price: server.price,

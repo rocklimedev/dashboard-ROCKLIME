@@ -79,6 +79,10 @@ const OrderDispatch = require('../modules/orders/models/order_dispatch.model')(
   sequelize,
   DataTypes,
 );
+const DeliveryChallan = require('../modules/orders/models/delivery-challan.model')(
+  sequelize,
+  DataTypes,
+);
 
 const OrderActivity = require('../modules/orders/models/order_activity.model')(
   sequelize,
@@ -141,6 +145,7 @@ const StockModels = require('../modules/stock/models/stock.models')(sequelize, D
   Quotation,
   Order,
   OrderDispatch,
+  DeliveryChallan,
   OrderActivity,
 
   // ✅ NEW
@@ -276,6 +281,7 @@ module.exports = {
 
   Order,
   OrderDispatch,
+  DeliveryChallan,
   OrderActivity,
 
   // ✅ NEW

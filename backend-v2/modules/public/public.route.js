@@ -46,10 +46,10 @@ router.get("/inv/:token", async (req, res) => {
 // GET /api/public/gp/:token.pdf — gate pass of one dispatch (for the guard / driver)
 router.get("/gp/:token", async (req, res) => {
   const p = verifyShare(req.params.token);
-  if (!p || p.t !== "gp") return res.status(404).type("text/plain").send("This gate pass link is not valid.");
+  if (!p || !["gp", "manual-gp"].includes(p.t)) return res.status(404).type("text/plain").send("This gate pass link is not valid.");
   try {
     const { buildGatePass } = require("../orders/gate-pass");
-    const { buffer, filename } = await buildGatePass(p.id);
+    const { buffer, filename } = await buildGatePass(p.id, p.t === "manual-gp" ? "manual" : "dispatch");
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Disposition", `inline; filename="${filename}"`);
     res.setHeader("Cache-Control", "private, max-age=60");

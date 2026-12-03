@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Card, Col, DatePicker, Empty, InputNumber, List, Row, Segmented, Space, Statistic, Table, Typography } from 'antd';
 import { toast } from 'sonner';
-import { DownloadOutlined, FilePdfOutlined } from '@ant-design/icons';
+import { DownloadOutlined } from '@ant-design/icons';
 import {
   Bar,
   BarChart,
@@ -122,13 +122,10 @@ export default function ReportsHub() {
         <div className="d-flex justify-content-between align-items-start flex-wrap gap-2">
           <div>
             <Title className="fv2-reportshub-4e5cc84964" level={3}>
-              Reports
+              Command Center
             </Title>
             <Text type="secondary">See any report on screen first, then export it.</Text>
           </div>
-          <Link to="/reports/pdf">
-            <Button icon={<FilePdfOutlined />}>Printable PDF reports</Button>
-          </Link>
         </div>
         <Row className="fv2-reportshub-768efb6258" gutter={16}>
           <Col xs={24} lg={6}>

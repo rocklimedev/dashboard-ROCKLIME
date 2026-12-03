@@ -43,7 +43,7 @@ export default function ZohoConnectionGate({ children }) {
           <Result
             icon={<LockOutlined />}
             title="Zoho is disconnected"
-            subTitle="Please connect Zoho to continue working in CRM. An administrator can connect it from Connectors."
+            subTitle="Please connect Zoho to continue working in Deals. An administrator can connect it from Connectors."
             extra={
               <Space>
                 {profile?.user?.userId && (

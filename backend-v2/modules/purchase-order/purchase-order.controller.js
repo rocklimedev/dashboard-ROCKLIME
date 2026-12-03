@@ -109,6 +109,7 @@ async function generateDailyPONumber(t) {
 
 // PO header fields that come from the form (all optional)
 const { poTotals } = require('../../lib/poMath');
+const { withPoCatalogue, poCatalogueLabel } = require('./po-catalogue');
 function poHeader(body = {}) {
   const out = {};
   const str = (k, n) => {
@@ -471,9 +472,11 @@ exports.getPurchaseOrderById = async (req, res) => {
     if (!po) return res.status(404).json({ message: 'Purchase order not found' });
 
     const items = await fetchPoItems(po.id);
+    const catalogueLabel = poCatalogueLabel(await withPoCatalogue(items, require('../../models')));
 
     return res.json({
       ...po.toJSON(),
+      catalogueLabel,
       ...totalsFields(poTotals({ items, freight: po.freight })),
       items: items.map((item) => ({
         ...item,

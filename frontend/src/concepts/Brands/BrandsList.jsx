@@ -12,12 +12,13 @@ import {
 import { useGetAllProductMetaQuery, useDeleteProductMetaMutation } from '../../api/productMetaApi';
 import { useGetVendorsQuery, useDeleteVendorMutation } from '../../api/vendorApi';
 
-import { Dropdown, Menu, Button, Tooltip, Tabs } from 'antd';
+import { Alert, Dropdown, Menu, Button, Spin, Tooltip, Tabs } from 'antd';
 import { toast } from 'sonner';
 
 import DeleteModal from '../../components/Common/DeleteModal';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import PageHeader from '../../components/Common/PageHeader';
+import useCan from '../../utils/useCan';
 
 // Modals
 import BrandFormModal from '../../components/Brands/BrandFormModal';
@@ -27,11 +28,13 @@ import AddVendorModal from '../../components/POS-NEW/AddVendorModal';
 
 const { TabPane } = Tabs;
 
-const BrandList = () => {
+const BrandList = ({ vendorsOnly = false }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const can = useCan();
+  const canDeleteVendor = can('vendors', 'delete');
 
-  const currentTab = searchParams.get('tab') || 'brands';
+  const currentTab = vendorsOnly ? 'vendors' : searchParams.get('tab') || 'brands';
 
   const [searchTerm, setSearchTerm] = useState('');
   const [activeBrandTab, setActiveBrandTab] = useState('All');
@@ -55,15 +58,24 @@ const BrandList = () => {
   const [deleteId, setDeleteId] = useState(null);
 
   // Queries
-  const { data: brandsData, refetch: refetchBrands } = useGetAllBrandsQuery();
+  const { data: brandsData, refetch: refetchBrands } = useGetAllBrandsQuery(undefined, {
+    skip: vendorsOnly,
+  });
   const {
     data: categoriesData,
     refetch: refetchCategories,
     isFetching: categoriesLoading,
     error: categoriesError,
-  } = useGetBrandParentCategoriesQuery();
-  const { data: metaData, refetch: refetchMeta } = useGetAllProductMetaQuery();
-  const { data: vendorsData, refetch: refetchVendors } = useGetVendorsQuery();
+  } = useGetBrandParentCategoriesQuery(undefined, { skip: vendorsOnly });
+  const { data: metaData, refetch: refetchMeta } = useGetAllProductMetaQuery(undefined, {
+    skip: vendorsOnly,
+  });
+  const {
+    data: vendorsData,
+    refetch: refetchVendors,
+    isLoading: vendorsLoading,
+    error: vendorsError,
+  } = useGetVendorsQuery();
 
   const allBrands = useMemo(() => brandsData?.brands || brandsData || [], [brandsData]);
   const brandParentCategories = useMemo(() => categoriesData || [], [categoriesData]);
@@ -234,27 +246,35 @@ const BrandList = () => {
     <div className="page-wrapper">
       <div className="content">
         <PageHeader
-          title="Brands & Meta Management"
-          subtitle="Manage Brands, Categories, Meta Fields and Vendors"
-          onAdd={() =>
-            activeMainTab === 'brands'
-              ? openBrandModal()
-              : activeMainTab === 'categories'
-                ? openCategoryModal()
-                : activeMainTab === 'meta'
-                  ? openMetaModal()
-                  : openVendorModal()
+          title={vendorsOnly ? 'Vendor list' : 'Brands & Meta Management'}
+          subtitle={vendorsOnly ? undefined : 'Manage Brands, Categories, Meta Fields and Vendors'}
+          addLabel={vendorsOnly ? 'Add vendor' : undefined}
+          onAdd={
+            vendorsOnly
+              ? can('vendors', 'write')
+                ? openVendorModal
+                : undefined
+              : () =>
+                  activeMainTab === 'brands'
+                    ? openBrandModal()
+                    : activeMainTab === 'categories'
+                      ? openCategoryModal()
+                      : activeMainTab === 'meta'
+                        ? openMetaModal()
+                        : openVendorModal()
           }
         />
 
         <div className="card-body">
           {/* Main Tabs */}
-          <Tabs activeKey={activeMainTab} onChange={handleTabChange} className="mb-4">
-            <TabPane tab="Brands" key="brands" />
-            <TabPane tab="Brand Categories" key="categories" />
-            <TabPane tab="Meta Fields" key="meta" />
-            <TabPane tab="Vendors" key="vendors" />
-          </Tabs>
+          {!vendorsOnly && (
+            <Tabs activeKey={activeMainTab} onChange={handleTabChange} className="mb-4">
+              <TabPane tab="Brands" key="brands" />
+              <TabPane tab="Brand Categories" key="categories" />
+              <TabPane tab="Meta Fields" key="meta" />
+              <TabPane tab="Vendors" key="vendors" />
+            </Tabs>
+          )}
 
           {/* Search & Brand Sub-tabs */}
           <ListToolbar
@@ -525,10 +545,23 @@ const BrandList = () => {
                     <th>Vendor ID</th>
                     <th>Vendor Name</th>
                     <th>Associated Brand</th>
-                    <th className="fv2-brandslist-a3fd59d07c">Actions</th>
+                    {canDeleteVendor && <th className="fv2-brandslist-a3fd59d07c">Actions</th>}
                   </tr>
                 </thead>
                 <tbody>
+                  {filteredVendors.length === 0 && (
+                    <tr>
+                      <td colSpan={canDeleteVendor ? 4 : 3}>
+                        {vendorsLoading ? (
+                          <Spin size="small" />
+                        ) : vendorsError ? (
+                          <Alert type="error" showIcon message="Could not load vendors" />
+                        ) : (
+                          'No vendors found'
+                        )}
+                      </td>
+                    </tr>
+                  )}
                   {filteredVendors.map((vendor) => (
                     <tr key={vendor.id}>
                       <td className="text-muted">{vendor.vendorId || '—'}</td>
@@ -544,26 +577,28 @@ const BrandList = () => {
                           '—'
                         )}
                       </td>
-                      <td>
-                        <Dropdown
-                          overlay={
-                            <Menu>
-                              <Menu.Item
-                                danger
-                                onClick={() => openDeleteModal('vendor', vendor.id)}
-                              >
-                                <DeleteOutlined /> Delete
-                              </Menu.Item>
-                            </Menu>
-                          }
-                          trigger={['click']}
-                        >
-                          <Button
-                            type="text"
-                            icon={<MoreOutlined className="fv2-brandslist-463c41f88b" />}
-                          />
-                        </Dropdown>
-                      </td>
+                      {canDeleteVendor && (
+                        <td>
+                          <Dropdown
+                            overlay={
+                              <Menu>
+                                <Menu.Item
+                                  danger
+                                  onClick={() => openDeleteModal('vendor', vendor.id)}
+                                >
+                                  <DeleteOutlined /> Delete
+                                </Menu.Item>
+                              </Menu>
+                            }
+                            trigger={['click']}
+                          >
+                            <Button
+                              type="text"
+                              icon={<MoreOutlined className="fv2-brandslist-463c41f88b" />}
+                            />
+                          </Dropdown>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

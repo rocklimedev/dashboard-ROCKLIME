@@ -281,7 +281,7 @@ export default function MyDay() {
             )}
             {data.crmFollowUps && (
               <Col span={24}>
-                <Panel title="CRM follow-ups" icon={<PhoneOutlined />} to="/crm/follow-ups">
+                <Panel title="Deal follow-ups" icon={<PhoneOutlined />} to="/crm/follow-ups">
                   {data.crmFollowUps.map((t) => (
                     <div
                       className="fv2-myday-aa97a183c9"

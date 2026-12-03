@@ -455,18 +455,6 @@ const PurchaseOrderForm = ({
             <Text strong>
               {items.length} product{items.length === 1 ? '' : 's'}
             </Text>
-            <Space size={4}>
-              <Text type="secondary">GST for all:</Text>
-              {GST.map((g) => (
-                <Tag
-                  className="fv2-purchaseorderform-9f8da327e4"
-                  key={g}
-                  onClick={() => setAllGst(g)}
-                >
-                  {g}%
-                </Tag>
-              ))}
-            </Space>
           </Space>
           <Table
             size="small"

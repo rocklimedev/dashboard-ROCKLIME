@@ -4,6 +4,7 @@ import './Orderpage.styles.css';
 import React, { useState, useMemo, useEffect } from 'react';
 import { API_URL } from '../../store/config';
 import { Link, useParams, useNavigate } from 'react-router-dom';
+import DocumentDealLink from '../CRM/DocumentDealLink';
 import {
   useGetOrderDetailsQuery,
   useAddCommentMutation,
@@ -80,6 +81,7 @@ import useCan from '../../utils/useCan';
 import { inr } from '../../utils/quotationMath';
 import OrderInvoicesCard from '../../components/Accounts/OrderInvoicesCard';
 import MarkDeliveredModal from '../../components/Orders/MarkDeliveredModal';
+import DeliveryChallanButton from '../../components/Orders/DeliveryChallanButton';
 import { useGetOrderPaymentsQuery } from '../../api/paymentsApi';
 import '../../utils/pdfjs'; // local worker matching the installed pdf.js
 
@@ -1228,6 +1230,7 @@ const OrderPage = () => {
                           : 'Delivered'}
                         {r.receivedBy ? ` · ${r.receivedBy}` : ''}
                       </div>
+                      <DeliveryChallanButton dispatchId={r.id} size="small" />
                       {r.deliveryProofLink && (
                         <a
                           href={r.deliveryProofLink}
@@ -1873,6 +1876,7 @@ const OrderPage = () => {
                 <Title level={3} className="fv2-orderpage-4c1b226847">
                   Order #{order.orderNo}
                 </Title>
+                <DocumentDealLink type="order" documentId={id} customerId={order.createdFor} />
                 <Badge
                   status={
                     order.status === 'ONHOLD'

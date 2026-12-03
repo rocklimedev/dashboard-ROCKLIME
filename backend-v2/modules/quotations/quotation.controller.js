@@ -20,6 +20,9 @@ const {
 } = require('../../lib/quotationMath');
 const { sendNotification } = require('../engagement/notification.controller');
 const pipeline = require('./pipeline');
+const { resolveQuotationType } = require('./quotation-type');
+const { saveSiteLayout, latestSiteLayout, layoutFloors } = require('./quotation-site-layout');
+const { quotationProducts } = require('../../lib/quotationProducts');
 
 // META_SLUGS (same as you have in your Cart controller)
 const META_SLUGS = {
@@ -374,6 +377,7 @@ exports.createQuotation = async (req, res) => {
       discountMode,
       gstBasis,
       customerId,
+      dealId,
       quotation_date,
       due_date,
       document_title = 'Quotation',
@@ -544,10 +548,17 @@ exports.createQuotation = async (req, res) => {
         signature_image,
         createdBy: req.user?.userId,
         ...rest,
+        quotationType: await resolveQuotationType({}, enrichedProducts, Product, t),
       },
       { transaction: t },
     );
 
+    if (dealId) {
+      if (!(await require('../../middleware/permission').can(req.user, 'crm', 'edit')))
+        throw Object.assign(new Error('Deal edit permission is required'), { status: 403 });
+      await require('../crm/deal-documents').attachDocument(dealId, 'quotation', quotation.quotationId, t);
+    }
+    if (floors.length) await saveSiteLayout(quotation, t);
     // ─── Create MongoDB line items (NO session) ───
     await QuotationItem.create({
       quotationId: quotation.quotationId,
@@ -600,7 +611,7 @@ exports.createQuotation = async (req, res) => {
     });
   } catch (error) {
     await t.rollback().catch(() => {});
-    if (error.status === 400) return res.status(400).json({ message: error.message });
+    if (error.status) return res.status(error.status).json({ message: error.message });
 
     return res.status(500).json({
       error: 'Failed to create quotation',
@@ -645,12 +656,16 @@ exports.updateQuotation = async (req, res) => {
     const currentQuotation = await Quotation.findOne({
       where: { quotationId: id },
       transaction: t,
+      lock: t.LOCK.UPDATE,
     });
 
     if (!currentQuotation) {
       await t.rollback();
       return res.status(404).json({ message: 'Quotation not found' });
     }
+    await require('../crm/deal-documents').validateQuotationCustomer(
+      id, currentQuotation.customerId, quotationData.customerId, t,
+    );
 
     const resolvedPricing = pricingFromRecord({
       discountMode: discountMode === undefined ? currentQuotation.discountMode : discountMode,
@@ -677,6 +692,8 @@ exports.updateQuotation = async (req, res) => {
           'quotationId',
           'reference_number',
           'customerId',
+          'shipTo',
+          'quotationType',
           'products',
           'floors',
           'totalFloors',
@@ -829,6 +846,7 @@ exports.updateQuotation = async (req, res) => {
     await Quotation.update(
       {
         ...quotationData,
+        quotationType: await resolveQuotationType({}, enrichedProducts, Product, t),
         products: enrichedProducts,
         floors,
         totalFloors: floors.length,
@@ -853,6 +871,19 @@ exports.updateQuotation = async (req, res) => {
       },
       { where: { quotationId: id }, transaction: t },
     );
+    if (floors.length || layoutFloors(currentQuotation.floors).length) {
+      await saveSiteLayout(
+        {
+          quotationId: id,
+          floors,
+          customerId: quotationData.customerId ?? currentQuotation.customerId,
+          shipTo:
+            quotationData.shipTo === undefined ? currentQuotation.shipTo : quotationData.shipTo,
+          reference_number: quotationData.reference_number ?? currentQuotation.reference_number,
+        },
+        t,
+      );
+    }
 
     // Sync MongoDB items
     try {
@@ -1280,10 +1311,10 @@ exports.cloneQuotation = async (req, res) => {
 
     rankPerSection(enrichedProducts);
     // ─── Determine floors ───
-    const floors =
-      Array.isArray(original.floors) && original.floors.length > 0
-        ? original.floors
-        : buildFloorsFromProducts(enrichedProducts);
+    const originalFloorsForLayout = layoutFloors(original.floors);
+    const floors = originalFloorsForLayout.length
+      ? originalFloorsForLayout
+      : buildFloorsFromProducts(enrichedProducts);
 
     // ─── Calculate fresh totals ───
     const totals = calculateTotals(
@@ -1314,6 +1345,7 @@ exports.cloneQuotation = async (req, res) => {
 
         products: enrichedProducts,
         floors,
+        quotationType: await resolveQuotationType(original, enrichedProducts, Product, t),
         totalFloors: floors.length,
 
         extraDiscount: Number(original.extraDiscount) || 0,
@@ -1337,6 +1369,7 @@ exports.cloneQuotation = async (req, res) => {
       { transaction: t },
     );
 
+    if (floors.length) await saveSiteLayout(cloned, t);
     // ─── Create MongoDB Line Items ───
     await QuotationItem.create({
       quotationId: newId,
@@ -1408,14 +1441,38 @@ exports.restoreQuotationVersion = async (req, res) => {
       return res.status(404).json({ message: 'Version not found' });
     }
 
+    const current = await Quotation.findByPk(id, { transaction: t, lock: t.LOCK.UPDATE });
+    if (!current) {
+      await t.rollback();
+      return res.status(404).json({ message: 'Quotation not found' });
+    }
+    const snapshot = versionData.quotationData;
+    await require('../crm/deal-documents').validateQuotationCustomer(
+      id, current.customerId, snapshot.customerId, t,
+    );
+    const floors = layoutFloors(snapshot.floors ?? versionData.floors);
+    const items = quotationProducts(snapshot.products, versionData.quotationItems || []);
     await Quotation.update(
       {
-        ...versionData.quotationData,
-        floors: versionData.floors || [], // ← restored
-        totalFloors: versionData.totalFloors || 0, // ← restored
+        ...snapshot,
+        quotationType: await resolveQuotationType(snapshot, items, Product, t),
+        floors,
+        totalFloors: floors.length,
       },
       { where: { quotationId: id }, transaction: t },
     );
+    if (floors.length || layoutFloors(current.floors).length) {
+      await saveSiteLayout(
+        {
+          quotationId: id,
+          floors,
+          customerId: snapshot.customerId ?? current.customerId,
+          shipTo: snapshot.shipTo === undefined ? current.shipTo : snapshot.shipTo,
+          reference_number: snapshot.reference_number ?? current.reference_number,
+        },
+        t,
+      );
+    }
 
     if (versionData.quotationItems?.length > 0) {
       await QuotationItem.updateOne(
@@ -1438,6 +1495,7 @@ exports.restoreQuotationVersion = async (req, res) => {
     res.status(200).json({ message: `Quotation restored to version ${version}` });
   } catch (error) {
     await t.rollback();
+    if (error.status === 400) return res.status(400).json({ message: error.message });
     res.status(500).json({ error: 'Failed to restore quotation', details: error.message });
   }
 };
@@ -1493,6 +1551,11 @@ exports.getQuotationById = async (req, res) => {
     );
     res.status(200).json({
       ...quotation.toJSON(),
+      quotationType: await resolveQuotationType(
+        quotation,
+        quotationProducts(quotation.products, items),
+        Product,
+      ),
       validTill: pipeline.validTill(quotation, days),
       orders,
       items,
@@ -1501,6 +1564,18 @@ exports.getQuotationById = async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({ error: error.message });
+  }
+};
+
+exports.getCustomerSiteLayout = async (req, res) => {
+  const { customerId, shipTo } = req.query;
+  if (typeof customerId !== 'string' || !customerId || (shipTo && typeof shipTo !== 'string')) {
+    return res.status(400).json({ message: 'Choose a customer and site' });
+  }
+  try {
+    return res.json({ layout: await latestSiteLayout(customerId, shipTo) });
+  } catch (error) {
+    return res.status(500).json({ message: 'Could not load the saved site layout' });
   }
 };
 

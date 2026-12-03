@@ -2,6 +2,7 @@ import Loader from '../../components/Common/Loader';
 import './DispatchDetails.styles.css';
 import { useCallback, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import DocumentDealLink from '../CRM/DocumentDealLink';
 import { Alert, Button, Card, Descriptions, Space, Tag, Typography } from 'antd';
 import { toast } from 'sonner';
 import { ArrowLeftOutlined, FileExcelFilled } from '@ant-design/icons';
@@ -12,6 +13,7 @@ import DocumentExportOptions from '../../components/Quotation/DocumentExportOpti
 import { exportToExcel } from '../../components/Quotation/hooks/exportHelpers';
 import { quotationTotals } from '../../utils/quotationMath';
 import MarkDeliveredModal from '../../components/Orders/MarkDeliveredModal';
+import DeliveryChallanButton from '../../components/Orders/DeliveryChallanButton';
 import useCan from '../../utils/useCan';
 import logo from '../../assets/img/logo-quotation.png';
 const { Title, Text } = Typography;
@@ -114,6 +116,15 @@ export default function DispatchDetails() {
               </Tag>
             </div>
             <Space wrap>
+              <DocumentDealLink type="dispatch" documentId={dispatchId} />
+              {dispatch.status === 'DELIVERED' && (
+                <>
+                  {can('orders', 'view') && (
+                    <Link to={`/orders/delivery-challans/${dispatchId}`}>Challan details</Link>
+                  )}
+                  <DeliveryChallanButton dispatchId={dispatchId} />
+                </>
+              )}
               {dispatch.status === 'DISPATCHED' &&
                 can(dispatch.orderId ? 'orders' : 'quotations', 'edit') && (
                   <Button onClick={() => setDeliveryOpen(true)}>Mark delivered</Button>

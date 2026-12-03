@@ -1,3 +1,5 @@
+import { reconcileQuotationItems } from './quotationCartHelpers.js';
+
 // Editor sessions are temporary. Persisted drafts are loaded through the cart API.
 export function createSessionStorage() {
   const values = new Map();
@@ -20,6 +22,23 @@ export function newSession(
   snapshot = { parent: {}, layout: { localCartItems: [] } },
 ) {
   return { id: crypto.randomUUID(), documentType, snapshot, savedDraftId: null };
+}
+
+export function resumeSession(bundle, documentType, cartItems) {
+  const session = bundle.sessions?.[documentType] || newSession(documentType);
+  return {
+    ...session,
+    snapshot: {
+      ...session.snapshot,
+      layout: {
+        ...session.snapshot.layout,
+        localCartItems: reconcileQuotationItems(
+          cartItems,
+          session.snapshot.layout?.localCartItems,
+        ),
+      },
+    },
+  };
 }
 export function hasSessionContent(snapshot) {
   const ignored = new Set(['quotationDate', 'orderDate', 'expectDeliveryDate', 'dueDate']);
@@ -53,7 +72,6 @@ export function storeSession(storage, userId, session, snapshot) {
   if (hasSessionContent(snapshot) || changed || session.savedDraftId)
     bundle.sessions[session.documentType] = next;
   else delete bundle.sessions[session.documentType];
-  bundle.activeType = session.documentType;
   storage.setItem(sessionKey(userId), JSON.stringify(bundle));
   return next;
 }

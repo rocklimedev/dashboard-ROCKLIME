@@ -61,7 +61,8 @@ export default function AppSidebar({ isSidebarOpen, toggleSidebar }) {
 
   const here = `${location.pathname}${location.search}`;
   const items = current?.items || [];
-  const itemActive = (to) => {
+  const itemActive = ({ to, activePrefix }) => {
+    if (activePrefix && location.pathname.startsWith(activePrefix)) return true;
     if (to.includes('?')) return here === to;
     // a plain link is active on its page unless a "?tab=" link of the same page matches better
     if (location.pathname !== to) return false;
@@ -115,7 +116,7 @@ export default function AppSidebar({ isSidebarOpen, toggleSidebar }) {
                 {it.section && <div className="cm-app-sidebar__section">{it.section}</div>}
                 <Link
                   to={it.to}
-                  className={itemActive(it.to) ? 'active' : ''}
+                  className={itemActive(it) ? 'active' : ''}
                   title={!isSidebarOpen ? it.label : undefined}
                 >
                   {it.icon}

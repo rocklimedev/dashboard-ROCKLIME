@@ -14,6 +14,10 @@ export const invoicesApi = baseApi.injectEndpoints({
       query: (params) => `/invoices${qs(params)}`,
       providesTags: ['Invoices'],
     }),
+    getInvoice: builder.query({
+      query: (id) => `/invoices/${encodeURIComponent(id)}`,
+      providesTags: ['Invoices'],
+    }),
     getOrderInvoices: builder.query({
       query: (orderId) => `/invoices/order/${orderId}`,
       providesTags: (r, e, id) => [{ type: 'Invoices', id }, 'Invoices'],
@@ -43,6 +47,7 @@ export const invoicesApi = baseApi.injectEndpoints({
 
 export const {
   useGetInvoicesQuery,
+  useGetInvoiceQuery,
   useGetOrderInvoicesQuery,
   usePreviewInvoiceMutation,
   useCreateInvoiceMutation,

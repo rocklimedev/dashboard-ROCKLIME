@@ -7,6 +7,7 @@ const CartItemSchema = new mongoose.Schema(
       required: true,
     },
     name: String,
+    companyCode: String,
     price: Number,
     quantity: { type: Number, default: 1 },
     discount: { type: Number, default: 0 },

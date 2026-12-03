@@ -2,6 +2,30 @@ import { baseApi } from '../store/baseApi';
 
 export const orderApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
+    getDeliveryChallans: builder.query({
+      query: (params) => ({ url: '/order/delivery-challans', params }),
+      providesTags: ['OrderDispatches'],
+    }),
+    getDeliveryChallan: builder.query({
+      query: (id) => `/order/delivery-challans/${encodeURIComponent(id)}`,
+      providesTags: ['OrderDispatches'],
+    }),
+    getGatePasses: builder.query({
+      query: (params) => ({ url: '/order/gate-passes', params }),
+      providesTags: ['OrderDispatches'],
+    }),
+    getGatePass: builder.query({
+      query: (id) => `/order/gate-passes/${encodeURIComponent(id)}`,
+      providesTags: ['OrderDispatches'],
+    }),
+    saveGatePass: builder.mutation({
+      query: ({ id, body }) => ({
+        url: id ? `/order/gate-passes/${encodeURIComponent(id)}` : '/order/gate-passes',
+        method: id ? 'PUT' : 'POST',
+        body,
+      }),
+      invalidatesTags: (result) => (result ? ['OrderDispatches'] : []),
+    }),
     getComments: builder.query({
       query: ({ resourceId, resourceType, page = 1, limit = 10 }) => {
         const params = new URLSearchParams({
@@ -401,6 +425,11 @@ export const orderApi = baseApi.injectEndpoints({
 });
 
 export const {
+  useGetDeliveryChallansQuery,
+  useGetDeliveryChallanQuery,
+  useGetGatePassesQuery,
+  useGetGatePassQuery,
+  useSaveGatePassMutation,
   useMarkDispatchDeliveredMutation,
   useGetOrderStatusCountsQuery,
   useIssueGatePassMutation,

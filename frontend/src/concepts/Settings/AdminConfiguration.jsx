@@ -101,7 +101,8 @@ export function OrganiseApps() {
   const userRoles = useRoles();
   const admin = userRoles.some((r) => ADMIN_ROLES.includes(r));
   const developer = userRoles.includes(DEVELOPER_ROLE);
-  const apps = APPS.filter((app) => developer || !app.developerOnly);
+  const apps = [...APPS, { key: 'accounts', name: 'Accounts', module: 'orders' }]
+    .filter((app) => developer || !app.developerOnly);
   const isHidden = (entry) =>
     !developer && (entry.key === 'devops' || (entry.home && isDeveloperPath(entry.home)));
   const { data, isLoading, error } = useGetSettingsQuery();
@@ -185,7 +186,7 @@ export function OrganiseApps() {
                   onChange={(e) => update(index, { name: e.target.value })}
                 />
                 <Typography.Text type="secondary">
-                  {entry.key}
+                  {entry.key === 'accounts' ? 'Command Center section' : entry.key}
                   {entry.custom ? ` · ${entry.home}` : ''}
                 </Typography.Text>
               </>

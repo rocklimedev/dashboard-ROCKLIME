@@ -59,7 +59,15 @@ export default function PODetails() {
     setBusy('pdf');
     try {
       const { blob } = await fetchPoExport(id, exportOptions);
-      savePoExport(blob, documentExportFilename({ documentType: 'purchase', customerName: po.vendor?.vendorName || po.vendor?.name, documentNumber: po.poNumber, date: po.orderDate || po.createdAt }));
+      savePoExport(
+        blob,
+        documentExportFilename({
+          documentType: 'purchase',
+          customerName: po.vendor?.vendorName || po.vendor?.name,
+          documentNumber: po.poNumber,
+          date: po.orderDate || po.createdAt,
+        }),
+      );
     } catch (e) {
       toast.error(e.message);
     } finally {
@@ -69,7 +77,16 @@ export default function PODetails() {
   const downloadExcel = async () => {
     setBusy('excel');
     try {
-      savePoExport(await buildPoExcel(po, exportOptions.hidden), documentExportFilename({ documentType: 'purchase', customerName: po.vendor?.vendorName || po.vendor?.name, documentNumber: po.poNumber, date: po.orderDate || po.createdAt, extension: 'xlsx' }));
+      savePoExport(
+        await buildPoExcel(po, exportOptions.hidden),
+        documentExportFilename({
+          documentType: 'purchase',
+          customerName: po.vendor?.vendorName || po.vendor?.name,
+          documentNumber: po.poNumber,
+          date: po.orderDate || po.createdAt,
+          extension: 'xlsx',
+        }),
+      );
     } catch (e) {
       toast.error(e.message || 'Could not export Excel');
     } finally {
@@ -106,6 +123,7 @@ export default function PODetails() {
                 PO {po.poNumber}
               </Title>
               <Tag color={color}>{label}</Tag>
+              {po.catalogueLabel && <Tag>{po.catalogueLabel}</Tag>}
             </Space>
             <div>
               <Text type="secondary">

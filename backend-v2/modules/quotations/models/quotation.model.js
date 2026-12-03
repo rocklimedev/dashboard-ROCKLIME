@@ -30,6 +30,7 @@ module.exports = (sequelize, DataTypes) => {
       reference_number: {
         type: DataTypes.STRING(50),
       },
+      quotationType: { type: DataTypes.STRING(16), allowNull: true },
 
       // ────────────────────────────────────────
       //  NEW – Floor & Room structure

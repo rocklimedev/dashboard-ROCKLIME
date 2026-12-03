@@ -8,7 +8,6 @@ router.use(auth);
 // Reading stock needs "inventory" view; any change needs "inventory" edit.
 router.use(
   guardModule('inventory', [
-    { method: 'GET', path: /^\/ops\/gate-passes$/, module: 'orders', action: 'view' },
     { method: 'GET', path: /^\/orders\//, module: 'orders', action: 'view' },
     { method: 'POST', path: /^\/availability$/, action: 'view' },
     { method: 'POST', path: /./, action: 'edit' },
@@ -35,10 +34,6 @@ router.get(
   '/ops/receivable',
   send(async () => ({ data: await ops.receivable() })),
 );
-router.get(
-  '/ops/gate-passes',
-  send((req) => ops.gatePasses(req.query)),
-);
 router.post('/ops/entry', async (req, res) => {
   try {
     res.status(201).json(await ops.entry(req.body || {}, req.user.userId));
@@ -61,6 +56,27 @@ router.get('/reorder', async (req, res) => {
   }
 });
 router.get('/ledger', c.ledger);
+router.get(
+  '/register',
+  send((req) => require('./stock-register').stockRegister(req.query)),
+);
+router.get('/register/pdf', async (req, res) => {
+  try {
+    const { stockRegister } = require('./stock-register');
+    const { renderStockRegister } = require('./stock-register-pdf');
+    const { getSetting } = require('../settings/settings.service');
+    const [register, company] = await Promise.all([
+      stockRegister(req.query, { exportAll: true }),
+      getSetting('company'),
+    ]);
+    const pdf = await renderStockRegister(register, company);
+    res.attachment(`Stock-Register-${req.query.month}.pdf`).send(pdf);
+  } catch (err) {
+    res
+      .status(err.status || 500)
+      .json({ message: err.message || 'Could not export the stock register' });
+  }
+});
 router.get('/products/:productId', c.productDetail);
 router.get('/orders/:orderId', c.orderStock);
 router.post('/orders/:orderId/resync', c.resyncOrder);
@@ -76,6 +92,10 @@ router.put('/warehouses/:id', c.saveWarehouse);
 router.get('/counts', c.listCounts);
 router.post('/counts', c.createCount);
 router.get('/counts/:id', c.getCount);
+router.post(
+  '/counts/:id/entries',
+  send((req) => ops.entry(req.body || {}, req.user.userId, req.params.id)),
+);
 router.put('/counts/:id/lines', c.saveCountLines);
 router.post('/counts/:id/approve', c.approveCount);
 

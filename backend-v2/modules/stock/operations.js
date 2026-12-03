@@ -134,22 +134,34 @@ const ENTRY_TYPES = {
 };
 
 /** One quick stock entry. Every entry needs a reason and leaves a ledger line. */
-async function entry(body, userId) {
-  const { sequelize } = m();
+async function entry(body, userId, countId) {
+  const { sequelize, StockCount, StockLedger } = m();
   const type = String(body.type || '').toUpperCase();
-  if (!ENTRY_TYPES[type]) throw new stock.StockError('Choose what you are doing with the stock.');
+  if (!Object.hasOwn(ENTRY_TYPES, type)) throw new stock.StockError('Choose what you are doing with the stock.');
   const qty = Math.trunc(Number(body.quantity) || 0);
-  if (qty <= 0) throw new stock.StockError('Enter how many pieces.');
+  if (!Number.isSafeInteger(qty) || qty <= 0 || qty > 2147483647)
+    throw new stock.StockError('Enter a valid number of pieces.');
   const reason = String(body.reason || '').trim();
   if (!reason)
     throw new stock.StockError(
       'Write a reason, e.g. "found 2 extra in rack B" or "broken while unloading".',
     );
   if (!body.productId) throw new stock.StockError('Choose a product.');
+  if (countId && (typeof body.entryId !== 'string' || !/^[a-f0-9-]{36}$/i.test(body.entryId)))
+    throw new stock.StockError('A stock entry ID is required.');
 
   return sequelize.transaction(async (t) => {
-    const wh = await stock.resolveWarehouseId(body.warehouseId || null, t);
-    const ref = { type: 'STOCK_ENTRY', no: ENTRY_TYPES[type] };
+    const count = countId
+      ? await StockCount.findByPk(countId, { transaction: t, lock: t.LOCK.UPDATE })
+      : null;
+    if (countId && !count) throw new stock.StockError('Count workspace not found.', 404);
+    const key = count ? `count-entry:${count.id}:${body.entryId}` : null;
+    if (key && await StockLedger.findOne({ where: { idempotencyKey: key }, transaction: t }))
+      return { message: 'Stock entry already recorded', type };
+    if (count && count.status !== 'DRAFT')
+      throw new stock.StockError('This count workspace is closed.', 409);
+    const wh = await stock.resolveWarehouseId(count?.warehouseId || body.warehouseId || null, t);
+    const ref = { type: 'STOCK_ENTRY', id: count?.id, no: ENTRY_TYPES[type] };
     let r;
     if (type === 'IN' || type === 'OUT') {
       r = await stock.adjust(
@@ -160,6 +172,7 @@ async function entry(body, userId) {
           reason,
           userId,
           ref,
+          key,
         },
         { t },
       );
@@ -172,6 +185,7 @@ async function entry(body, userId) {
         onHand: -qty,
         damaged: qty,
         ref,
+        key,
         userId,
         reason,
       });
@@ -183,6 +197,7 @@ async function entry(body, userId) {
         onHand: qty,
         damaged: -qty,
         ref,
+        key,
         userId,
         reason,
       });
@@ -194,6 +209,7 @@ async function entry(body, userId) {
         movement: 'WRITE_OFF',
         damaged: -qty,
         ref,
+        key,
         userId,
         reason,
       });
@@ -208,6 +224,7 @@ async function entry(body, userId) {
           quantity: qty,
           userId,
           reason,
+          ...(count ? { ref, key } : {}),
         },
         { t },
       );
@@ -233,49 +250,4 @@ async function receivable() {
   }));
 }
 
-async function gatePasses({ from, to, search, page = 1, limit = 50 } = {}) {
-  const { sequelize } = m();
-  const where = ['1=1'];
-  const r = {};
-  if (from) {
-    where.push('DATE(COALESCE(d.dispatchDate, d.createdAt)) >= :from');
-    r.from = from;
-  }
-  if (to) {
-    where.push('DATE(COALESCE(d.dispatchDate, d.createdAt)) <= :to');
-    r.to = to;
-  }
-  if (search) {
-    where.push(
-      '(d.orderNo LIKE :s OR c.name LIKE :s OR d.vehicleNo LIKE :s OR d.lrNumber LIKE :s)',
-    );
-    r.s = `%${String(search).trim()}%`;
-  }
-  const lim = Math.min(Number(limit) || 50, 200);
-  const off = (Math.max(Number(page) || 1, 1) - 1) * lim;
-  const sql = `FROM order_dispatches d JOIN orders o ON o.id = d.orderId LEFT JOIN customers c ON c.customerId = o.createdFor WHERE ${where.join(' AND ')}`;
-  const [rows, total] = await Promise.all([
-    sequelize.query(
-      `SELECT d.id, d.orderId, d.orderNo, d.dispatchNumber, d.totalQuantity, d.status, d.vehicleNo, d.driverName, d.transporter, d.lrNumber,
-              d.dispatchDate, d.createdAt, d.deliveredAt, d.gatePassLink, d.invoiceLink, c.name AS customer ${sql}
-       ORDER BY COALESCE(d.dispatchDate, d.createdAt) DESC LIMIT ${lim} OFFSET ${off}`,
-      { replacements: r, type: QueryTypes.SELECT },
-    ),
-    sequelize.query(`SELECT COUNT(*) AS n ${sql}`, { replacements: r, type: QueryTypes.SELECT }),
-  ]);
-  const { gatePassLink } = require('../orders/gate-pass');
-  return {
-    data: rows.map((d) => ({
-      ...d,
-      gpNo: `GP-${d.orderNo}-${d.dispatchNumber}`,
-      totalQuantity: Number(d.totalQuantity) || 0,
-      // every dispatch can print the standard gate pass, even when an uploaded one exists
-      printLink: gatePassLink(d),
-      uploaded:
-        d.gatePassLink && !String(d.gatePassLink).includes('/public/gp/') ? d.gatePassLink : null,
-    })),
-    total: Number(total[0]?.n) || 0,
-  };
-}
-
-module.exports = { board, entry, receivable, gatePasses, ENTRY_TYPES, TO_DISPATCH, ON_ROAD, Op };
+module.exports = { board, entry, receivable, ENTRY_TYPES, TO_DISPATCH, ON_ROAD, Op };

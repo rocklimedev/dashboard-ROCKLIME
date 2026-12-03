@@ -2,7 +2,26 @@ import ModalShell from '../../components/Common/ModalShell';
 import './StockPage.styles.css';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Alert, Button, Card, Col, Empty, Form, Input, InputNumber, Modal, Row, Segmented, Select, Space, Statistic, Switch, Table, Tabs, Tag, Typography } from 'antd';
+import {
+  Alert,
+  Button,
+  Card,
+  Col,
+  Empty,
+  Form,
+  Input,
+  InputNumber,
+  Modal,
+  Row,
+  Segmented,
+  Select,
+  Space,
+  Statistic,
+  Switch,
+  Table,
+  Tag,
+  Typography,
+} from 'antd';
 import { toast } from 'sonner';
 import { ReloadOutlined, SearchOutlined, EditOutlined } from '@ant-design/icons';
 import {
@@ -31,8 +50,11 @@ import {
   signed,
 } from '../../components/Stock/stockLabels';
 import useCan from '../../utils/useCan';
+import StockRegister from './StockRegister';
+import InventoryShell from '../Operations/InventoryShell';
+import StockEntry from '../Operations/StockEntry';
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 const useDebounced = (value, ms = 300) => {
   const [v, setV] = useState(value);
@@ -62,13 +84,26 @@ function LiveStock({ warehouseId, onOpen, initialFilter = '' }) {
       <Row className="fv2-stockpage-825070f00b" gutter={[12, 12]}>
         {[
           ['On hand', t.onHand, 'Good stock in the godown'],
-          ['Reserved', t.reserved, 'Held for confirmed orders'],
+          ['Reserved', t.reserved, 'Held for confirmed orders', 'reserved'],
           ['Available', t.available, 'What sales can still promise'],
-          ['Incoming', t.incoming, 'On confirmed purchase orders'],
-          ['Damaged', t.damaged, 'Kept apart'],
-        ].map(([label, value, hint]) => (
+          ['Incoming', t.incoming, 'On confirmed purchase orders', 'incoming'],
+          ['Damaged', t.damaged, 'Kept apart', 'damaged'],
+        ].map(([label, value, hint, filterKey]) => (
           <Col xs={12} md={8} lg={4} key={label} flex="1">
-            <Card size="small">
+            <Card
+              size="small"
+              hoverable={!!filterKey}
+              className={filterKey ? 'inv-stat-filter' : undefined}
+              onClick={
+                filterKey
+                  ? () => {
+                      setFilter(filterKey);
+                      setPage(1);
+                    }
+                  : undefined
+              }
+              style={filterKey ? { cursor: 'pointer' } : undefined}
+            >
               <Statistic title={label} value={fmtQty(value)} />
               <Text className="fv2-stockpage-c188fee3a1" type="secondary">
                 {hint}
@@ -79,10 +114,11 @@ function LiveStock({ warehouseId, onOpen, initialFilter = '' }) {
       </Row>
       <Space className="fv2-stockpage-5346a92030" wrap>
         <Input
-          className="fv2-stockpage-d716cc6be0"
+          className="inv-live-search"
           allowClear
+          size="large"
           prefix={<SearchOutlined />}
-          placeholder="Search name, code or field"
+          placeholder="Search by product name or code"
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
@@ -97,11 +133,11 @@ function LiveStock({ warehouseId, onOpen, initialFilter = '' }) {
               setPage(1);
             }}
             options={[
-              { label: 'All', value: '' },
-              { label: 'Low', value: 'low' },
-              { label: 'Out', value: 'out' },
-              { label: 'Reserved', value: 'reserved' },
-              { label: 'Incoming', value: 'incoming' },
+              { label: 'Everything', value: '' },
+              { label: 'Running low', value: 'low' },
+              { label: 'Out of stock', value: 'out' },
+              { label: 'Promised to orders', value: 'reserved' },
+              { label: 'Coming in', value: 'incoming' },
               { label: 'Damaged', value: 'damaged' },
             ]}
           />
@@ -152,6 +188,7 @@ function LiveStock({ warehouseId, onOpen, initialFilter = '' }) {
           { title: 'On hand', dataIndex: 'onHand', align: 'right', width: 100, render: fmtQty },
           {
             title: 'Reserved',
+            responsive: ['md'],
             dataIndex: 'reserved',
             align: 'right',
             width: 100,
@@ -173,6 +210,7 @@ function LiveStock({ warehouseId, onOpen, initialFilter = '' }) {
           },
           {
             title: 'Incoming',
+            responsive: ['md'],
             dataIndex: 'incoming',
             align: 'right',
             width: 100,
@@ -180,6 +218,7 @@ function LiveStock({ warehouseId, onOpen, initialFilter = '' }) {
           },
           {
             title: 'Damaged',
+            responsive: ['md'],
             dataIndex: 'damaged',
             align: 'right',
             width: 100,
@@ -269,13 +308,20 @@ function Backorders({ onOpen }) {
 // ---------------------------------------------------------------------------
 // Movements (stock ledger)
 // ---------------------------------------------------------------------------
-function Movements({ onOpen, entriesOnly = false }) {
+function Movements({ onOpen, countId, warehouseId }) {
   const [search, setSearch] = useState('');
   const [movement, setMovement] = useState();
   const [page, setPage] = useState(1);
   const q = useDebounced(search);
   const { data, isFetching } = useGetStockLedgerQuery(
-    { search: q, movement, page, limit: 50, ...(entriesOnly ? { refType: 'STOCK_ENTRY' } : {}) },
+    {
+      search: q,
+      movement,
+      warehouseId,
+      page,
+      limit: 50,
+      countId,
+    },
     { refetchOnMountOrArgChange: true },
   );
   return (
@@ -345,6 +391,12 @@ function Movements({ onOpen, entriesOnly = false }) {
             render: (v, r) => (v ? `${signed(v)} → ${fmtQty(r.reservedAfter)}` : ''),
           },
           { title: 'Incoming', dataIndex: 'incomingChange', align: 'right', render: signed },
+          {
+            title: 'Damaged',
+            dataIndex: 'damagedChange',
+            align: 'right',
+            render: (v, r) => (v ? `${signed(v)} → ${fmtQty(r.damagedAfter)}` : ''),
+          },
           { title: 'Godown', dataIndex: 'warehouse' },
           { title: 'By', dataIndex: 'user' },
           { title: 'Reason', dataIndex: 'reason', ellipsis: true },
@@ -357,19 +409,21 @@ function Movements({ onOpen, entriesOnly = false }) {
 // ---------------------------------------------------------------------------
 // Physical stock counts
 // ---------------------------------------------------------------------------
-function CountSheet({ id, onBack }) {
+function CountSheet({ id, warehouses, onBack, onOpenProduct }) {
   const can = useCan();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { data, isFetching, refetch } = useGetStockCountQuery(id, {
+  const { currentData: data, error, isFetching, refetch } = useGetStockCountQuery(id, {
     refetchOnMountOrArgChange: true,
   });
   const [save, { isLoading: saving }] = useSaveStockCountLinesMutation();
   const [approve, { isLoading: approving }] = useApproveStockCountMutation();
   const { data: profile, error: profileError } = useGetProfileQuery();
   const [approvalPending, setApprovalPending] = useState(false);
-  const [onlyCounted, setOnlyCounted] = useState(false);
+  const [showCatalog, setShowCatalog] = useState(false);
+  const [entryOpen, setEntryOpen] = useState(false);
   const [search, setSearch] = useState('');
   const count = data?.data;
+  const warehouseName = warehouses.find((warehouse) => warehouse.id === count?.warehouseId)?.name;
   // Hydrate missing company codes from the catalog, including older count responses.
   const missingCodeIds = (data?.lines || [])
     .filter((line) => !productCompanyCode(line))
@@ -410,7 +464,7 @@ function CountSheet({ id, onBack }) {
   });
   const shown = lines.filter(
     (l) =>
-      (!onlyCounted || l.counted != null) &&
+      (showCatalog || l.countedQty != null) &&
       (!search ||
         `${l.name || ''} ${l.companyCode || ''}`.toLowerCase().includes(search.toLowerCase())),
   );
@@ -458,9 +512,11 @@ function CountSheet({ id, onBack }) {
   };
   const doApprove = () =>
     Modal.confirm({
-      title: `Approve count ${count?.countNo}?`,
-      content: `On hand will be set to the counted figure for ${countedN} product(s); ${diffN} differ from the system. Products left blank are not changed.`,
-      okText: 'Approve and update stock',
+      title: countedN ? `Approve count ${count?.countNo}?` : 'Close this workspace?',
+      content: countedN
+        ? `On hand will be set to the counted figure for ${countedN} product(s). Products left blank are not changed.`
+        : 'The posted stock entries will stay in the ledger.',
+      okText: countedN ? 'Approve and update stock' : 'Close workspace',
       onOk: async () => {
         setApprovalPending(true);
         try {
@@ -469,82 +525,116 @@ function CountSheet({ id, onBack }) {
           toast.success(r?.message || 'Count approved');
           refetch();
         } catch (e) {
-          toast.error(e?.data?.message || e?.message || 'Could not approve');
+          const affected = lines.find((line) => line.productId === e?.data?.details?.productId);
+          const message = e?.data?.message || e?.message || 'Could not approve';
+          toast.error(affected?.name ? `${affected.name} — ${message}` : message);
+          if (affected) refetch();
           throw e;
         } finally {
           setApprovalPending(false);
         }
       },
     });
+  const pct = lines.length ? Math.round((countedN / lines.length) * 100) : 0;
+  const canEdit = draft && can('inventory', 'edit');
+  if (!count && error)
+    return <Alert type="error" showIcon message={error.data?.message || 'Could not load this workspace'} />;
   return (
     <>
-      <Space className="fv2-stockpage-5346a92030" wrap>
-        <Space wrap>
-          <Button onClick={onBack}>← All counts</Button>
-          <Title className="fv2-stockpage-053af1dc0a" level={5}>
-            {count?.countNo}
-          </Title>
-          {count && (
-            <Tag color={draft ? 'blue' : 'green'}>{draft ? 'In progress' : 'Approved'}</Tag>
-          )}
-          {draft && can('inventory', 'edit') && (
-            <Text type="secondary" role="status">
-              {profileError ? 'Account unavailable. Reload to enable draft autosave.' : draftStatus}
-            </Text>
-          )}
-          <Text type="secondary">
-            {countedN} of {lines.length} counted · {diffN} different
-          </Text>
-        </Space>
-        <Space wrap>
-          <Input
-            className="fv2-stockpage-67aa029c13"
-            allowClear
-            placeholder="Product name or company code"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              changePage(1);
-            }}
-          />
-          <Space>
-            <Switch
-              size="small"
-              checked={onlyCounted}
-              onChange={(value) => {
-                setOnlyCounted(value);
-                changePage(1);
-              }}
-            />
-            <Text>Counted only</Text>
-          </Space>
-          {draft && can('inventory', 'edit') && (
-            <>
+      <div className="inv-count-summary">
+        <div className="inv-count-summary__top">
+          <div style={{ minWidth: 0 }}>
+            <Button type="link" onClick={onBack} style={{ padding: 0 }}>
+              ← All counts
+            </Button>
+            <div className="inv-count-summary__title">
+              <span>{count?.countNo || 'Stock count'}</span>
+              {warehouseName && <Tag>{warehouseName}</Tag>}
+              {count && (
+                <span className={`inv-pill ${draft ? 'inv-pill--info' : 'inv-pill--ok'}`}>
+                  {draft ? 'In progress' : count.status === 'CANCELLED' ? 'Cancelled' : 'Closed'}
+                </span>
+              )}
+            </div>
+            {canEdit && (
+              <Text type="secondary" role="status">
+                {profileError ? 'Account unavailable. Reload to enable draft autosave.' : draftStatus}
+              </Text>
+            )}
+          </div>
+          {canEdit && (
+            <Space wrap>
+              <Button icon={<EditOutlined />} onClick={() => setEntryOpen(true)}>
+                Record stock entry
+              </Button>
               <Button
                 onClick={() => doSave()}
                 loading={saving}
                 disabled={!pendingCount || !draftReady || approvalPending}
               >
-                Save
+                Save progress
               </Button>
               <Button
                 type="primary"
                 onClick={doApprove}
                 loading={approving || approvalPending}
-                disabled={!countedN || !draftReady || approvalPending}
+                disabled={(!countedN && !data?.hasEntries) || !draftReady || approvalPending}
               >
-                Approve count
+                {countedN ? 'Approve count' : 'Close workspace'}
               </Button>
-            </>
+            </Space>
           )}
-        </Space>
-      </Space>
+        </div>
+        <div className="inv-progress" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${pct}% counted`}>
+          <span style={{ width: `${pct}%` }} />
+        </div>
+        <div className="inv-count-summary__stats">
+          <span>
+            <strong>{countedN}</strong> of {lines.length} counted ({pct}%)
+          </span>
+          <span>
+            <strong>{diffN}</strong> different from the system
+          </span>
+          {canEdit && countedN > 0 && (
+            <span className="inv-feed-row__detail">
+              Approving sets stock to the counted figures. Products left blank are not changed.
+            </span>
+          )}
+        </div>
+      </div>
+      <h2 className="inv-section__title">Physical count</h2>
+      <div className="inv-count-filters">
+        <Input
+          className="inv-live-search"
+          allowClear
+          size="large"
+          placeholder="Search by product name or company code"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            changePage(1);
+          }}
+        />
+        {canEdit && <Space>
+          <Switch
+            aria-label="Show product catalog"
+            checked={showCatalog}
+            onChange={(value) => {
+              setShowCatalog(value);
+              changePage(1);
+            }}
+          />
+          <Text>Show product catalog</Text>
+        </Space>}
+      </div>
       <Table
         rowKey="productId"
         size="small"
         loading={isFetching}
         dataSource={shown}
+        locale={{ emptyText: canEdit && !showCatalog ? 'No counts recorded. Show the product catalog to enter a count.' : 'No products to show' }}
         pagination={{ current: page, pageSize, showSizeChanger: false, onChange: changePage }}
+        rowClassName={(r) => (r.variance ? 'inv-row-diff' : '')}
         columns={[
           { title: 'Product', dataIndex: 'name' },
           {
@@ -553,6 +643,14 @@ function CountSheet({ id, onBack }) {
             render: (value) => value || (loadingCodes ? 'Loading…' : '—'),
           },
           { title: 'System', dataIndex: 'systemQty', align: 'right', width: 100, render: fmtQty },
+          ...(draft ? [{
+            title: 'Current stock',
+            dataIndex: 'currentQty',
+            align: 'right',
+            render: (qty, line) => Number(qty) === Number(line.systemQty)
+              ? fmtQty(qty)
+              : <Text type="warning">{fmtQty(qty)} · Changed</Text>,
+          }] : []),
           {
             title: 'Counted',
             dataIndex: 'counted',
@@ -562,6 +660,7 @@ function CountSheet({ id, onBack }) {
                 <InputNumber
                   className="fv2-stockpage-b568bbfe40"
                   min={0}
+                  max={2147483647}
                   precision={0}
                   value={v}
                   disabled={!draftReady || approvalPending || !can('inventory', 'edit')}
@@ -589,6 +688,25 @@ function CountSheet({ id, onBack }) {
           },
         ]}
       />
+      {count && (
+        <section className="inv-section inv-count-movements">
+          <h2 className="inv-section__title">Posted stock movements</h2>
+          <Movements countId={id} onOpen={onOpenProduct} />
+        </section>
+      )}
+      {canEdit && (
+        <ModalShell
+          open={entryOpen}
+          onCancel={() => setEntryOpen(false)}
+          title={warehouseName ? `Record stock entry · ${warehouseName}` : 'Record stock entry'}
+          width={1040}
+          footer={null}
+          className="inv-page"
+          destroyOnHidden
+        >
+          <StockEntry countId={id} warehouseId={count.warehouseId} onRecorded={() => setEntryOpen(false)} />
+        </ModalShell>
+      )}
     </>
   );
 }
@@ -601,11 +719,13 @@ function Counts({ warehouses }) {
   });
   const [create, { isLoading }] = useCreateStockCountMutation();
   const [wh, setWh] = useState();
+  const activeWarehouses = warehouses.filter((warehouse) => warehouse.active);
+  const selectedWarehouse = activeWarehouses.find((warehouse) => warehouse.id === wh)?.id || activeWarehouses[0]?.id;
   const whName = Object.fromEntries(warehouses.map((w) => [w.id, w.name]));
   const start = async () => {
     try {
-      const r = await create({ warehouseId: wh || warehouses[0]?.id }).unwrap();
-      toast.success(`Count ${r.data.countNo} started with ${r.lines} products`);
+      const r = await create({ warehouseId: selectedWarehouse }).unwrap();
+      toast.success(r.resumed ? 'Opened the existing godown workspace' : 'Count workspace opened');
       navigate(`/inventory/counts/${r.data.id}?page=1`);
     } catch (e) {
       toast.error(e?.data?.message || 'Could not start a count');
@@ -618,19 +738,20 @@ function Counts({ warehouses }) {
         type="info"
         showIcon
 
-        message="Count what is physically on the shelf, enter it here, then approve. On hand is set to the counted figure and every difference is logged."
+        message="Open a godown workspace to record stock entries and count the shelf. Each godown has one open workspace."
       />
       {can('inventory', 'edit') && (
         <Space className="fv2-stockpage-f34f27c7a2">
           <Select
             className="fv2-stockpage-67aa029c13"
-            value={wh || warehouses[0]?.id}
+            aria-label="Godown"
+            value={selectedWarehouse}
             onChange={setWh}
 
-            options={warehouses.map((w) => ({ value: w.id, label: w.name }))}
+            options={activeWarehouses.map((w) => ({ value: w.id, label: w.name }))}
           />
-          <Button type="primary" onClick={start} loading={isLoading}>
-            Start a new count
+          <Button type="primary" onClick={start} loading={isLoading} disabled={!selectedWarehouse}>
+            Open godown workspace
           </Button>
         </Space>
       )}
@@ -779,11 +900,41 @@ function Godowns({ warehouses, loading }) {
 // ---------------------------------------------------------------------------
 // Page
 // ---------------------------------------------------------------------------
-export default function StockPage({ initialView = 'live' }) {
+export function CountWorkspacePage() {
   const { id: countId } = useParams();
   const navigate = useNavigate();
+  const [drawer, setDrawer] = useState(null);
+  const { data: whData } = useGetWarehousesQuery();
+  const warehouses = whData?.data || [];
+
+  return (
+    <InventoryShell
+      title={countId ? 'Count workspace' : 'Counts'}
+      subtitle={countId
+        ? 'Record stock movements and physical counts for this godown'
+        : 'Open a godown workspace to record stock entries and physical counts'}
+      showTabs={false}
+    >
+      <div className="inv-card">
+        {countId ? (
+          <CountSheet
+            key={countId}
+            id={countId}
+            warehouses={warehouses}
+            onBack={() => navigate('/inventory/stock-workspace')}
+            onOpenProduct={setDrawer}
+          />
+        ) : <Counts warehouses={warehouses} />}
+      </div>
+      <ProductStockDrawer productId={drawer} open={!!drawer} onClose={() => setDrawer(null)} />
+    </InventoryShell>
+  );
+}
+
+export default function StockPage() {
+  const navigate = useNavigate();
   const [params] = useSearchParams();
-  const tab = countId ? 'counts' : params.get('tab') || initialView;
+  const tab = params.get('tab') || 'live';
   const [warehouseId, setWarehouseId] = useState();
   const [drawer, setDrawer] = useState(null);
   const { data: whData, isFetching: whLoading } = useGetWarehousesQuery();
@@ -791,7 +942,7 @@ export default function StockPage({ initialView = 'live' }) {
   const can = useCan();
   const VIEWS = {
     live: {
-      title: 'Live stock',
+      title: 'All stock',
       help: 'What is on the shelf, what is promised, what is coming',
       body: (
         <LiveStock
@@ -806,18 +957,14 @@ export default function StockPage({ initialView = 'live' }) {
       help: 'Order lines that could not be reserved yet; they fill as goods arrive',
       body: <Backorders onOpen={setDrawer} />,
     },
+    register: {
+      title: 'Stock Register',
+      body: <StockRegister warehouseId={warehouseId} onOpen={setDrawer} />,
+    },
     movements: {
       title: 'Stock movements',
       help: 'Every change to stock, with who made it and why',
-      body: <Movements onOpen={setDrawer} />,
-    },
-    entries: {
-      title: 'Stock entry & counts',
-      help: 'Review manual entries, add stock changes, and open physical count workspaces',
-    },
-    counts: {
-      title: 'Stock entry & counts',
-      help: 'Review manual entries, add stock changes, and open physical count workspaces',
+      body: <Movements key={warehouseId || 'all'} onOpen={setDrawer} warehouseId={warehouseId} />,
     },
     godowns: {
       title: 'Godowns',
@@ -825,89 +972,49 @@ export default function StockPage({ initialView = 'live' }) {
       body: <Godowns warehouses={warehouses} loading={whLoading} />,
     },
   };
-  const view = countId
-    ? {
-        title: 'Stock count',
-        help: 'Count a godown and correct the system to match',
-        body: (
-          <CountSheet
-            key={countId}
-            id={countId}
-            onBack={() => navigate('/inventory/stock-workspace?tab=counts')}
-          />
-        ),
-      }
-    : VIEWS[tab] || VIEWS.live;
+  const view = VIEWS[tab] || VIEWS.live;
+
+  const STOCK_SUBVIEWS = [
+    { key: 'live', label: 'Stock levels' },
+    { key: 'movements', label: 'Movements' },
+    { key: 'backorders', label: 'Waiting for stock' },
+    { key: 'register', label: 'Monthly register' },
+    { key: 'godowns', label: 'Godowns' },
+  ];
+  const showWarehouse = warehouses.length > 1 && ['live', 'register', 'movements'].includes(tab);
 
   return (
-    <div className="page-wrapper">
-      <div className="content">
-        <Space className="fv2-stockpage-d2d1da9b7d" wrap>
-          <div>
-            <Title className="fv2-stockpage-aa5edc0173" level={3}>
-              {view.title}
-            </Title>
-            <Text type="secondary">{view.help}</Text>
-          </div>
-          <Space wrap>
-            {warehouses.length > 1 && ['live', 'movements'].includes(tab) && (
-              <Select
-                className="fv2-stockpage-67aa029c13"
-                allowClear
-                placeholder="All godowns"
-                value={warehouseId}
-                onChange={setWarehouseId}
-
-                options={warehouses.map((w) => ({ value: w.id, label: w.name }))}
-              />
-            )}
-            {tab === 'live' && can('inventory', 'edit') && (
-              <Link to="/inventory/stock-workspace">
-                <Button icon={<EditOutlined />}>Stock entry & counts</Button>
-              </Link>
-            )}
-          </Space>
-        </Space>
-        {/* the Operations sidebar is the menu for these views */}
-        <Card>
-          {!countId && ['entries', 'counts'].includes(tab) ? (
-            <Tabs
-              activeKey={tab}
-              onChange={(key) => navigate(`/inventory/stock-workspace?tab=${key}`)}
-              items={[
-                {
-                  key: 'entries',
-                  label: 'Stock entries',
-                  children: (
-                    <>
-                      {can('inventory', 'edit') && (
-                        <Link to="/operations/stock-entry">
-                          <Button
-                            className="fv2-stockpage-825070f00b"
-                            type="primary"
-                            icon={<EditOutlined />}
-                          >
-                            New stock entry
-                          </Button>
-                        </Link>
-                      )}
-                      <Movements entriesOnly onOpen={setDrawer} />
-                    </>
-                  ),
-                },
-                {
-                  key: 'counts',
-                  label: 'Stock counts',
-                  children: <Counts warehouses={warehouses} />,
-                },
-              ]}
+    <InventoryShell
+      title={view.title}
+      subtitle={view.help}
+      actions={
+        <Space wrap>
+          {showWarehouse && (
+            <Select
+              allowClear
+              placeholder="All godowns"
+              value={warehouseId}
+              onChange={setWarehouseId}
+              options={warehouses.map((w) => ({ value: w.id, label: w.name }))}
             />
-          ) : (
-            view.body
           )}
-        </Card>
+          {can('inventory', 'edit') && (
+            <Button type="primary" icon={<EditOutlined />} onClick={() => navigate('/inventory/stock-workspace')}>
+              Open count workspace
+            </Button>
+          )}
+        </Space>
+      }
+    >
+      <div className="inv-subnav">
+        <Segmented
+          value={VIEWS[tab] ? tab : 'live'}
+          onChange={(v) => navigate(v === 'live' ? '/inventory/list' : `/inventory/list?tab=${v}`)}
+          options={STOCK_SUBVIEWS.map((v) => ({ label: v.label, value: v.key }))}
+        />
       </div>
+      <div className="inv-card">{view.body}</div>
       <ProductStockDrawer productId={drawer} open={!!drawer} onClose={() => setDrawer(null)} />
-    </div>
+    </InventoryShell>
   );
 }

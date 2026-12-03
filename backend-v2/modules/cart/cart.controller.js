@@ -11,6 +11,31 @@ const META_SLUGS = {
   productGroup: '81cd6d76-d7d2-4226-b48e-6704e6224c2b',
 };
 
+const getCompanyCode = (product) => {
+  let meta = product.meta;
+  for (let i = 0; i < 3 && typeof meta === 'string'; i++) {
+    try {
+      meta = JSON.parse(meta);
+    } catch {
+      break;
+    }
+  }
+
+  for (const candidate of [
+    product.companyCode,
+    product.company_code,
+    meta?.[META_SLUGS.companyCode],
+    meta?.companyCode,
+    meta?.company_code,
+  ]) {
+    const value = candidate && typeof candidate === 'object' ? candidate.value : candidate;
+    if ((typeof value === 'string' || typeof value === 'number') && String(value).trim()) {
+      return String(value).trim();
+    }
+  }
+  return '';
+};
+
 // ──────────────────────────────────────────────────────
 // Reliable & synchronous price extractor
 // ──────────────────────────────────────────────────────
@@ -91,12 +116,14 @@ exports.addProductToCart = async (req, res) => {
     const existingItem = cart.items.find((i) => i.productId.toString() === productId.toString());
 
     if (existingItem) {
+      existingItem.companyCode = getCompanyCode(product) || existingItem.companyCode;
       existingItem.quantity += quantity;
       existingItem.total = existingItem.price * existingItem.quantity;
     } else {
       cart.items.push({
         productId,
         name: product.name,
+        companyCode: getCompanyCode(product),
         price: sellingPrice,
         quantity,
         discount: 0,
@@ -156,12 +183,14 @@ exports.addToCart = async (req, res) => {
       const existing = cart.items.find((i) => i.productId.toString() === productId.toString());
 
       if (existing) {
+        existing.companyCode = getCompanyCode(product) || existing.companyCode;
         existing.quantity += qty;
         existing.total = existing.price * existing.quantity;
       } else {
         cart.items.push({
           productId,
           name: product.name,
+          companyCode: getCompanyCode(product),
           price: sellingPrice,
           quantity: qty,
           discount: Number(discount),
@@ -194,6 +223,20 @@ exports.getCart = async (req, res) => {
 
     if (!cart) {
       return res.status(200).json({ cart: { items: [] } });
+    }
+
+    // Older carts may have been saved before companyCode was captured.
+    const productIds = [
+      ...new Set(cart.items.filter((item) => !item.companyCode).map((item) => item.productId)),
+    ];
+    if (productIds.length) {
+      const products = await Product.findAll({ where: { productId: productIds } });
+      const companyCodes = new Map(
+        products.map((product) => [product.productId, getCompanyCode(product)]),
+      );
+      for (const item of cart.items) {
+        if (!item.companyCode) item.companyCode = companyCodes.get(item.productId) || '';
+      }
     }
 
     res.status(200).json({ cart });
@@ -297,7 +340,7 @@ exports.clearCart = async (req, res) => {
 // ✅ Convert Quotation to Cart - NO STOCK CHECK
 exports.convertQuotationToCart = async (req, res) => {
   try {
-    const { userId, quotationId } = req.body;
+    const { userId = req.user?.userId, quotationId = req.params.quotationId } = req.body || {};
 
     if (!userId || !quotationId) {
       return res.status(400).json({ message: 'userId and quotationId are required' });
@@ -340,12 +383,14 @@ exports.convertQuotationToCart = async (req, res) => {
       );
 
       if (existingItem) {
+        existingItem.companyCode = getCompanyCode(product) || existingItem.companyCode;
         existingItem.quantity += item.quantity;
         existingItem.total = existingItem.price * existingItem.quantity;
       } else {
         cart.items.push({
           productId: item.id,
           name: item.name,
+          companyCode: getCompanyCode(product) || item.companyCode,
           price: sellingPrice,
           quantity: item.quantity,
           discount: item.discount || 0,
@@ -397,6 +442,7 @@ exports.getCartById = async (req, res) => {
         return {
           productId: item.productId,
           name: product.name,
+          companyCode: getCompanyCode(product) || item.companyCode,
           price: sellingPrice,
           quantity: item.quantity,
           discount: item.discount || 0,

@@ -1,5 +1,6 @@
 import './Cart.styles.css';
 import { duplicateQuotationLocation } from '../Quotation/duplicateQuotationLocation';
+import SavedSiteLayoutButton from '../Quotation/SavedSiteLayoutButton';
 // src/components/POS-NEW/Cart.jsx
 import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import {
@@ -132,6 +133,7 @@ const CartTab = ({
   handleDuplicateLocationItems,
 
   quotationData = { floors: [] },
+  quotationSite,
   handleQuotationChange = () => {},
   handleAssignItemToLocation,
 }) => {
@@ -1125,14 +1127,19 @@ const CartTab = ({
             <Col xs={24} md={16}>
               <CartItemsCard>
                 <CartHeader>
-                  <Space className="fv2-cart-146690a015">
+                  <Space className="fv2-cart-146690a015" wrap>
                     <Title className="fv2-cart-d2c07545a2" level={3}>
                       <ShoppingCartOutlined /> Cart ({safeCartItems.length})
                     </Title>
 
-                    <Space>
+                    <Space wrap>
                       {isQuotationMode && (
                         <>
+                          <SavedSiteLayoutButton
+                            {...quotationSite}
+                            disabled={Boolean(quotationData.floors?.length)}
+                            onLoad={(floors) => handleQuotationChange('floors', floors)}
+                          />
                           <Button
                             type="primary"
                             ghost

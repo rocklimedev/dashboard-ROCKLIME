@@ -2,6 +2,7 @@ const { randomUUID } = require('crypto');
 const { QueryTypes } = require('sequelize');
 const bigin = require('./bigin');
 const { getSetting } = require('../settings/settings.service');
+const { attachDocument, orderMatch, orderQuoteJoin } = require('./deal-documents');
 
 const STAGES = [
   { id: 'capture', label: 'New enquiry', short: 'Enquiry', color: '#8c8c8c' },
@@ -220,9 +221,11 @@ const SORTS = {
 async function followLinkedDocuments(onlyId) {
   const rows = await q(
     `SELECT d.id, d.stage, d.quotationId, qt.status AS qStatus, qt.finalAmount, qt.lostReason AS qLost,
-       (SELECT o.id FROM orders o WHERE o.quotationId = d.quotationId AND o.status <> 'CANCELED' ORDER BY o.createdAt LIMIT 1) AS orderId
-     FROM crm_deals d JOIN quotations qt ON qt.quotationId = d.quotationId
-     WHERE d.stage IN (:open) ${onlyId ? 'AND d.id = :id' : ''}`,
+       (SELECT o.id FROM orders o ${orderQuoteJoin}
+        WHERE ${orderMatch} AND o.status <> 'CANCELED' ORDER BY o.createdAt LIMIT 1) AS orderId
+     FROM crm_deals d LEFT JOIN quotations qt ON qt.quotationId = d.quotationId
+     WHERE d.stage IN (:open) AND (d.quotationId IS NOT NULL OR d.orderId IS NOT NULL)
+     ${onlyId ? 'AND d.id = :id' : ''}`,
     { open: [...OPEN, 'nurture'], id: onlyId },
   );
   const moved = [];
@@ -231,7 +234,7 @@ async function followLinkedDocuments(onlyId) {
     let why = '';
     if (r.orderId || r.qStatus === 'WON') {
       to = 'won';
-      why = r.orderId ? 'Order created from the quotation' : 'Quotation marked won';
+      why = r.orderId ? 'Order linked to the deal' : 'Quotation marked won';
     } else if (r.qStatus === 'LOST') {
       to = 'lost';
       why = `Quotation lost${r.qLost ? `: ${r.qLost}` : ''}`;
@@ -359,10 +362,11 @@ async function getDeal(id) {
       { c: d.customerId },
     );
   }
-  const others = d.phone
+  const others = d.customerId || d.phone
     ? await q(
-        'SELECT id, title, stage, amount, createdAt FROM crm_deals WHERE phone = :p AND id <> :id ORDER BY createdAt DESC LIMIT 10',
-        { p: d.phone, id },
+        `SELECT id, title, stage, amount, createdAt FROM crm_deals
+         WHERE ${d.customerId ? 'customerId' : 'phone'} = :customer AND id <> :id ORDER BY createdAt DESC LIMIT 10`,
+        { customer: d.customerId || d.phone, id },
       )
     : [];
   return {
@@ -622,71 +626,66 @@ async function tasks({ userId, scope = 'mine', when = 'due' } = {}) {
 
 /** Find (by mobile/email) or create the customer for a deal. */
 async function ensureCustomer(id, user) {
-  const d = await findDeal(id);
-  if (d.customerId) {
-    const [c] = await q('SELECT customerId FROM customers WHERE customerId = :c', {
-      c: d.customerId,
-    });
-    if (c) return { customerId: d.customerId, created: false };
-  }
-  let found = null;
-  if (d.phone)
-    [found] = await q(
-      "SELECT customerId FROM customers WHERE RIGHT(REPLACE(mobileNumber,' ',''),10) = :p LIMIT 1",
-      { p: d.phone },
-    );
-  if (!found && d.email)
-    [found] = await q('SELECT customerId FROM customers WHERE email = :e LIMIT 1', { e: d.email });
-  let customerId = found?.customerId;
-  let created = false;
-  if (!customerId) {
-    const { Customer } = models();
-    const c = await Customer.create({
+  const result = await db().transaction(async (transaction) => {
+    const query = (sql, replacements, type = QueryTypes.SELECT) =>
+      db().query(sql, { replacements, transaction, type });
+    const [d] = await query('SELECT * FROM crm_deals WHERE id = :id FOR UPDATE', { id });
+    if (!d) throw bad('Deal not found', 404);
+    if (d.customerId) {
+      const [c] = await query('SELECT customerId FROM customers WHERE customerId = :c', { c: d.customerId });
+      if (c) return { customerId: d.customerId, created: false, changed: false };
+    }
+    let found = null;
+    if (d.phone)
+      [found] = await query(
+        "SELECT customerId FROM customers WHERE RIGHT(REPLACE(mobileNumber,' ',''),10) = :p LIMIT 1",
+        { p: d.phone },
+      );
+    if (!found && d.email)
+      [found] = await query('SELECT customerId FROM customers WHERE email = :e LIMIT 1', { e: d.email });
+    const customer = found || await models().Customer.create({
       name: d.contactName || d.title,
       mobileNumber: d.phone || null,
       email: d.email || null,
       companyName: d.company || null,
       customerType: CUSTOMER_TYPES.includes(d.customerType) ? d.customerType : 'Retail',
-      notes: `From CRM deal "${d.title}"${d.source ? ` · source ${d.source}` : ''}${d.city ? ` · ${d.city}` : ''}`,
-    });
-    customerId = c.customerId;
-    created = true;
-  }
-  await run('UPDATE crm_deals SET customerId = :c, updatedAt = NOW() WHERE id = :id', {
-    c: customerId,
-    id,
+      notes: `From deal "${d.title}"${d.source ? ` · source ${d.source}` : ''}${d.city ? ` · ${d.city}` : ''}`,
+    }, { transaction });
+    await query('UPDATE crm_deals SET customerId = :c, updatedAt = NOW() WHERE id = :id',
+      { c: customer.customerId, id }, QueryTypes.UPDATE);
+    return { customerId: customer.customerId, created: !found, changed: true };
   });
-  await log(
+  if (result.changed) await log(
     id,
     'system',
-    created ? 'Customer created from this deal' : 'Linked to the existing customer',
+    result.created ? 'Customer created from this deal' : 'Linked to the existing customer',
     user?.userId,
   );
-  return { customerId, created };
+  return { customerId: result.customerId, created: result.created };
 }
 
-async function linkQuotation(id, quotationId, user) {
-  const d = await findDeal(id);
-  const [qt] = await q(
-    'SELECT quotationId, customerId, reference_number AS ref, finalAmount FROM quotations WHERE quotationId = :qid',
-    { qid: quotationId },
-  );
-  if (!qt) throw bad('Quotation not found', 404);
-  if (d.customerId && qt.customerId && d.customerId !== qt.customerId)
-    throw bad('That quotation is for a different customer');
-  await run(
-    'UPDATE crm_deals SET quotationId = :qid, customerId = COALESCE(customerId, :cid), amount = COALESCE(:amt, amount), updatedAt = NOW() WHERE id = :id',
-    {
-      qid: quotationId,
-      cid: qt.customerId,
-      amt: qt.finalAmount != null ? Number(qt.finalAmount) : null,
-      id,
-    },
-  );
-  await log(id, 'system', `Quotation ${qt.ref || ''} linked`.replace('  ', ' '), user?.userId);
+async function linkDocument(id, type, documentId, user) {
+  await attachDocument(id, type, documentId);
+  await log(id, 'system', type === 'quotation' ? 'Quotation linked' : 'Order linked', user?.userId);
   await followLinkedDocuments(id);
   pushToBigin(id);
   return (await getDeal(id)).deal;
+}
+
+const linkQuotation = (id, quotationId, user) => linkDocument(id, 'quotation', quotationId, user);
+
+async function linkCustomer(id, customerId, user) {
+  if (typeof customerId !== 'string' || !customerId) throw bad('A customer is required');
+  const [customer] = await q('SELECT customerId FROM customers WHERE customerId = :customerId', { customerId });
+  if (!customer) throw bad('Customer not found', 404);
+  await run(
+    'UPDATE crm_deals SET customerId = :customerId, updatedAt = NOW() WHERE id = :id AND customerId IS NULL',
+    { id, customerId },
+  );
+  const deal = await findDeal(id);
+  if (deal.customerId !== customerId) throw bad('This deal already belongs to another customer', 409);
+  await log(id, 'system', 'Customer linked', user?.userId);
+  return { customerId, created: false };
 }
 
 /** Deals of one customer (Customer 360 shows them). */
@@ -949,6 +948,8 @@ module.exports = {
   tasks,
   ensureCustomer,
   linkQuotation,
+  linkDocument,
+  linkCustomer,
   forCustomer,
   followLinkedDocuments,
   pushNow,

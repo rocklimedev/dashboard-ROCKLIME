@@ -319,6 +319,28 @@ async function requireRead(req, dispatch) {
       status: 403,
     });
 }
+exports.deliveryChallan = async (req, res) => {
+  try {
+    const dispatch = await OrderDispatch.findByPk(req.params.dispatchId);
+    if (!dispatch) return res.status(404).json({ message: 'Dispatch not found' });
+    await requireRead(req, dispatch);
+    const { getDeliveryChallan, renderDeliveryChallan } = require('./delivery-challan');
+    const challan = await getDeliveryChallan(dispatch);
+    const pdf = await renderDeliveryChallan(challan);
+    res.set('Cache-Control', 'private, no-store');
+    res.attachment(challan.challanNo.replace(/[^a-zA-Z0-9_-]/g, '-') + '.pdf').send(pdf);
+  } catch (e) {
+    if (!e.status) {
+      console.error('Delivery challan generation failed', {
+        dispatchId: req.params.dispatchId,
+        code: e.original?.code || e.code || e.name,
+      });
+    }
+    res.status(e.status || 500).json({
+      message: e.status ? e.message : 'Could not generate the delivery challan.',
+    });
+  }
+};
 exports.details = async (req, res) => {
   try {
     const result = await dispatchData(req.params.dispatchId);

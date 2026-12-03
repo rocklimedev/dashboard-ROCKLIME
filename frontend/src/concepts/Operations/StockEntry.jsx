@@ -1,284 +1,528 @@
-import './StockEntry.styles.css';
-import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { AutoComplete, Button, Card, Col, Descriptions, Empty, Form, Input, InputNumber, List, Row, Segmented, Select, Space, Tag, Typography } from 'antd';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Button, Empty, Skeleton, Tag } from 'antd';
+import {
+  CheckCircleOutlined,
+  DeleteOutlined,
+  ExclamationCircleOutlined,
+  MinusCircleOutlined,
+  PlusCircleOutlined,
+  SwapOutlined,
+} from '@ant-design/icons';
 import { toast } from 'sonner';
-import dayjs from 'dayjs';
 import {
   useGetStockOverviewQuery,
   useGetProductStockQuery,
   useGetWarehousesQuery,
-  useGetStockLedgerQuery,
   useStockEntryMutation,
 } from '../../api/stockApi';
-import {
-  ADJUST_REASONS,
-  MOVEMENT_LABELS,
-  fmtQty,
-  signed,
-} from '../../components/Stock/stockLabels';
-import './operations.css';
+import { ADJUST_REASONS, fmtQty } from '../../components/Stock/stockLabels';
+import './inventory.css';
 
-const { Title, Text } = Typography;
-
-const TYPES = [
-  { value: 'IN', label: 'Add stock', help: 'Found extra, opening stock, return without an order' },
-  { value: 'OUT', label: 'Remove stock', help: 'Lost, sample given, wrong entry' },
-  { value: 'DAMAGE', label: 'Mark damaged', help: 'Moves pieces from good stock to damaged' },
-  { value: 'REPAIR', label: 'Back to good', help: 'A damaged piece is usable again' },
-  { value: 'WRITE_OFF', label: 'Write off damaged', help: 'Throw away damaged pieces' },
-  { value: 'MOVE', label: 'Move godown', help: 'Shift pieces from one godown to another' },
+/**
+ * Each action says what it does in plain words and what it is allowed to use:
+ * "available" = good pieces not promised to an order, "damaged" = pieces in the damaged pile.
+ * Effects mirror the server's ledger rules (see modules/stock/inventory.js).
+ */
+const ACTIONS = [
+  {
+    value: 'IN',
+    group: 'Add or remove',
+    label: 'Add stock',
+    help: 'Found extra, opening stock, or a return without an order',
+    icon: <PlusCircleOutlined />,
+    cap: null,
+    effect: (q, t) => ({ onHand: t.onHand + q, damaged: t.damaged }),
+  },
+  {
+    value: 'OUT',
+    group: 'Add or remove',
+    label: 'Remove stock',
+    help: 'Lost, given as a sample, or entered by mistake',
+    icon: <MinusCircleOutlined />,
+    cap: 'available',
+    danger: true,
+    effect: (q, t) => ({ onHand: t.onHand - q, damaged: t.damaged }),
+  },
+  {
+    value: 'DAMAGE',
+    group: 'Damage',
+    label: 'Mark as damaged',
+    help: 'Moves good pieces into the damaged pile',
+    icon: <ExclamationCircleOutlined />,
+    cap: 'available',
+    effect: (q, t) => ({ onHand: t.onHand - q, damaged: t.damaged + q }),
+  },
+  {
+    value: 'REPAIR',
+    group: 'Damage',
+    label: 'Back to good stock',
+    help: 'A damaged piece has been repaired and can be sold',
+    icon: <CheckCircleOutlined />,
+    cap: 'damaged',
+    effect: (q, t) => ({ onHand: t.onHand + q, damaged: t.damaged - q }),
+  },
+  {
+    value: 'WRITE_OFF',
+    group: 'Damage',
+    label: 'Write off damaged',
+    help: 'Throw away damaged pieces that cannot be used',
+    icon: <DeleteOutlined />,
+    cap: 'damaged',
+    danger: true,
+    effect: (q, t) => ({ onHand: t.onHand, damaged: t.damaged - q }),
+  },
+  {
+    value: 'MOVE',
+    group: 'Godowns',
+    label: 'Move to another godown',
+    help: 'Shifts pieces between godowns. The total stays the same',
+    icon: <SwapOutlined />,
+    cap: 'available',
+    effect: (q, t) => ({ onHand: t.onHand - q, damaged: t.damaged }),
+  },
 ];
 
-function useDebounced(v, ms = 300) {
-  const [d, setD] = useState(v);
+const GROUPS = ['Add or remove', 'Damage', 'Godowns'];
+
+function useDebounced(value, ms = 250) {
+  const [debounced, setDebounced] = useState(value);
   useEffect(() => {
-    const t = setTimeout(() => setD(v), ms);
+    const t = setTimeout(() => setDebounced(value), ms);
     return () => clearTimeout(t);
-  }, [v, ms]);
-  return d;
+  }, [value, ms]);
+  return debounced;
 }
 
-/** Operations → Stock entry: one quick form for every manual stock change. */
-export default function StockEntry() {
-  const [form] = Form.useForm();
-  const [type, setType] = useState('IN');
+const StepHead = ({ n, label, hint, done }) => (
+  <div className="inv-step__head">
+    <span className="inv-step__num">{done ? <CheckCircleOutlined /> : n}</span>
+    <span className="inv-step__label">{label}</span>
+    {hint && <span className="inv-step__hint">{hint}</span>}
+  </div>
+);
+
+/** Update stock: product, then what happened, then how many and why. One clear path. */
+export default function StockEntry({ countId, warehouseId, onRecorded }) {
+  const pendingEntry = useRef(null);
   const [search, setSearch] = useState('');
   const [product, setProduct] = useState(null);
-  const q = useDebounced(search);
+  const [actionType, setActionType] = useState(null);
+  const [qty, setQty] = useState(null);
+  const [reason, setReason] = useState('');
+  const [customReason, setCustomReason] = useState('');
+  const [toWarehouseId, setToWarehouseId] = useState(undefined);
+
+  const debounced = useDebounced(search.trim());
   const { data: found, isFetching: searching } = useGetStockOverviewQuery(
-    { search: q, limit: 15 },
-    { skip: q.trim().length < 2 },
+    { search: debounced, searchBy: 'companyCode', warehouseId, limit: 12 },
+    { skip: debounced.length < 2 || !!product },
   );
   const { data: whData } = useGetWarehousesQuery();
   const warehouses = whData?.data || [];
-  const { data: detail } = useGetProductStockQuery(product?.productId, { skip: !product });
-  const { data: recent } = useGetStockLedgerQuery({ refType: 'STOCK_ENTRY', limit: 12 });
+  const { currentData: detail, isFetching: loadingStock } = useGetProductStockQuery(product?.productId, {
+    skip: !product,
+  });
   const [save, { isLoading: saving }] = useStockEntryMutation();
 
-  const options = useMemo(
-    () =>
-      (found?.data || []).map((p) => ({
-        value: p.productId,
-        label: (
-          <div className="fv2-stockentry-a0bc8e765a">
-            <span className="fv2-stockentry-c6d3cd6af5">
-              {p.name} <Text type="secondary">{p.product_code}</Text>
-            </span>
-            <Text type="secondary">{fmtQty(p.available)} avail.</Text>
-          </div>
-        ),
-        product: p,
-      })),
-    [found],
-  );
+  const action = ACTIONS.find((a) => a.value === actionType);
+  const totals = useMemo(() => {
+    const t = detail?.balances?.find((balance) => balance.warehouseId === warehouseId) || {};
+    return {
+      onHand: Number(t.onHand) || 0,
+      reserved: Number(t.reserved) || 0,
+      damaged: Number(t.damaged) || 0,
+      incoming: Number(t.incoming) || 0,
+    };
+  }, [detail, warehouseId]);
+  const available = Math.max(totals.onHand - totals.reserved, 0);
+  const cap = !action || !action.cap ? null : action.cap === 'damaged' ? totals.damaged : available;
+  const capLabel = action?.cap === 'damaged' ? 'damaged pieces' : 'available pieces';
 
-  const totals = detail?.totals || product || {};
-  const typeMeta = TYPES.find((t) => t.value === type);
+  const finalReason = customReason.trim() || reason;
+  const quantityError =
+    qty === null
+      ? null
+      : qty < 1
+        ? 'Enter at least 1 piece.'
+        : cap !== null && qty > cap
+          ? `Only ${fmtQty(cap)} ${capLabel} can be used here.`
+          : null;
+  const moveError =
+    action?.value === 'MOVE' && toWarehouseId && toWarehouseId === warehouseId
+      ? 'Choose a different godown to move to.'
+      : null;
+  const moveNeedsTarget = action?.value === 'MOVE' && !toWarehouseId;
 
-  const submit = async (v) => {
-    if (!product) return toast.error('Choose a product first.');
+  const canSave =
+    !!product &&
+    !!action &&
+    qty !== null &&
+    qty >= 1 &&
+    !quantityError &&
+    !!finalReason &&
+    !moveError &&
+    !moveNeedsTarget &&
+    !!detail &&
+    !loadingStock &&
+    !saving;
+
+  const after = action && qty ? action.effect(qty, totals) : null;
+
+  const pickProduct = (p) => {
+    setProduct(p);
+    setSearch(p.name);
+    setActionType(null);
+    setQty(null);
+  };
+  const changeProduct = () => {
+    setProduct(null);
+    setSearch('');
+    setActionType(null);
+    setQty(null);
+  };
+  const pickAction = (value) => {
+    setActionType(value);
+    setQty(null);
+    if (value !== 'MOVE') setToWarehouseId(undefined);
+  };
+  const setQuantity = (value) => {
+    if (value === null || Number.isNaN(value)) return setQty(null);
+    setQty(Math.trunc(value));
+  };
+
+  const submit = async () => {
+    if (!canSave) return;
     try {
-      const r = await save({ type, productId: product.productId, ...v }).unwrap();
-      toast.success(r.message || 'Saved');
-      form.resetFields(['quantity', 'reason']);
+      const body = {
+        countId,
+        type: actionType,
+        productId: product.productId,
+        quantity: qty,
+        reason: finalReason,
+        ...(actionType === 'MOVE' ? { toWarehouseId } : {}),
+      };
+      const signature = JSON.stringify(body);
+      if (pendingEntry.current?.signature !== signature) {
+        pendingEntry.current = { signature, id: crypto.randomUUID() };
+      }
+      const r = await save({ ...body, entryId: pendingEntry.current.id }).unwrap();
+      pendingEntry.current = null;
+      toast.success(r?.message || `Saved: ${action.label.toLowerCase()} · ${fmtQty(qty)} pcs`);
+      // Keep the product and action so repeated entries for one item are quick.
+      setQty(null);
+      setReason('');
+      setCustomReason('');
+      onRecorded?.();
     } catch (e) {
-      toast.error(e?.data?.message || 'Could not save the entry');
+      toast.error(e?.data?.message || 'Could not save this change. Please try again.');
     }
   };
 
+  const warehouseName = warehouses.find((warehouse) => warehouse.id === warehouseId)?.name || 'Selected godown';
+  const warehouseOptions = warehouses.filter((warehouse) => warehouse.active && warehouse.id !== warehouseId).map((w) => ({ value: w.id, label: w.name }));
+  const step1Done = !!product;
+  const step2Done = !!action;
+
   return (
-    <div className="page-wrapper">
-      <div className="content">
-        <div className="ops-head">
-          <div>
-            <Title className="fv2-stockentry-077b33b434" level={4}>
-              Stock entry
-            </Title>
-            <Text type="secondary">
-              Every change needs a reason and shows in Movements with your name.
-            </Text>
-          </div>
-          <Link to="/inventory/stock-workspace?tab=entries">
-            <Button>← Stock entry & counts</Button>
-          </Link>
-        </div>
-        <Row gutter={[16, 16]}>
-          <Col xs={24} lg={14}>
-            <Card className="ops-panel">
-              <Form
-                form={form}
-                layout="vertical"
-                onFinish={submit}
-                initialValues={{ warehouseId: undefined }}
-              >
-                <Form.Item label="What are you doing?">
-                  <Segmented
-                    block
-                    value={type}
-                    onChange={setType}
-                    options={TYPES.map((t) => ({ value: t.value, label: t.label }))}
-                  />
-                  <Text className="fv2-stockentry-b61592bbc3" type="secondary">
-                    {typeMeta?.help}
-                  </Text>
-                </Form.Item>
-                <Form.Item label="Product" required>
-                  <AutoComplete
-                    value={search}
-                    options={options}
-                    onSearch={setSearch}
-                    onChange={setSearch}
-                    onSelect={(id, opt) => {
-                      setProduct(opt.product);
-                      setSearch(opt.product.name);
-                    }}
-                    notFoundContent={
-                      q.trim().length < 2
-                        ? 'Type 2 letters of the name or code'
-                        : searching
-                          ? 'Searching…'
-                          : 'No product found'
-                    }
-                  >
-                    <Input.Search
-                      placeholder="Search by name or code"
-                      allowClear
-                      onChange={(e) => !e.target.value && setProduct(null)}
-                    />
-                  </AutoComplete>
-                </Form.Item>
-                <Row gutter={12}>
-                  <Col xs={24} sm={type === 'MOVE' ? 8 : 12}>
-                    <Form.Item
-                      label={type === 'MOVE' ? 'From godown' : 'Godown'}
-                      name="warehouseId"
-                    >
-                      <Select
-                        allowClear
-                        placeholder="Main godown"
-                        options={warehouses.map((w) => ({ value: w.id, label: w.name }))}
-                      />
-                    </Form.Item>
-                  </Col>
-                  {type === 'MOVE' && (
-                    <Col xs={24} sm={8}>
-                      <Form.Item
-                        label="To godown"
-                        name="toWarehouseId"
-                        rules={[{ required: true, message: 'Choose a godown' }]}
+      <div className="inv-grid">
+        {/* ---------- Guided entry ---------- */}
+        <div>
+          {/* Step 1 */}
+          <section className={`inv-step ${step1Done ? 'is-done' : ''}`}>
+            <StepHead
+              n={1}
+              label="Which product?"
+              done={step1Done}
+              hint={step1Done ? null : 'Type a name or code'}
+            />
+            {product ? (
+              <div className="inv-chosen">
+                <div>
+                  <div className="inv-chosen__name">{product.name}</div>
+                  <div className="inv-chosen__code">{product.companyCode || 'No company code'}</div>
+                </div>
+                <Button onClick={changeProduct}>Change</Button>
+              </div>
+            ) : (
+              <>
+                <input
+                  className="inv-search"
+                  placeholder="Search by name or company code"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  autoFocus
+                />
+                {debounced.length < 2 ? (
+                  <div className="inv-empty">Type at least 2 letters or numbers.</div>
+                ) : searching ? (
+                  <Skeleton active paragraph={{ rows: 2 }} />
+                ) : (found?.data || []).length ? (
+                  <div className="inv-results">
+                    {(found.data || []).map((p) => (
+                      <button
+                        key={p.productId}
+                        type="button"
+                        className="inv-result"
+                        onClick={() => pickProduct(p)}
                       >
-                        <Select options={warehouses.map((w) => ({ value: w.id, label: w.name }))} />
-                      </Form.Item>
-                    </Col>
-                  )}
-                  <Col xs={24} sm={type === 'MOVE' ? 8 : 12}>
-                    <Form.Item
-                      label="Pieces"
-                      name="quantity"
-                      rules={[{ required: true, message: 'How many?' }]}
-                    >
-                      <InputNumber className="fv2-stockentry-67d356c077" min={1} />
-                    </Form.Item>
-                  </Col>
-                </Row>
-                <Form.Item
-                  label="Reason"
-                  name="reason"
-                  rules={[{ required: true, message: 'Write a reason' }]}
-                >
-                  <AutoComplete
-                    options={ADJUST_REASONS.map((r) => ({ value: r }))}
-                    filterOption={(i, o) => o.value.toLowerCase().includes(i.toLowerCase())}
-                  >
-                    <Input placeholder="e.g. broken while unloading" />
-                  </AutoComplete>
-                </Form.Item>
-                <Button type="primary" htmlType="submit" loading={saving} disabled={!product}>
-                  Save {typeMeta?.label.toLowerCase()}
-                </Button>
-              </Form>
-            </Card>
-          </Col>
-          <Col xs={24} lg={10}>
-            <Space className="fv2-stockentry-67d356c077" direction="vertical" size={16}>
-              <Card className="ops-panel" size="small" title="Current stock">
-                {product ? (
-                  <>
-                    <Text strong>{product.name}</Text>
-                    <Descriptions className="fv2-stockentry-4321c38191" size="small" column={2}>
-                      <Descriptions.Item label="On hand">{fmtQty(totals.onHand)}</Descriptions.Item>
-                      <Descriptions.Item label="Reserved">
-                        {fmtQty(totals.reserved)}
-                      </Descriptions.Item>
-                      <Descriptions.Item label="Available">
-                        <Text strong>{fmtQty((totals.onHand || 0) - (totals.reserved || 0))}</Text>
-                      </Descriptions.Item>
-                      <Descriptions.Item label="Damaged">
-                        {fmtQty(totals.damaged)}
-                      </Descriptions.Item>
-                      <Descriptions.Item label="Incoming">
-                        {fmtQty(totals.incoming)}
-                      </Descriptions.Item>
-                    </Descriptions>
-                    {(detail?.balances || []).length > 1 && (
-                      <div className="fv2-stockentry-23561d2438">
-                        {detail.balances.map((w) => (
-                          <Tag key={w.warehouseId}>
-                            {w.warehouse}: {fmtQty(w.onHand)}
-                          </Tag>
-                        ))}
-                      </div>
-                    )}
-                  </>
+                        <div style={{ minWidth: 0 }}>
+                          <div className="inv-result__name">{p.name}</div>
+                          <div className="inv-result__code">{p.companyCode || 'No company code'}</div>
+                        </div>
+                        <div className="inv-result__stock">
+                          <strong>{fmtQty(p.available)}</strong>
+                          available
+                        </div>
+                      </button>
+                    ))}
+                  </div>
                 ) : (
                   <Empty
                     image={Empty.PRESENTED_IMAGE_SIMPLE}
-                    description="Choose a product to see its stock"
+                    description="No product matches. Check the spelling or the code."
                   />
                 )}
-              </Card>
-              <Card
-                className="ops-panel"
-                size="small"
-                title="Recent entries"
-                extra={<Link to="/inventory/list?tab=movements">All movements</Link>}
+              </>
+            )}
+          </section>
+
+          {/* Step 2 */}
+          <section className={`inv-step ${!step1Done ? 'is-locked' : ''} ${step2Done ? 'is-done' : ''}`}>
+            <StepHead n={2} label="What happened?" done={step2Done} />
+            {GROUPS.map((group) => (
+              <div key={group} style={{ marginBottom: 12 }}>
+                <div className="inv-feed-row__detail" style={{ marginBottom: 6 }}>
+                  {group}
+                </div>
+                <div className="inv-actions">
+                  {ACTIONS.filter((a) => a.group === group).map((a) => (
+                    <button
+                      key={a.value}
+                      type="button"
+                      className={`inv-action ${a.danger ? 'is-danger' : ''} ${actionType === a.value ? 'is-selected' : ''}`}
+                      onClick={() => pickAction(a.value)}
+                      aria-pressed={actionType === a.value}
+                    >
+                      <span className="inv-action__title">
+                        {a.icon} {a.label}
+                      </span>
+                      <span className="inv-action__help">{a.help}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </section>
+
+          {/* Step 3 */}
+          <section className={`inv-step ${!step2Done ? 'is-locked' : ''}`}>
+            <StepHead n={3} label="How much, and why?" />
+
+            {action?.value === 'MOVE' && (
+              <div className="inv-grid" style={{ marginBottom: 14, gap: 10 }}>
+                <div>
+                  <div className="inv-feed-row__detail" style={{ marginBottom: 4 }}>
+                    From godown
+                  </div>
+                  <strong>{warehouseName}</strong>
+                </div>
+                <div>
+                  <div className="inv-feed-row__detail" style={{ marginBottom: 4 }}>
+                    To godown
+                  </div>
+                  <select
+                    className="inv-search"
+                    style={{ height: 44 }}
+                    value={toWarehouseId || ''}
+                    onChange={(e) => setToWarehouseId(e.target.value || undefined)}
+                  >
+                    <option value="">Choose a godown</option>
+                    {warehouseOptions.map((w) => (
+                      <option key={w.value} value={w.value}>
+                        {w.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            )}
+
+            <div className="inv-qty">
+              <button
+                type="button"
+                className="inv-qty__btn"
+                aria-label="One less"
+                disabled={!qty || qty <= 1}
+                onClick={() => setQuantity((qty || 1) - 1)}
               >
-                {(recent?.data || []).length ? (
-                  <List
-                    size="small"
-                    dataSource={recent.data}
-                    renderItem={(x) => {
-                      const ch = x.onHandChange || x.damagedChange;
-                      return (
-                        <List.Item extra={<Text strong>{signed(ch)}</Text>}>
-                          <div className="fv2-stockentry-b19db6d523">
-                            <Text>{x.productName}</Text>
-                            <div>
-                              <Text className="fv2-stockentry-b61592bbc3" type="secondary">
-                                {[
-                                  MOVEMENT_LABELS[x.movement] || x.movement,
-                                  x.reason,
-                                  x.user,
-                                  dayjs(x.createdAt).format('D MMM, h:mm a'),
-                                ]
-                                  .filter(Boolean)
-                                  .join(' · ')}
-                              </Text>
-                            </div>
-                          </div>
-                        </List.Item>
-                      );
-                    }}
-                  />
-                ) : (
-                  <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No manual entries yet" />
+                −
+              </button>
+              <input
+                className="inv-qty__input"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                aria-label="Pieces"
+                placeholder="0"
+                value={qty ?? ''}
+                onChange={(e) =>
+                  setQuantity(e.target.value === '' ? null : Number(e.target.value))
+                }
+              />
+              <button
+                type="button"
+                className="inv-qty__btn"
+                aria-label="One more"
+                onClick={() => setQuantity((qty || 0) + 1)}
+              >
+                +
+              </button>
+              <span className="inv-qty__max">
+                pieces
+                {cap !== null && cap > 0 && (
+                  <>
+                    {' '}· up to {fmtQty(cap)} {capLabel}{' '}
+                    <button type="button" onClick={() => setQuantity(cap)}>
+                      use all
+                    </button>
+                  </>
                 )}
-              </Card>
-            </Space>
-          </Col>
-        </Row>
+              </span>
+            </div>
+            {quantityError && <div className="inv-error">{quantityError}</div>}
+            {moveError && <div className="inv-error">{moveError}</div>}
+
+            <div style={{ marginTop: 16 }}>
+              <div className="inv-feed-row__detail" style={{ marginBottom: 6 }}>
+                Reason (required, it is logged)
+              </div>
+              <div className="inv-chips">
+                {ADJUST_REASONS.map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    className={`inv-chip ${reason === r && !customReason ? 'is-selected' : ''}`}
+                    onClick={() => {
+                      setReason(r);
+                      setCustomReason('');
+                    }}
+                  >
+                    {r}
+                  </button>
+                ))}
+              </div>
+              <input
+                className="inv-search"
+                style={{ height: 44, marginTop: 10, fontSize: 15 }}
+                placeholder="Or describe it, e.g. broken while unloading"
+                value={customReason}
+                onChange={(e) => setCustomReason(e.target.value)}
+              />
+            </div>
+
+            {after && (
+              <div className="inv-preview" aria-live="polite">
+                {action.value === 'MOVE' ? (
+                  <div style={{ gridColumn: '1 / -1' }}>
+                    <div className="inv-preview__label">After this change</div>
+                    <div className="inv-preview__value">
+                      {fmtQty(totals.onHand)} → {fmtQty(after.onHand)} <span>on hand in {warehouseName}</span>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div>
+                      <div className="inv-preview__label">On hand after</div>
+                      <div className="inv-preview__value">
+                        {fmtQty(totals.onHand)}
+                        <span>→</span>
+                        {fmtQty(after.onHand)}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="inv-preview__label">Damaged after</div>
+                      <div className="inv-preview__value">
+                        {fmtQty(totals.damaged)}
+                        <span>→</span>
+                        {fmtQty(after.damaged)}
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+
+            <button
+              type="button"
+              className="inv-save"
+              disabled={!canSave || moveNeedsTarget}
+              onClick={submit}
+            >
+              {saving
+                ? 'Recording…'
+                : action && product
+                  ? `Record · ${action.label}${qty ? ` ${fmtQty(qty)} pcs` : ''}`
+                  : 'Record stock entry'}
+            </button>
+            {!canSave && action && product && (
+              <div className="inv-feed-row__detail" style={{ textAlign: 'center', marginTop: 8 }}>
+                {!qty
+                  ? 'Enter the number of pieces.'
+                  : !finalReason
+                    ? 'Choose or type a reason.'
+                    : moveNeedsTarget
+                      ? 'Choose the godown to move to.'
+                      : ''}
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* ---------- Context ---------- */}
+        <div className="inv-stack">
+          <section className="inv-card">
+            <div className="inv-card__head">
+              <span className="inv-card__title">
+                {product ? product.name : 'Current stock'}
+              </span>
+              {loadingStock && <Tag>Loading…</Tag>}
+            </div>
+            {product ? (
+              <>
+                <div className="inv-tiles">
+                  <div className="inv-tile">
+                    <div className="inv-tile__value">{fmtQty(totals.onHand)}</div>
+                    <div className="inv-tile__label">On hand</div>
+                  </div>
+                  <div className="inv-tile">
+                    <div className="inv-tile__value">{fmtQty(available)}</div>
+                    <div className="inv-tile__label">Available</div>
+                  </div>
+                  <div className={`inv-tile ${totals.damaged ? 'is-danger' : ''}`}>
+                    <div className="inv-tile__value">{fmtQty(totals.damaged)}</div>
+                    <div className="inv-tile__label">Damaged</div>
+                  </div>
+                </div>
+                <div className="inv-feed-row__detail">
+                  Reserved for orders: {fmtQty(totals.reserved)} · Incoming: {fmtQty(totals.incoming)}
+                </div>
+                {(detail?.balances || []).length > 1 && (
+                  <div className="inv-chips" style={{ marginTop: 10 }}>
+                    {detail.balances.map((w) => (
+                      <Tag key={w.warehouseId}>
+                        {w.warehouse}: {fmtQty(w.onHand)}
+                      </Tag>
+                    ))}
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="inv-empty">Choose a product to see its stock here.</div>
+            )}
+          </section>
+
+
+        </div>
       </div>
-    </div>
   );
 }

@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 
+const gatePassRoutes = require('./gate-pass.route');
 const quotationDispatch = require('./quotation-dispatch.controller');
 const orderController = require('./order.controller');
 const orderDispatchController = require('./order-dispatch.controller');
@@ -128,6 +129,7 @@ router.use(auth);
 router.use(
   guardModule('orders', [
     { method: 'POST', path: /^\/dispatch\/[^/]+\/(?:delivered|share)$/, skip: true },
+    { method: 'POST', path: /^\/dispatch\/[^/]+\/challan\/pdf$/, skip: true },
     { method: 'GET', path: /^\/dispatch-history$/, skip: true },
     { method: 'GET', path: /^\/dispatch\/[^/]+(?:\/pdf)?$/, skip: true },
     { path: /^\/comments/, action: 'view' },
@@ -165,6 +167,9 @@ router.post('/delete-comment', orderController.deleteCommentsByResource);
 
 router.post('/create', orderController.createOrder);
 
+router.use('/gate-passes', gatePassRoutes);
+router.use('/delivery-challans', require('./delivery-challan.route'));
+
 router.get('/all', orderController.getAllOrders);
 
 router.get('/status-counts', orderController.statusCounts);
@@ -196,6 +201,7 @@ router.post('/draft', orderController.draftOrder);
 router.get('/dispatch-history', orderDispatchController.getAllDispatchHistory);
 router.get('/dispatch/:dispatchId', quotationDispatch.details);
 router.get('/dispatch/:dispatchId/pdf', quotationDispatch.pdf);
+router.post('/dispatch/:dispatchId/challan/pdf', quotationDispatch.deliveryChallan);
 router.post('/dispatch/:dispatchId/share', quotationDispatch.share);
 router.post(
   '/dispatch/:dispatchId/delivered',

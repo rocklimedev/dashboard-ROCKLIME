@@ -17,7 +17,6 @@ import AddAddress from '../../components/Address/AddAddressModal';
 import AddCustomerModal from '../../components/Customers/AddCustomerModal';
 
 import { useCreateQuotationMutation } from '../../api/quotationApi';
-import { useLinkDealQuotationMutation } from '../../api/crmApi';
 import { useGetCustomersQuery } from '../../api/customerApi';
 import { useGetAllAddressesQuery, useCreateAddressMutation } from '../../api/addressApi';
 import { useAuth } from '../../context/AuthContext';
@@ -111,7 +110,6 @@ const NewQuotation = ({ workspace, active, onAction, busy, userId }) => {
   const [searchParams] = useSearchParams();
   const dealId = initial.dealId || searchParams.get('deal');
   const presetCustomer = searchParams.get('customer');
-  const [linkDealQuotation] = useLinkDealQuotationMutation();
   const [useBillingAddress, setUseBillingAddress] = useState(initial.useBillingAddress || false);
   const [billingAddressId, setBillingAddressId] = useState(initial.billingAddressId || null);
 
@@ -214,6 +212,7 @@ const NewQuotation = ({ workspace, active, onAction, busy, userId }) => {
       due_date: quotationData.dueDate || null,
 
       customerId: selectedCustomer,
+      ...(dealId ? { dealId } : {}),
       shipTo: finalShipTo || null,
 
       extraDiscount: Number(quotationData.discountAmount) || 0,
@@ -260,12 +259,6 @@ const NewQuotation = ({ workspace, active, onAction, busy, userId }) => {
       }
       if (dealId) {
         const quotationId = result.quotation?.quotationId || quotationPayload.quotationId;
-        try {
-          await linkDealQuotation({ id: dealId, quotationId }).unwrap();
-          toast.success('Linked to the CRM deal');
-        } catch {
-          toast.warning('Quotation saved, but it could not be linked to the deal');
-        }
         navigate(`/quotation/${quotationId}`);
         return;
       }
@@ -300,6 +293,10 @@ const NewQuotation = ({ workspace, active, onAction, busy, userId }) => {
       <fieldset className="fv2-newquotation-6dc7b339c3" disabled={busy}>
         <CartLayout
           quotationData={quotationData}
+          quotationSite={{
+            customerId: selectedCustomer,
+            shipTo: useBillingAddress && billingAddressId ? billingAddressId : quotationData.shipTo,
+          }}
           handleQuotationChange={handleQuotationChange}
           draftWorkspace={{ workspace, active, onAction, busy, parent: draftData, customers }}
         >

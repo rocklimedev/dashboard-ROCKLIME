@@ -14,16 +14,37 @@ const fail = (res, err) =>
 // ---------------------------------------------------------------------------
 exports.overview = async (req, res) => {
   try {
-    const { sequelize } = m();
+    const { sequelize, Product, ProductMeta } = m();
     const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
     const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 50, 1), 500);
     const search = String(req.query.search || '').trim();
     const wh = req.query.warehouseId || null;
     const filter = String(req.query.filter || '');
+    const companyCodeSearch = req.query.searchBy === 'companyCode';
 
     const where = ['1=1'];
     const repl = { limit, offset: (page - 1) * limit };
-    if (search) {
+    let companyCodes;
+    if (search && companyCodeSearch) {
+      const [products, definitions] = await Promise.all([
+        Product.findAll({ attributes: ['productId', 'name', 'meta'], raw: true }),
+        ProductMeta.findAll({ attributes: ['id', 'slug', 'title'], raw: true }),
+      ]);
+      const term = search.toLowerCase();
+      companyCodes = new Map();
+      for (const product of products) {
+        const code = productCompanyCode(product, definitions);
+        if (product.name?.toLowerCase().includes(term) || code.toLowerCase().includes(term)) {
+          companyCodes.set(product.productId, code || null);
+        }
+      }
+      if (companyCodes.size) {
+        where.push('p.productId IN (:matchedProductIds)');
+        repl.matchedProductIds = [...companyCodes.keys()];
+      } else {
+        where.push('1=0');
+      }
+    } else if (search) {
       where.push('(p.name LIKE :q OR p.product_code LIKE :q OR CAST(p.meta AS CHAR) LIKE :q)');
       repl.q = `%${search}%`;
     }
@@ -69,6 +90,7 @@ exports.overview = async (req, res) => {
     res.json({
       data: rows.map((r) => ({
         ...r,
+        ...(companyCodes && { companyCode: companyCodes.get(r.productId) }),
         images: (() => {
           try {
             const v = typeof r.images === 'string' ? JSON.parse(r.images) : r.images;

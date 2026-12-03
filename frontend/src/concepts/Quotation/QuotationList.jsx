@@ -214,29 +214,6 @@ const QuotationList = () => {
     }
   };
 
-  const handleGenerateSiteMap = (q) => {
-    const rawItems = q.items || [];
-    if (!rawItems.length) return toast.warning('No products to generate a site map');
-    navigate('/site-map/add', {
-      state: {
-        fromQuotation: true,
-        quotationId: q.quotationId,
-        customerId: q.customerId,
-        projectName: `${q.document_title || 'Quotation'} - Site Map`,
-        items: rawItems.map((item) => ({
-          productId: item.productId,
-          name: item.name || 'Unknown',
-          imageUrl: item.imageUrl || null,
-          quantity: Number(item.quantity) || 1,
-          price: Number(item.price) || 0,
-          floor_number: 1,
-          productType: item.category || 'Others',
-        })),
-        totalFloors: 1,
-      },
-    });
-  };
-
   const handleConvert = (q) => {
     if (!itemCount(q.items)) return toast.error('This quotation has no items to convert');
     navigate('/order/add', { state: orderStateFromQuotation(q) });
@@ -352,7 +329,6 @@ const QuotationList = () => {
               label: 'Mark lost',
               danger: true,
             },
-          { key: 'sitemap', icon: <HomeOutlined />, label: 'Generate site map' },
           can('quotations', 'delete') && { type: 'divider' },
           can('quotations', 'delete') && {
             key: 'delete',
@@ -370,7 +346,6 @@ const QuotationList = () => {
           if (key === 'recreate')
             navigate(`/cart/quotation?recreate=${encodeURIComponent(rec.quotationId)}`);
           if (key === 'lost') setLostFor(rec);
-          if (key === 'sitemap') handleGenerateSiteMap(rec);
           if (key === 'delete') setQuotationToDelete(rec);
         };
         return (
