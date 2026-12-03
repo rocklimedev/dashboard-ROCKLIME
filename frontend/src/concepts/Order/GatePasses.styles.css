@@ -1,0 +1,43 @@
+/* Extracted component styles. The unused ID anchors preserve inline-style precedence. */
+:is(#fv2-style-priority, .fv2-gatepasses-fa530646a3) {
+  margin: 0;
+}
+
+:is(#fv2-style-priority, .fv2-gatepasses-eb17ac99a3) {
+  width: min(310px, 80vw);
+}
+
+.gate-pass-detail {
+  padding: 12px;
+}
+
+.gate-pass-document-meta {
+  margin-bottom: 12px;
+}
+
+.gate-pass-form-sections,
+.gate-pass-form-sections .ant-picker,
+.gate-pass-form-sections .ant-input-number {
+  width: 100%;
+}
+
+.gate-pass-remarks {
+  margin: 12px 0 0;
+}
+
+.gate-pass-items {
+  margin-top: 12px;
+}
+
+.gate-pass-items .ant-table-cell {
+  white-space: pre-line;
+}
+
+.gate-pass-items .ant-table-thead > tr > th {
+  background: #1a1a1a;
+  color: #fff;
+}
+
+.gate-pass-items .ant-table-tbody > tr:nth-child(even) > td {
+  background: #f5f5f5;
+}

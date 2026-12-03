@@ -1,4 +1,5 @@
 import { lazy } from 'react';
+import { Navigate, useLocation } from 'react-router-dom';
 import ZohoConnectionGate from '../../components/CRM/ZohoConnectionGate';
 import {
   FaHome,
@@ -22,6 +23,9 @@ const Product = lazy(() => import('../../concepts/Products/Product'));
 const OrderWrapper = lazy(() => import('../../concepts/Order/OrderWrapper'));
 const QuotationList = lazy(() => import('../../concepts/Quotation/QuotationList'));
 const StockPage = lazy(() => import('../../concepts/Stock/StockPage'));
+const CountWorkspacePage = lazy(() =>
+  import('../../concepts/Stock/StockPage').then(({ CountWorkspacePage }) => ({ default: CountWorkspacePage })),
+);
 const UserList = lazy(() => import('../../concepts/User/UserList'));
 const RolePermission = lazy(() => import('../../concepts/RBAC/RolePermission'));
 const CustomerList = lazy(() => import('../../concepts/Customers/CustomerList'));
@@ -36,12 +40,11 @@ import { useAuth } from '../../context/AuthContext';
 const Operations = lazy(() => import('../../concepts/Operations/Operations'));
 const AppsHome = lazy(() => import('../../apps/AppsHome'));
 const OpsToday = lazy(() => import('../../concepts/Operations/OpsToday'));
-const StockEntry = lazy(() => import('../../concepts/Operations/StockEntry'));
 const ReceiveGoods = lazy(() => import('../../concepts/Operations/ReceiveGoods'));
-const GatePasses = lazy(() => import('../../concepts/Operations/GatePasses'));
 const OrderFromQuotation = lazy(() => import('../../concepts/Order/OrderFromQuotation'));
 const Catalogues = lazy(() => import('../../concepts/Catalogue/Catalogues'));
 const CrmBoard = lazy(() => import('../../concepts/CRM/CrmBoard'));
+const DealDetails = lazy(() => import('../../concepts/CRM/DealDetails'));
 const CrmFollowUps = lazy(() => import('../../concepts/CRM/CrmFollowUps'));
 const CrmSettings = lazy(() => import('../../concepts/CRM/CrmSettings'));
 const CatalogueViewer = lazy(() => import('../../concepts/Catalogue/CatalogueViewer'));
@@ -65,6 +68,12 @@ const RoleBasedDashboard = () => {
 // SIDEBAR ROUTES
 // ============================================================
 
+/** Old /operations addresses (bookmarks, links in emails) open the same page under /inventory. */
+const LegacyOperationsRedirect = () => {
+  const { pathname, search, hash } = useLocation();
+  return <Navigate to={`${pathname.replace(/^\/operations/, '/inventory')}${search}${hash}`} replace />;
+};
+
 export const sidebarRoutes = [
   {
     path: '/',
@@ -81,11 +90,21 @@ export const sidebarRoutes = [
   },
   {
     path: '/crm',
-    name: 'CRM',
+    name: 'Deals',
     isSidebarActive: false,
     element: (
       <ZohoConnectionGate>
         <CrmBoard />
+      </ZohoConnectionGate>
+    ),
+  },
+  {
+    path: '/crm/deals/:id',
+    name: 'Deal details',
+    isSidebarActive: false,
+    element: (
+      <ZohoConnectionGate>
+        <DealDetails />
       </ZohoConnectionGate>
     ),
   },
@@ -118,31 +137,37 @@ export const sidebarRoutes = [
     element: <CatalogueViewer />,
   },
   { path: '/my-day', name: 'My day', isSidebarActive: false, element: <MyDayPage /> },
-  // Operations app
-  { path: '/operations', name: 'Operations', isSidebarActive: false, element: <OpsToday /> },
+  // Inventory app
+  { path: '/inventory', name: 'Inventory', isSidebarActive: false, element: <OpsToday /> },
   {
-    path: '/operations/stock-entry',
+    path: '/inventory/stock-entry',
     name: 'Stock entry',
     isSidebarActive: false,
-    element: <StockEntry />,
+    element: <Navigate to="/inventory/stock-workspace" replace />,
   },
   {
     path: '/inventory/stock-workspace',
-    name: 'Stock entry & counts',
+    name: 'Counts',
     isSidebarActive: false,
-    element: <StockPage initialView="entries" />,
+    element: <CountWorkspacePage />,
   },
   {
-    path: '/operations/receive',
+    path: '/inventory/receive',
     name: 'Receive goods',
     isSidebarActive: false,
     element: <ReceiveGoods />,
   },
   {
-    path: '/operations/gate-passes',
-    name: 'Gate passes',
+    path: '/operations',
+    name: 'Inventory (old address)',
     isSidebarActive: false,
-    element: <GatePasses />,
+    element: <LegacyOperationsRedirect />,
+  },
+  {
+    path: '/operations/*',
+    name: 'Inventory (old address)',
+    isSidebarActive: false,
+    element: <LegacyOperationsRedirect />,
   },
   {
     path: '/dashboard',
@@ -194,7 +219,7 @@ export const sidebarRoutes = [
     path: '/inventory/counts/:id',
     name: 'Stock Count Workspace',
     isSidebarActive: false,
-    element: <StockPage />,
+    element: <CountWorkspacePage />,
   },
 
   {
@@ -215,14 +240,20 @@ export const sidebarRoutes = [
 
   {
     path: '/reports/list',
-    name: 'Reports',
+    name: 'Command Center',
     icon: <FaListUl />,
     isSidebarActive: true,
     element: <ReportsPage />,
   },
   {
     path: '/reports/pdf',
-    name: 'PDF reports',
+    name: 'Printable reports',
+    isSidebarActive: false,
+    element: <Navigate to="/settings/printable-reports" replace />,
+  },
+  {
+    path: '/settings/printable-reports',
+    name: 'Printable reports',
     isSidebarActive: false,
     element: <PdfReportsPage />,
   },
@@ -254,6 +285,12 @@ export const sidebarRoutes = [
         icon: <FaStore />,
         isSidebarActive: true,
         element: <BrandList />,
+      },
+      {
+        path: '/settings/vendors',
+        name: 'Vendor list',
+        isSidebarActive: false,
+        element: <BrandList vendorsOnly />,
       },
 
       {

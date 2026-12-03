@@ -5,6 +5,7 @@ import {
   hasSessionContent,
   newSession,
   readSessions,
+  resumeSession,
   storeSession,
   removeClaimedFromSessions,
 } from './draftSessions.js';
@@ -94,4 +95,33 @@ test('a reopened editor cannot restore an older session over API data', () => {
   const reopenedEditor = createSessionStorage();
   assert.deepEqual(readSessions(reopenedEditor, 'alice'), { sessions: {} });
   assert.deepEqual(readSessions(previousEditor, 'bob'), { sessions: {} });
+});
+
+test('switching document types loads the shared cart and keeps editor fields separate', () => {
+  const db = createSessionStorage();
+  const quotation = newSession('quotation', {
+    parent: { selectedCustomer: 'customer-1' },
+    layout: {
+      localCartItems: [{ productId: 'tap', quantity: 1, locations: [{ roomId: 'bath' }] }],
+    },
+  });
+  storeSession(db, 'alice', quotation, quotation.snapshot);
+
+  const sharedItems = [{ productId: 'tap', quantity: 4 }, { productId: 'sink', quantity: 2 }];
+  for (const type of ['order', 'purchase-order']) {
+    const editor = resumeSession(readSessions(db, 'alice'), type, sharedItems);
+    assert.deepEqual(editor.snapshot.parent, {});
+    assert.deepEqual(
+      editor.snapshot.layout.localCartItems.map(({ productId, quantity }) => [productId, quantity]),
+      [['tap', 4], ['sink', 2]],
+    );
+    assert.deepEqual(editor.snapshot.layout.localCartItems[0].locations, []);
+  }
+
+  const reopened = resumeSession(readSessions(db, 'alice'), 'quotation', sharedItems);
+  assert.equal(reopened.id, quotation.id);
+  assert.equal(reopened.snapshot.parent.selectedCustomer, 'customer-1');
+  assert.equal(reopened.snapshot.layout.localCartItems[0].quantity, 4);
+  assert.deepEqual(reopened.snapshot.layout.localCartItems[0].locations, [{ roomId: 'bath' }]);
+  assert.deepEqual(resumeSession(readSessions(db, 'alice'), 'quotation', []).snapshot.layout.localCartItems, []);
 });

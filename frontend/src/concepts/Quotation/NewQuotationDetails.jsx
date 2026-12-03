@@ -1,4 +1,5 @@
 import useDocumentExportFilename from '../../utils/useDocumentExportFilename';
+import DocumentDealLink from '../CRM/DocumentDealLink';
 import Loader from '../../components/Common/Loader';
 import ModalShell from '../../components/Common/ModalShell';
 import './NewQuotationDetails.styles.css';
@@ -144,6 +145,8 @@ export default function NewQuotationsDetails() {
   const shown = versionObj?.quotationData
     ? { ...quotation, ...versionObj.quotationData }
     : quotation || {};
+  const type = versionObj ? versionObj.quotationData?.quotationType : shown.quotationType;
+  const typeLabel = { tiles: 'Tiles', sanitary: 'Sanitary', mixed: 'Mixed categories' }[type];
   const items = versionObj
     ? asList(versionObj.quotationData?.products ?? versionObj.quotationItems)
     : asList(quotation?.products || quotation?.items);
@@ -276,7 +279,7 @@ export default function NewQuotationsDetails() {
           <Tabs
             className="quotation-export-sections"
             tabPosition="left"
-            activeKey={exportView === 'expanded' ? 'pages' : exportView ?? 'fields'}
+            activeKey={exportView === 'expanded' ? 'pages' : (exportView ?? 'fields')}
             onChange={setExportView}
             items={[
               {
@@ -466,6 +469,8 @@ export default function NewQuotationsDetails() {
                     {quotation.reference_number || 'Quotation'}
                   </Title>
                   {version !== 'current' && <Tag color="blue">Version {version}</Tag>}
+                  {typeLabel && <Tag>{typeLabel}</Tag>}
+                  <DocumentDealLink type="quotation" documentId={id} customerId={quotation.customerId} />
                 </Space>
                 <div className="fv2-newquotationdetails-36c4f5bf8d">
                   <Text type="secondary">
@@ -531,9 +536,7 @@ export default function NewQuotationsDetails() {
                 >
                   Excel
                 </Button>
-                <Button onClick={() => navigate(`/quotation/${id}/overview`)}>
-                  Overview
-                </Button>
+                <Button onClick={() => navigate(`/quotation/${id}/overview`)}>Overview</Button>
                 <Button onClick={() => navigate('/quotations/list')} icon={<ArrowLeftOutlined />}>
                   Back
                 </Button>

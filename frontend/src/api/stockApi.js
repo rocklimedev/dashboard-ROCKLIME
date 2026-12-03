@@ -21,13 +21,14 @@ export const stockApi = baseApi.injectEndpoints({
       query: () => `/stock/ops/receivable`,
       providesTags: ['PurchaseOrders'],
     }),
-    getGatePasses: builder.query({
-      query: (params) => `/stock/ops/gate-passes${qs(params)}`,
-      providesTags: ['OrderDispatches'],
-    }),
     stockEntry: builder.mutation({
-      query: (body) => ({ url: `/stock/ops/entry`, method: 'POST', body }),
-      invalidatesTags: ['Stock', 'ProductInventory', 'Orders'],
+      query: ({ countId, ...body }) => ({
+        url: `/stock/counts/${encodeURIComponent(countId)}/entries`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: (result, error, { countId }) =>
+        result ? ['Stock', 'ProductInventory', 'Orders', { type: 'StockCounts', id: countId }] : [],
     }),
     getStockOverview: builder.query({
       query: (params) => `/stock/overview${qs(params)}`,
@@ -61,6 +62,10 @@ export const stockApi = baseApi.injectEndpoints({
     getStockLedger: builder.query({
       query: (params) => `/stock/ledger${qs(params)}`,
       providesTags: ['Stock'],
+    }),
+    getStockRegister: builder.query({
+      query: (params) => `/stock/register${qs(params)}`,
+      providesTags: ['Stock', 'Warehouses', 'OrderDispatches'],
     }),
     adjustStock: builder.mutation({
       query: (body) => ({ url: `/stock/adjust`, method: 'POST', body }),
@@ -104,7 +109,7 @@ export const stockApi = baseApi.injectEndpoints({
         method: 'PUT',
         body: { lines },
       }),
-      invalidatesTags: (r, e, { id }) => [{ type: 'StockCounts', id }],
+      invalidatesTags: (r, e, { id }) => r ? [{ type: 'StockCounts', id }] : [],
     }),
     approveStockCount: builder.mutation({
       query: (id) => ({ url: `/stock/counts/${id}/approve`, method: 'POST' }),
@@ -116,7 +121,6 @@ export const stockApi = baseApi.injectEndpoints({
 export const {
   useGetOpsBoardQuery,
   useGetReceivablePosQuery,
-  useGetGatePassesQuery,
   useStockEntryMutation,
   useGetStockOverviewQuery,
   useGetStockAvailabilityQuery,
@@ -125,6 +129,7 @@ export const {
   useResyncOrderStockMutation,
   useGetBackordersQuery,
   useGetStockLedgerQuery,
+  useGetStockRegisterQuery,
   useAdjustStockMutation,
   useTransferStockMutation,
   useReallocateStockMutation,

@@ -52,14 +52,14 @@ export default function Operations() {
     return (
       <div className="page-wrapper">
         <div className="content">
-          <Alert type="warning" showIcon message="Operations requires an administrator role." />
+          <Alert type="warning" showIcon message="Maintenance tools require an administrator role." />
         </div>
       </div>
     );
   return (
     <div className="page-wrapper">
       <div className="content">
-        <Typography.Title level={2}>Operations</Typography.Title>
+        <Typography.Title level={2}>Maintenance tools</Typography.Title>
         <Link to="/inventory/onboard-new-brand">
           <Button className="fv2-operations-34490d2d0c" type="primary">
             Onboard New Brand Workspace

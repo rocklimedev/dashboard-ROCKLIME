@@ -224,7 +224,7 @@ const ReportsPage = () => {
 
   return (
     <div className="page-wrapper">
-      <PageHeader title="Reports" subtitle="Business Intelligence & Analytics" />
+      <PageHeader title="Printable reports" subtitle="Generate and export report PDFs and spreadsheets" />
 
       <div className="content">
         {isLoading && <Loader size="large" tip="Loading report data..." />}

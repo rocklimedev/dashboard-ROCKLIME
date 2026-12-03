@@ -12,6 +12,8 @@ const PDFDocument = require('pdfkit');
 const { poTotals } = require('../../lib/poMath');
 const { amountInWords, inr } = require('../../lib/quotationMath');
 const { getSetting } = require('../settings/settings.service');
+const { withPoCatalogue, poCatalogueLabel } = require('./po-catalogue');
+const { drawCataloguePo } = require('./po-catalogue-pdf');
 
 const ASSETS = path.join(__dirname, '../../assets');
 const LOGO_RED = path.join(ASSETS, 'quotation/logo-red.png');
@@ -53,31 +55,10 @@ async function loadPo(poId) {
         ? m.Warehouse.findOne({ where: { isDefault: true } })
         : null,
   ]);
-  const ids = (doc?.items || []).map((i) => i.productId);
-  const hsn = {};
-  if (ids.length) {
-    const meta = await m.ProductMeta.findOne({ where: { slug: 'hsnCode' } }).catch(() => null);
-    if (meta) {
-      const products = await m.Product.findAll({
-        where: { productId: ids },
-        attributes: ['productId', 'meta'],
-      });
-      for (const p of products) {
-        let mm = p.meta;
-        for (let i = 0; i < 3 && typeof mm === 'string'; i++) {
-          try {
-            mm = JSON.parse(mm);
-          } catch {
-            mm = {};
-          }
-        }
-        if (mm && mm[meta.id]) hsn[p.productId] = mm[meta.id];
-      }
-    }
-  }
+  const items = await withPoCatalogue(doc?.items || [], m);
   return {
     po: po.toJSON(),
-    items: (doc?.items || []).map((i) => ({ ...i, hsn: hsn[i.productId] || i.hsn || null })),
+    items,
     vendor: vendor?.toJSON() || {},
     creator: creator?.toJSON() || null,
     warehouse: warehouse?.toJSON?.() || null,
@@ -116,7 +97,23 @@ async function renderPoPdf({
   });
   const chunks = [];
   doc.on('data', (c) => chunks.push(c));
-  const done = new Promise((resolve) => doc.on('end', () => resolve(Buffer.concat(chunks))));
+  const done = new Promise((resolve, reject) => {
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
+  });
+  const finish = async () => {
+    doc.end();
+    return {
+      buffer: await done,
+      filename: await documentExportFilename({
+        documentType: 'purchase',
+        customerName: vendor.vendorName || vendor.name,
+        documentNumber: ref,
+        date: po.orderDate || po.createdAt,
+      }),
+      totals: t,
+    };
+  };
   doc.registerFont('R', path.join(ASSETS, 'fonts/Inter-Regular.otf'));
   doc.registerFont('B', path.join(ASSETS, 'fonts/Inter-SemiBold.otf'));
   const text = (s, x, y, o = {}) =>
@@ -153,6 +150,31 @@ async function renderPoPdf({
       .font(bold ? 'B' : 'R')
       .fontSize(size)
       .heightOfString(String(s || ''), { width });
+
+  if (poCatalogueLabel(items)) {
+    drawCataloguePo({
+      doc,
+      po,
+      vendor,
+      creator,
+      warehouse,
+      company,
+      purchase,
+      hidden,
+      totals: t,
+      ref,
+      text,
+      label,
+      rule,
+      hOf,
+      fmtDate,
+      logo: LOGO_RED,
+      m: M,
+      w: W,
+      bottom: BOTTOM,
+    });
+    return finish();
+  }
 
   // header
   let y = 44;
@@ -449,17 +471,7 @@ async function renderPoPdf({
       lineBreak: false,
     });
   }
-  doc.end();
-  return {
-    buffer: await done,
-    filename: await documentExportFilename({
-      documentType: 'purchase',
-      customerName: vendor.vendorName || vendor.name,
-      documentNumber: ref,
-      date: po.orderDate || po.createdAt,
-    }),
-    totals: t,
-  };
+  return finish();
 }
 
 module.exports = { buildPoPdf, renderPoPdf };

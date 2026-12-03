@@ -17,6 +17,11 @@ const {
 } = require('../../lib/quotationMath');
 const { getSetting } = require('../settings/settings.service');
 const { resolveGstRate } = require('../../lib/quotationPricing');
+const {
+  labels: templateLabels,
+  catalogueAssociation,
+  classifyQuotation,
+} = require('./quotation-type');
 
 function quotationPdfTotals(quotation, items, interState, settings) {
   return quotationTotals({
@@ -138,6 +143,8 @@ async function loadQuotation(quotationId, { version } = {}) {
     const v = await QuotationVersion.findOne({ quotationId, version: Number(version) }).lean();
     if (!v) throw Object.assign(new Error('Version not found'), { status: 404 });
     quotation = { ...quotation, ...(v.quotationData || {}) };
+    quotation.quotationType = v.quotationData?.quotationType || null;
+    quotation.floors = v.quotationData?.floors ?? v.floors ?? quotation.floors;
     items = quotationProducts(v.quotationData?.products, v.quotationItems || []);
     versionNo = Number(version);
   } else {
@@ -182,6 +189,7 @@ async function enrichQuotation(quotation, items, versionNo = null) {
       ? Product.findAll({
           where: { productId: ids },
           attributes: ['productId', 'name', 'product_code', 'meta', 'images', 'brandId', 'tax'],
+          include: [catalogueAssociation],
         })
       : [],
     ProductMeta.findAll({ attributes: ['id', 'slug', 'title', 'unit'] }),
@@ -202,6 +210,12 @@ async function enrichQuotation(quotation, items, versionNo = null) {
           companyCode: meta.companyCode || null,
           image: firstImage(p.images),
           unit: meta.unit || meta.uom || null,
+          catalogueGroup: p.brand_parentcategories?.slug,
+          size: meta.sizeMm || meta.sizeFeet || meta.size,
+          finish: meta.finish,
+          pcsPerBox: meta.pcsPerBox || meta.piecesPerBox,
+          sqftPerPiece: meta.areaPerPcs || meta.areaCoveredPerPcs,
+          sqftPerBox: meta.areaPerBox || meta.areaCoveredPerBox,
         },
       ];
     }),
@@ -233,6 +247,14 @@ async function enrichQuotation(quotation, items, versionNo = null) {
     billing: billing?.toJSON?.() || null,
     creator: creator?.toJSON() || null,
     productInfo,
+    quotationType:
+      quotation.quotationType ||
+      classifyQuotation(
+        items,
+        Object.fromEntries(
+          products.map((product) => [product.productId, product.brand_parentcategories?.slug]),
+        ),
+      ),
     stockBy,
     versionNo,
   };
@@ -337,7 +359,7 @@ function fillTemplate(str, vars) {
 }
 
 let coverCache = null;
-async function coverImage(settings) {
+async function coverImage(settings, template) {
   const custom = settings.coverImage;
   if (custom) {
     try {
@@ -354,6 +376,7 @@ async function coverImage(settings) {
       /* fall back to the standard cover */
     }
   }
+  if (template) return path.join(ASSETS, 'quotation', `cover-${template}.jpg`);
   if (!coverCache) coverCache = require('fs').readFileSync(COVER);
   return coverCache;
 }
@@ -448,21 +471,34 @@ function groupByArea(lines) {
 // Layout
 // ---------------------------------------------------------------------------
 // Item table columns; widths add up to CONTENT_W (515.28)
-function itemColumns(withImages, hidden = new Set()) {
+function itemColumns(withImages, hidden = new Set(), template) {
   const cols = [
     { key: 'no', label: '#', w: 22, align: 'left' },
-    ...(withImages ? [{ key: 'img', label: '', w: 42 }] : []),
+    ...(withImages ? [{ key: 'img', label: template ? 'Image' : '', w: 42 }] : []),
     { key: 'product', label: 'Product', w: withImages ? 194.28 : 236.28 },
     { key: 'qty', label: 'Qty', w: 34, align: 'center' },
-    { key: 'mrp', label: 'MRP', w: 58, align: 'right' },
+    ...(template === 'tiles'
+      ? [
+          { key: 'boxes', label: 'Boxes', w: 36, align: 'right' },
+          { key: 'coverage', label: 'Sq.ft', w: 43, align: 'right' },
+        ]
+      : []),
+    { key: 'mrp', label: template === 'tiles' ? 'MRP / box' : 'MRP', w: 58, align: 'right' },
     { key: 'disc', label: 'Disc.', w: 38, align: 'right' },
-    { key: 'rate', label: 'Rate', w: 61, align: 'right' },
+    {
+      key: 'rate',
+      label: template === 'tiles' ? 'Rate / box' : template ? 'Unit price' : 'Rate',
+      w: 61,
+      align: 'right',
+    },
     { key: 'amount', label: 'Amount', w: 66, align: 'right' },
   ];
   const keys = {
     no: 'sno',
     img: 'image',
     qty: 'qty',
+    boxes: 'qty',
+    coverage: 'qty',
     mrp: 'mrp',
     disc: 'discount',
     rate: 'price',
@@ -483,6 +519,19 @@ function itemColumns(withImages, hidden = new Set()) {
   return visible;
 }
 
+function tileCoverage(qty, info) {
+  const perBox = Number(info?.pcsPerBox);
+  const sqft = Number(info?.sqftPerPiece) || (perBox > 0 ? Number(info?.sqftPerBox) / perBox : 0);
+  return {
+    perBox: perBox > 0 ? perBox : null,
+    boxes: perBox > 0 ? qty / perBox : null,
+    sqft: sqft > 0 ? qty * sqft : null,
+  };
+}
+
+const tileNumber = (value) =>
+  value == null ? '' : value.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+
 function discLabel(r) {
   if (r.d2DiscountPercent != null) {
     if (r.flatPrice != null || String(r.discountType || 'percent').toLowerCase() !== 'percent')
@@ -496,8 +545,12 @@ function discLabel(r) {
 }
 
 /** Page title used by room, summary and terms pages: "01 Master Bathroom ……… 17 items". */
-function pageTitle(doc, y, { no, title, right }) {
+function pageTitle(doc, y, { no, title, right, template, showLogo = true }) {
   let x = M;
+  if (template && showLogo) {
+    doc.image(LOGO_RED, M, y - 1, { fit: [74, 24] });
+    x += 85;
+  }
   if (no) {
     text(doc, no, x, y + 3, { size: 12, bold: true, color: RED, lineBreak: false });
     x += doc.widthOfString(no) + 8;
@@ -517,16 +570,18 @@ function pageTitle(doc, y, { no, title, right }) {
       align: 'right',
       lineBreak: false,
     });
-  rule(doc, y + 26, { color: RED, w: 1 });
+  rule(doc, y + 26, { color: template ? INK : RED, w: 1 });
   return y + 26;
 }
 
-function tableHead(doc, y, cols) {
+function tableHead(doc, y, cols, styled = false) {
+  if (styled) doc.rect(M, y, CONTENT_W, 22).fill(INK);
   for (const c of cols)
     if (c.label)
       label(doc, c.label, c.x + (c.align === 'right' ? 0 : 3), y + 9, {
         width: c.w - 3,
         align: c.align || 'left',
+        ...(styled ? { color: '#ffffff', size: 5.7 } : {}),
       });
   rule(doc, y + 22);
   return y + 22;
@@ -563,7 +618,20 @@ async function renderQuotationPdf(
     documentLabel = 'Quotation',
   },
 ) {
-  const { quotation, items, customer, shipTo, billing, creator, productInfo, versionNo } = data;
+  const {
+    quotation,
+    items,
+    customer,
+    shipTo,
+    billing,
+    creator,
+    productInfo = {},
+    versionNo,
+  } = data;
+  const type = data.quotationType || quotation.quotationType;
+  const template =
+    documentLabel === 'Quotation' && Object.hasOwn(templateLabels, type) ? type : null;
+  if (template) documentLabel = templateLabels[template];
   style = ['detailed', 'compact', 'areawise'].includes(style) ? style : 'detailed';
   const hidden = new Set(Array.isArray(exportOptions?.hidden) ? exportOptions.hidden : []);
   const withImages = style !== 'compact' && !hidden.has('image');
@@ -603,7 +671,10 @@ async function renderQuotationPdf(
   const doc = makeDoc();
   const chunks = [];
   doc.on('data', (c) => chunks.push(c));
-  const done = new Promise((resolve) => doc.on('end', () => resolve(Buffer.concat(chunks))));
+  const done = new Promise((resolve, reject) => {
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
+  });
   const bottom = A4.h - FOOTER_H - 20;
   let first = true;
   let pageLabel = 'Cover page';
@@ -614,12 +685,13 @@ async function renderQuotationPdf(
     pageLabels.push(pageLabel);
     return TOP;
   };
+  const sectionTitle = (top, options) => pageTitle(doc, top, { ...options, template });
 
   // ---------------- cover ----------------
   if (showCover) {
     newPage();
     try {
-      doc.image(await coverImage(settings), 0, 0, {
+      doc.image(await coverImage(settings, template), 0, 0, {
         cover: [A4.w, A4.h],
         align: 'center',
         valign: 'center',
@@ -643,21 +715,30 @@ async function renderQuotationPdf(
       .fill(totals.gstInclusive ? '#16a34a' : RED);
     doc.restore();
     const nameSize = client.length > 26 ? 22 : 28;
-    const ny = A4.h - 102;
-    const tag = `${documentLabel.toUpperCase()} FOR`;
+    const ny = A4.h - (template ? 203 : 102);
+    const tag = template ? documentLabel.toUpperCase() : `${documentLabel.toUpperCase()} FOR`;
     doc.font('R').fontSize(7);
     const tw = doc.widthOfString(tag, { characterSpacing: 1.8 }) + 14;
     doc.rect(50, ny - 26, tw, 15).fill(RED);
     text(doc, tag, 57, ny - 22, { size: 7, color: '#ffffff', spacing: 1.8, lineBreak: false });
-    text(doc, client || quotation.document_title || '', 50, ny, {
-      size: nameSize,
-      bold: true,
-      color: '#ffffff',
-      width: A4.w - 100,
-      height: nameSize * 1.3,
-      ellipsis: true,
-    });
-    const coverSub = [client ? quotation.document_title : null, `${ref} · ${fmtDate(qDate)}`]
+    text(
+      doc,
+      client && template ? `Prepared for ${client}` : client || quotation.document_title || '',
+      50,
+      ny,
+      {
+        size: nameSize,
+        bold: true,
+        color: '#ffffff',
+        width: A4.w - 100,
+        height: nameSize * 1.3,
+        ellipsis: true,
+      },
+    );
+    const coverSub = [
+      client ? quotation.document_title : null,
+      !template && `${ref} · ${fmtDate(qDate)}`,
+    ]
       .filter(Boolean)
       .join('   ·   ');
     text(doc, coverSub, 50, ny + nameSize * 1.25 + 4, {
@@ -667,96 +748,186 @@ async function renderQuotationPdf(
       lineBreak: false,
       ellipsis: true,
     });
-    doc.rect(0, A4.h - 12, A4.w, 12).fill(RED);
+    if (template) {
+      rule(doc, ny + 94, { color: '#cfcfcf', x1: 50, x2: A4.w - 50 });
+      [
+        ['Reference', ref],
+        ['Issued', fmtDate(qDate)],
+        ['Valid until', fmtDate(validTill)],
+      ].forEach(([key, value], index) => {
+        const x = 50 + index * 147;
+        label(doc, key, x, ny + 104, { color: '#ffffff', size: 5.5 });
+        text(doc, value, x, ny + 115, { color: '#ffffff', size: 9, bold: true });
+      });
+    } else {
+      doc.rect(0, A4.h - 12, A4.w, 12).fill(RED);
+    }
   }
 
   // ---------------- details page ----------------
   pageLabel = 'Product list';
   let y = newPage();
-  try {
-    doc.image(LOGO_RED, M, y, { height: 32 });
-  } catch {
-    text(doc, brand, M, y + 6, { size: 16, bold: true, color: RED });
-  }
-  text(doc, documentLabel, A4.w - M - 200, y - 2, {
-    size: 19,
-    bold: true,
-    width: 200,
-    align: 'right',
-  });
-  const meta = [
-    ['No.', `${ref}${versionNo > 1 ? ` · rev ${versionNo - 1}` : ''}`],
-    ['Date', fmtDate(qDate)],
-    ['Valid until', fmtDate(validTill)],
-  ];
-  let my = y + 26;
-  for (const [k, v] of meta) {
-    text(doc, k, A4.w - M - 200, my, { size: 8, color: MUTED, width: 110, align: 'right' });
-    text(doc, v, A4.w - M - 82, my, { size: 8, bold: true, width: 82, align: 'right' });
-    my += 12;
-  }
-  y = Math.max(my, y + 62) + 6;
-  rule(doc, y, { color: RED, w: 1 });
-  y += 18;
-
-  // prepared for / from
-  const half = CONTENT_W / 2 - 10;
-  label(doc, 'Prepared for', M, y);
-  label(doc, 'From', A4.w - M - half, y, { width: half, align: 'right' });
-  let ly = y + 12;
-  text(doc, client || '—', M, ly, { size: 12.5, bold: true, width: half });
-  ly += heightOf(doc, client || '—', half, { size: 12.5, bold: true }) + 3;
-  const siteLines = [
-    site && [site.street, site.city].filter(Boolean).join(', '),
-    site && !site.city && site.state ? site.state : null,
-    customer?.mobileNumber,
-  ].filter(Boolean);
-  for (const l of siteLines) {
-    text(doc, l, M, ly, { size: 8.5, width: half });
-    ly += heightOf(doc, l, half, { size: 8.5 }) + 3;
-  }
-  if (quotation.document_title) {
-    ly += 1;
-    text(doc, quotation.document_title, M, ly, { size: 8.5, color: MUTED, width: half });
-    ly += heightOf(doc, quotation.document_title, half, { size: 8.5 }) + 3;
-  }
-  let ry = y + 13;
-  const fromLines = [
-    brand,
-    company.address,
-    [company.phone, String(company.website || '').replace(/^https?:\/\/(www\.)?/i, '')]
+  if (template) {
+    y = sectionTitle(y, { title: documentLabel, right: `${ref} · ${fmtDate(qDate)}` }) + 18;
+    label(doc, 'Client details', M, y, { color: RED, size: 6 });
+    y += 13;
+    const siteAddress = [site?.street, site?.city, site?.state, site?.postalCode]
       .filter(Boolean)
-      .join(' · '),
-    company.gstin ? `GSTIN ${company.gstin}` : null,
-  ].filter(Boolean);
-  for (const [i, l] of fromLines.entries()) {
-    text(doc, l, A4.w - M - half, ry, {
-      size: 8.5,
-      width: half,
-      align: 'right',
-      color: i === fromLines.length - 1 && creator ? MUTED : INK,
+      .join(', ');
+    const fieldWidths = [118, 86, 192, CONTENT_W - 396];
+    doc.rect(M, y, CONTENT_W, 40).fill('#f3f1ef');
+    doc.rect(M, y, 1.5, 40).fill(RED);
+    let x = M;
+    [
+      ['Client', client],
+      ['Contact', customer?.mobileNumber],
+      ['Site address', siteAddress],
+      ['Quotation ID', `${ref}${versionNo > 1 ? ` / rev ${versionNo - 1}` : ''}`],
+    ].forEach(([key, value], index) => {
+      const width = fieldWidths[index];
+      label(doc, key, x + 6, y + 6, { size: 5.3 });
+      text(doc, value || '—', x + 6, y + 16, {
+        width: width - 12,
+        height: 23,
+        ellipsis: true,
+        size: 8,
+        bold: true,
+      });
+      x += width;
     });
-    ry += heightOf(doc, l, half, { size: 8.5 }) + 3;
-  }
-  y = Math.max(ly, ry) + 20;
+    y += 52;
+    const description = [
+      quotation.document_title,
+      `Valid until ${fmtDate(validTill)}`,
+      [
+        brand,
+        company.address,
+        company.phone,
+        company.website,
+        company.gstin && `GSTIN ${company.gstin}`,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    ].filter(Boolean);
+    for (const value of description) {
+      text(doc, value, M, y, { width: CONTENT_W, height: 39, ellipsis: true, size: 8.5 });
+      y += Math.min(39, heightOf(doc, value, CONTENT_W, { size: 8.5 })) + 6;
+    }
+    const figures = [
+      !hidden.has('mrp') && ['Total MRP', paise(totals.mrpValue)],
+      !hidden.has('discount') && [
+        'Savings',
+        paise(totals.lineDiscount + totals.extraDiscountAmount),
+      ],
+      !hidden.has('total') && ['Net payable', whole(totals.grandTotal)],
+    ].filter(Boolean);
+    if (figures.length) {
+      const w = CONTENT_W / figures.length;
+      doc.rect(M, y, CONTENT_W, 42).lineWidth(0.5).strokeColor(RULE).stroke();
+      figures.forEach(([key, value], index) => {
+        const x = M + index * w;
+        label(doc, key, x + 8, y + 7, { size: 5.8 });
+        text(doc, value, x + 8, y + 18, {
+          bold: true,
+          size: 13,
+          color: key === 'Savings' ? RED : INK,
+          width: w - 16,
+          height: 20,
+          ellipsis: true,
+        });
+      });
+      y += 54;
+    }
+  } else {
+    try {
+      doc.image(LOGO_RED, M, y, { height: 32 });
+    } catch {
+      text(doc, brand, M, y + 6, { size: 16, bold: true, color: RED });
+    }
+    text(doc, documentLabel, A4.w - M - 200, y - 2, {
+      size: 19,
+      bold: true,
+      width: 200,
+      align: 'right',
+    });
+    const meta = [
+      ['No.', `${ref}${versionNo > 1 ? ` · rev ${versionNo - 1}` : ''}`],
+      ['Date', fmtDate(qDate)],
+      ['Valid until', fmtDate(validTill)],
+    ];
+    let my = y + 26;
+    for (const [k, v] of meta) {
+      text(doc, k, A4.w - M - 200, my, { size: 8, color: MUTED, width: 110, align: 'right' });
+      text(doc, v, A4.w - M - 82, my, { size: 8, bold: true, width: 82, align: 'right' });
+      my += 12;
+    }
+    y = Math.max(my, y + 62) + 6;
+    rule(doc, y, { color: RED, w: 1 });
+    y += 18;
 
-  const cols = itemColumns(withImages, hidden);
+    // prepared for / from
+    const half = CONTENT_W / 2 - 10;
+    label(doc, 'Prepared for', M, y);
+    label(doc, 'From', A4.w - M - half, y, { width: half, align: 'right' });
+    let ly = y + 12;
+    text(doc, client || '—', M, ly, { size: 12.5, bold: true, width: half });
+    ly += heightOf(doc, client || '—', half, { size: 12.5, bold: true }) + 3;
+    const siteLines = [
+      site && [site.street, site.city].filter(Boolean).join(', '),
+      site && !site.city && site.state ? site.state : null,
+      customer?.mobileNumber,
+    ].filter(Boolean);
+    for (const l of siteLines) {
+      text(doc, l, M, ly, { size: 8.5, width: half });
+      ly += heightOf(doc, l, half, { size: 8.5 }) + 3;
+    }
+    if (quotation.document_title) {
+      ly += 1;
+      text(doc, quotation.document_title, M, ly, { size: 8.5, color: MUTED, width: half });
+      ly += heightOf(doc, quotation.document_title, half, { size: 8.5 }) + 3;
+    }
+    let ry = y + 13;
+    const fromLines = [
+      brand,
+      company.address,
+      [company.phone, String(company.website || '').replace(/^https?:\/\/(www\.)?/i, '')]
+        .filter(Boolean)
+        .join(' · '),
+      company.gstin ? `GSTIN ${company.gstin}` : null,
+    ].filter(Boolean);
+    for (const [i, l] of fromLines.entries()) {
+      text(doc, l, A4.w - M - half, ry, {
+        size: 8.5,
+        width: half,
+        align: 'right',
+        color: i === fromLines.length - 1 && creator ? MUTED : INK,
+      });
+      ry += heightOf(doc, l, half, { size: 8.5 }) + 3;
+    }
+    y = Math.max(ly, ry) + 20;
+  }
+
+  const cols = itemColumns(withImages, hidden, template);
   const rowsTable = (group, { no, startY }) => {
     if (!cols.length) return startY;
     let ty = startY;
     let rowsOnPage = 0;
     const head = (contd) => {
-      ty = pageTitle(doc, ty, {
+      ty = sectionTitle(ty, {
         no,
         title: `${group.name}${contd ? ' (contd.)' : ''}`,
         right: `${group.items} item${group.items === 1 ? '' : 's'}`,
+        showLogo: hasAreas || contd,
       });
-      ty = tableHead(doc, ty, cols);
+      ty = tableHead(doc, ty, cols, template);
     };
     head(false);
     group.rows.forEach((r, i) => {
       const info = productInfo[r.productId] || {};
       const pc = cols.find((c) => c.key === 'product');
+      const measures = template === 'tiles' ? tileCoverage(r.qty, info) : {};
+      const specs =
+        template && !hidden.has('name') ? [info.size, info.finish].filter(Boolean).join(' · ') : '';
       const code = hidden.has('code')
         ? ''
         : [r.companyCode || info.companyCode || r.productCode || '', withImages ? info.brand : null]
@@ -764,7 +935,8 @@ async function renderQuotationPdf(
             .join(' · ');
       const nameH =
         hidden.has('name') || !pc ? 0 : heightOf(doc, r.name || 'Item', pc.w - 8, { size: 8.5 });
-      const h = Math.max(withImages ? 45 : 26, nameH + (code ? 10 : 0) + 16);
+      const productDetails = [code, specs].filter(Boolean).join(' · ');
+      const h = Math.max(withImages ? 45 : 26, nameH + (productDetails ? 10 : 0) + 16);
       // Reserve the room totals beneath the final row so they cannot orphan a page.
       const totalsHeight = i === group.rows.length - 1 && !hidden.has('roomTotals') ? 36 : 0;
       if (rowsOnPage >= 12 || ty + h + totalsHeight > bottom) {
@@ -773,6 +945,7 @@ async function renderQuotationPdf(
         head(true);
       }
       const mid = ty + h / 2;
+      if (template && i % 2) doc.rect(M, ty, CONTENT_W, h).fill('#f7f6f4');
       for (const c of cols) {
         if (c.key === 'img') {
           let drawn = false;
@@ -805,27 +978,44 @@ async function renderQuotationPdf(
           continue;
         }
         if (c.key === 'product') {
-          const block = nameH + (code ? 10 : 0);
+          const block = nameH + (productDetails ? 10 : 0);
           if (!hidden.has('name'))
             text(doc, r.name || 'Item', c.x + 4, mid - block / 2, { size: 8.5, width: c.w - 8 });
-          if (code)
-            text(doc, code, c.x + 4, mid - block / 2 + nameH + 1, {
+          if (productDetails)
+            text(doc, productDetails, c.x + 4, mid - block / 2 + nameH + 1, {
               size: 7,
               color: MUTED,
               width: c.w - 8,
-              lineBreak: false,
+              ...(template ? { height: 10, ellipsis: true } : { lineBreak: false }),
             });
           continue;
         }
         const val = {
           no: String(i + 1),
           qty: Number(r.qty).toLocaleString('en-IN'),
-          mrp: whole(r.price),
+          boxes: tileNumber(measures.boxes),
+          coverage: tileNumber(measures.sqft),
+          mrp:
+            template === 'tiles'
+              ? measures.perBox
+                ? paise(r.price * measures.perBox)
+                : `${paise(r.price)}/pc`
+              : whole(r.price),
           disc: discLabel(r),
-          rate: paise(r.rate),
+          rate:
+            template === 'tiles'
+              ? measures.perBox
+                ? paise(r.rate * measures.perBox)
+                : `${paise(r.rate)}/pc`
+              : paise(r.rate),
           amount: paise(r.net),
         }[c.key];
-        const color = c.key === 'no' || c.key === 'mrp' || c.key === 'disc' ? MUTED : INK;
+        const color =
+          template && c.key === 'disc'
+            ? RED
+            : c.key === 'no' || c.key === 'mrp' || c.key === 'disc'
+              ? MUTED
+              : INK;
         text(doc, val, c.x + (c.align === 'right' ? 0 : 3), mid - 5, {
           size: 8.5,
           width: c.w - (c.align === 'right' ? 3 : 6),
@@ -842,6 +1032,21 @@ async function renderQuotationPdf(
     if (hidden.has('roomTotals')) return ty + 8;
     if (ty + 34 > bottom) ty = newPage();
     const subtotal = [
+      template === 'tiles' &&
+        !hidden.has('qty') &&
+        (() => {
+          const coverage = group.rows.map((line) =>
+            tileCoverage(line.qty, productInfo[line.productId]),
+          );
+          if (!coverage.length) return '';
+          const boxes =
+            coverage.every((m) => m.boxes != null) && coverage.reduce((sum, m) => sum + m.boxes, 0);
+          const sqft =
+            coverage.every((m) => m.sqft != null) && coverage.reduce((sum, m) => sum + m.sqft, 0);
+          return [boxes && `${tileNumber(boxes)} boxes`, sqft && `${tileNumber(sqft)} sq.ft`]
+            .filter(Boolean)
+            .join('  ·  ');
+        })(),
       !hidden.has('mrp') && `MRP ${whole(group.mrp)}`,
       !hidden.has('discount') && `Discount ${whole(group.discount)}`,
       !hidden.has('total') && `Subtotal ${whole(group.net)}`,
@@ -898,15 +1103,14 @@ async function renderQuotationPdf(
       rowsTable(g, { no: two(i + 1), startY: newPage() });
     });
   } else {
-    // no rooms: the items follow the customer details on the same page
     for (const g of groups) y = rowsTable(g, { no: null, startY: y + 4 }) + 12;
   }
 
-  pageLabel = `${documentLabel} summary`;
+  pageLabel = template ? 'Quotation summary' : `${documentLabel} summary`;
   // Reserve space for the overview bar at the bottom of the final summary page.
   const summaryBottom = bottom - 62;
   // ---------------- summary ----------------
-  y = pageTitle(doc, newPage(), {
+  y = sectionTitle(newPage(), {
     title: `${documentLabel} summary`,
     right: `${ref} · ${fmtDate(qDate)}`,
   });
@@ -1187,8 +1391,72 @@ async function renderQuotationPdf(
 
   pageLabel = 'Terms';
   // ---------------- inclusions, terms & payment ----------------
-  y = pageTitle(doc, newPage(), { title: 'Inclusions, terms & payment', right: ref });
+  y = sectionTitle(newPage(), {
+    title: template ? 'Payment & Terms' : 'Inclusions, terms & payment',
+    right: ref,
+  });
   y += 16;
+  const drawPayment = async () => {
+    const pay = [
+      ['Account name', company.bankAccountName],
+      ['Bank', company.bankName],
+      ['Account no.', company.bankAccountNo],
+      ['IFSC', company.bankIfsc],
+      ['Branch', company.bankBranch],
+      ['UPI', company.upiId],
+    ].filter(([, v]) => v);
+    if (pay.length) {
+      const payHeight = Math.max(
+        template ? Math.ceil(pay.length / 3) * 35 : pay.length * 20,
+        company.upiId ? 110 : 0,
+      );
+      if (y + payHeight + 30 > bottom) y = newPage();
+      label(doc, template ? 'Bank details' : 'Payment details', M, y, { color: RED, size: 7 });
+      y += 14;
+      const py = y;
+      if (template) {
+        const fieldWidth = (CONTENT_W - (company.upiId ? 108 : 0)) / 3;
+        pay.forEach(([key, value], index) => {
+          const x = M + (index % 3) * fieldWidth;
+          const top = py + Math.floor(index / 3) * 35;
+          doc.rect(x, top, fieldWidth, 35).lineWidth(0.5).strokeColor(RULE).stroke();
+          label(doc, key, x + 6, top + 6, { size: 5.7 });
+          text(doc, value, x + 6, top + 15, {
+            bold: true,
+            size: 8,
+            width: fieldWidth - 12,
+            height: 19,
+            ellipsis: true,
+          });
+        });
+        y += payHeight;
+      } else {
+        for (const [k, v] of pay) {
+          text(doc, k, M, y + 6, { size: 8.5, color: MUTED, width: 100, lineBreak: false });
+          text(doc, v, M + 106, y + 6, { size: 8.5, width: 260, lineBreak: false });
+          y += 20;
+          rule(doc, y, { x2: company.upiId ? A4.w - M - 110 : A4.w - M });
+        }
+      }
+      if (company.upiId) {
+        try {
+          const upi = `upi://pay?pa=${encodeURIComponent(company.upiId)}&pn=${encodeURIComponent(company.bankAccountName || brand)}&am=${totals.grandTotal.toFixed(2)}&cu=INR&tn=${encodeURIComponent(ref)}`;
+          const png = await QRCode.toBuffer(upi, { margin: 0, width: 220 });
+          doc.image(png, A4.w - M - 86, py + 6, { width: 86 });
+          text(doc, 'Scan to pay with UPI', A4.w - M - 96, py + 98, {
+            size: 6.5,
+            color: MUTED,
+            width: 96,
+            align: 'center',
+          });
+        } catch {
+          /* QR is optional */
+        }
+      }
+      y = Math.max(y, py + payHeight) + 16;
+    }
+  };
+  if (template) await drawPayment();
   // a GST line makes no sense on a quotation without GST
   const includes = (settings.includes || [])
     .filter((s) => totals.gstRate || !/\{gst\}/.test(s))
@@ -1229,48 +1497,14 @@ async function renderQuotationPdf(
       if (y + h > bottom) y = newPage();
       text(doc, `${i + 1}.`, M, y, { size: 8.5, bold: t.bold, width: 14, lineBreak: false });
       text(doc, t.text, M + 16, y, { size: 8.5, bold: t.bold, width: CONTENT_W - 16 });
-      y += h + 5;
+      y += h + (template ? 10 : 5);
+      if (template) rule(doc, y - 5);
     });
     y += 10;
     rule(doc, y);
     y += 18;
   }
-  const pay = [
-    ['Account name', company.bankAccountName],
-    ['Bank', company.bankName],
-    ['Account no.', company.bankAccountNo],
-    ['IFSC', company.bankIfsc],
-    ['Branch', company.bankBranch],
-    ['UPI', company.upiId],
-  ].filter(([, v]) => v);
-  if (pay.length) {
-    if (y + pay.length * 20 + 30 > bottom) y = newPage();
-    label(doc, 'Payment details', M, y, { color: RED, size: 7 });
-    y += 14;
-    const py = y;
-    for (const [k, v] of pay) {
-      text(doc, k, M, y + 6, { size: 8.5, color: MUTED, width: 100, lineBreak: false });
-      text(doc, v, M + 106, y + 6, { size: 8.5, width: 260, lineBreak: false });
-      y += 20;
-      rule(doc, y, { x2: company.upiId ? A4.w - M - 110 : A4.w - M });
-    }
-    if (company.upiId) {
-      try {
-        const upi = `upi://pay?pa=${encodeURIComponent(company.upiId)}&pn=${encodeURIComponent(company.bankAccountName || brand)}&am=${totals.grandTotal.toFixed(2)}&cu=INR&tn=${encodeURIComponent(ref)}`;
-        const png = await QRCode.toBuffer(upi, { margin: 0, width: 220 });
-        doc.image(png, A4.w - M - 86, py + 6, { width: 86 });
-        text(doc, 'Scan to pay with UPI', A4.w - M - 96, py + 98, {
-          size: 6.5,
-          color: MUTED,
-          width: 96,
-          align: 'center',
-        });
-      } catch {
-        /* QR is optional */
-      }
-    }
-    y += 16;
-  }
+  if (!template) await drawPayment();
   // signatures: ours, and the customer's acceptance (a signed copy confirms the order)
   {
     if (y + 90 > bottom) y = newPage();
@@ -1321,7 +1555,10 @@ async function renderQuotationPdf(
     doc.switchToPage(i);
     const fy = A4.h - 30;
     rule(doc, fy - 8, { color: '#efefef' });
-    text(doc, [brand, `${documentLabel} ${ref}`, client].filter(Boolean).join(' · '), M, fy, {
+    const footerText = template
+      ? [company.address, company.phone, company.website]
+      : [brand, `${documentLabel} ${ref}`, client];
+    text(doc, footerText.filter(Boolean).join(' · '), M, fy, {
       size: 6.5,
       color: INK,
       width: 380,
@@ -1347,7 +1584,7 @@ async function renderQuotationPdf(
     pageLabels,
     filename: await documentExportFilename({
       documentType: documentLabel === 'Order' ? 'order' : 'quotation',
-      customerName: customer.displayName || customer.name || customer.companyName,
+      customerName: customer?.displayName || customer?.name || customer?.companyName,
       documentNumber: ref,
       date: qDate,
     }),

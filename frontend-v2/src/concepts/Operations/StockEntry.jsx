@@ -47,7 +47,7 @@ export default function StockEntry() {
   const [product, setProduct] = useState(null);
   const q = useDebounced(search);
   const { data: found, isFetching: searching } = useGetStockOverviewQuery(
-    { search: q, limit: 15 },
+    { search: q, searchBy: 'companyCode', limit: 15 },
     { skip: q.trim().length < 2 },
   );
   const { data: whData } = useGetWarehousesQuery();
@@ -63,7 +63,7 @@ export default function StockEntry() {
         label: (
           <div className="fv2-stockentry-a0bc8e765a">
             <span className="fv2-stockentry-c6d3cd6af5">
-              {p.name} <Text type="secondary">{p.product_code}</Text>
+              {p.name} <Text type="secondary">{p.companyCode || 'No company code'}</Text>
             </span>
             <Text type="secondary">{fmtQty(p.available)} avail.</Text>
           </div>
@@ -127,6 +127,7 @@ export default function StockEntry() {
                   <AutoComplete
                     value={search}
                     options={options}
+                    filterOption={false}
                     onSearch={setSearch}
                     onChange={setSearch}
                     onSelect={(id, opt) => {
@@ -135,14 +136,14 @@ export default function StockEntry() {
                     }}
                     notFoundContent={
                       q.trim().length < 2
-                        ? 'Type 2 letters of the name or code'
+                        ? 'Type at least 2 characters of the name or company code'
                         : searching
                           ? 'Searching…'
                           : 'No product found'
                     }
                   >
                     <Input.Search
-                      placeholder="Search by name or code"
+                      placeholder="Search by name or company code"
                       allowClear
                       onChange={(e) => !e.target.value && setProduct(null)}
                     />

@@ -5,6 +5,36 @@ const EXPORT_DEFAULTS = {
   dateFormat: 'DD-MM-YYYY',
 };
 const EXTRA_DEFAULTS = { documentExports: EXPORT_DEFAULTS, apps: { entries: [] } };
+
+// Apps renamed over time. Saved registry entries under an old key are moved to the new key.
+const APP_KEY_ALIASES = { operations: 'inventory' };
+const APP_NAME_ALIASES = {
+  inventory: { previous: 'operations', current: 'Inventory' },
+  reports: { previous: 'reports', current: 'Command Center' },
+};
+
+/** Map saved app-registry entries onto current keys, keeping one entry per key. */
+function normalizeAppEntries(entries) {
+  if (!Array.isArray(entries)) return [];
+  const current = new Set(entries.filter(Boolean).map((e) => e.key));
+  const seen = new Set();
+  const out = [];
+  for (const e of entries) {
+    if (!e || typeof e !== 'object') continue;
+    const alias = !e.custom && APP_KEY_ALIASES[e.key];
+    // A saved entry under the new key wins over a legacy one.
+    if (alias && current.has(alias)) continue;
+    const key = alias || e.key;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const rename = !e.custom && Object.hasOwn(APP_NAME_ALIASES, key) && APP_NAME_ALIASES[key];
+    const name = rename && typeof e.name === 'string' && e.name.trim().toLowerCase() === rename.previous
+      ? rename.current
+      : e.name;
+    out.push(alias || name !== e.name ? { ...e, key, name } : e);
+  }
+  return out;
+}
 const invalid = (message) => {
   throw Object.assign(new Error(message), { status: 400 });
 };
@@ -54,4 +84,4 @@ function validateConfiguration(key, patch) {
     }
   }
 }
-module.exports = { EXTRA_DEFAULTS, validateConfiguration };
+module.exports = { EXTRA_DEFAULTS, validateConfiguration, normalizeAppEntries, APP_KEY_ALIASES };

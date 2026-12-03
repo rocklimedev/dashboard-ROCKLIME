@@ -118,6 +118,8 @@ module.exports = (sequelize, DataTypes) => {
       id: idCol(),
       countNo: { type: DataTypes.STRING(40), allowNull: false, unique: true },
       warehouseId: { type: DataTypes.CHAR(36), allowNull: false },
+      activeWarehouseId: { type: DataTypes.CHAR(36), unique: 'uq_stock_count_active_godown' },
+      scopeProductIds: { type: DataTypes.JSON },
       status: { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'DRAFT' },
       notes: { type: DataTypes.TEXT },
       createdBy: { type: DataTypes.CHAR(36) },

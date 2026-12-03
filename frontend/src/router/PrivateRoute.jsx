@@ -53,7 +53,9 @@ const PrivateRoute = ({ requiredPermission, requiredAppPermission, children }) =
       </div>
     );
   }
-  if (app?.locked) return <AccessDenied />;
+  const item = app?.items?.find(({ to }) => to === location.pathname + location.search) ||
+    app?.items?.find(({ to }) => to === location.pathname);
+  if (app?.locked || item?.locked) return <AccessDenied />;
 
   // Every inside route needs app view access, even if its page action is granted.
   if (requiredAppPermission && !can(requiredAppPermission.module, 'view')) {

@@ -70,3 +70,40 @@
   text-align: right;
   margin: 6px 0 12px;
 }
+.deal-details .ant-breadcrumb {
+  margin-bottom: 16px;
+}
+
+.deal-details__header,
+.deal-details__section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.deal-details .crm-section {
+  padding: 16px 0 4px;
+  margin: 0 0 14px;
+}
+
+.deal-details h3.crm-section__title {
+  font-size: 16px;
+}
+
+.deal-details .crm-steps {
+  flex-wrap: wrap;
+}
+
+.deal-details .crm-step {
+  min-width: 112px;
+  border-radius: 6px;
+  padding: 10px 8px;
+  white-space: normal;
+}
+
+.deal-details .crm-links:empty {
+  display: none;
+}

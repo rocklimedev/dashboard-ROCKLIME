@@ -60,6 +60,7 @@ import AddAddress from '../../components/Address/AddAddressModal';
 
 // Import Modals
 import AddFloorModal from '../../components/modals/AddFloorModal';
+import SavedSiteLayoutButton from '../../components/Quotation/SavedSiteLayoutButton';
 import AddEditRoomModal from '../../components/modals/AddEditRoomModal';
 import AssignItemModal from '../../components/modals/AssignItemModal';
 import EditFloorModal from '../../components/modals/EditFloorModal';
@@ -1138,7 +1139,19 @@ const AddQuotation = () => {
     <Card
       className="fv2-addquntation-0ad1b53eb0"
       title="Products & Options"
-      extra={<Button onClick={() => setCalculationMapOpen(true)}>Calculation Map</Button>}
+      extra={
+        <Space wrap>
+          <SavedSiteLayoutButton
+            customerId={formData.customerId}
+            shipTo={formData.shipTo}
+            disabled={Boolean(formData.floors?.length)}
+            onLoad={(floors) =>
+              setFormData((prev) => (prev.floors?.length ? prev : { ...prev, floors }))
+            }
+          />
+          <Button onClick={() => setCalculationMapOpen(true)}>Calculation Map</Button>
+        </Space>
+      }
       bodyStyle={{ padding: 12 }}
     >
       <QuotationProductSheet
@@ -1182,8 +1195,8 @@ const AddQuotation = () => {
     >
       <p>
         <Text type="secondary">
-          Item additional discounts apply per unit. Flat price replaces the discounted goods
-          price. Quotation adjustments, shipping and GST apply afterward.
+          Item additional discounts apply per unit. Flat price replaces the discounted goods price.
+          Quotation adjustments, shipping and GST apply afterward.
         </Text>
       </p>
       <Form.Item label="Miscellaneous charges">
@@ -1250,9 +1263,12 @@ const AddQuotation = () => {
       <Row gutter={[16, 16]}>
         {[
           ['additionalDiscount', 'Additional discount (₹)'],
-          ['flatPrice', formData.discountMode === 'advanced'
-            ? 'Flat goods price including GST (₹, optional)'
-            : 'Flat goods price before GST (₹, optional)'],
+          [
+            'flatPrice',
+            formData.discountMode === 'advanced'
+              ? 'Flat goods price including GST (₹, optional)'
+              : 'Flat goods price before GST (₹, optional)',
+          ],
         ].map(([field, label]) => (
           <Col xs={24} sm={8} key={field}>
             <Form.Item label={label}>
@@ -1339,9 +1355,7 @@ const AddQuotation = () => {
             {formData.discountMode === 'advanced' && (
               <Form.Item
                 label="Discount basis"
-                help={
-                  formData.gstBasis ? undefined : 'Choose one to calculate this quotation'
-                }
+                help={formData.gstBasis ? undefined : 'Choose one to calculate this quotation'}
                 validateStatus={formData.gstBasis ? undefined : 'warning'}
               >
                 <Select
@@ -1414,9 +1428,7 @@ const AddQuotation = () => {
                   Optional Items Potential
                 </Text>
 
-                <div className="fv2-addquntation-052cd930a9">
-                  ₹{calculations.optionalPotential}
-                </div>
+                <div className="fv2-addquntation-052cd930a9">₹{calculations.optionalPotential}</div>
 
                 <Text type="secondary">(not included in final quotation total)</Text>
               </div>
@@ -1490,9 +1502,7 @@ const AddQuotation = () => {
           extra={isEditMode ? quotationActions : undefined}
         />
 
-        {!isEditMode && (
-          <div className="fv2-addquntation-1f25345416">{quotationNavigation}</div>
-        )}
+        {!isEditMode && <div className="fv2-addquntation-1f25345416">{quotationNavigation}</div>}
         {isEditMode && versionsData.length > 0 && (
           <div className="fv2-addquntation-1f25345416">
             <Button onClick={() => setShowVersionsModal(true)}>

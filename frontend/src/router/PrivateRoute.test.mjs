@@ -12,10 +12,10 @@ const mockUrl = moduleUrl(`
   export const state = { settings: {}, allowed: true, locked: false, roles: [] };
   export const useAuth = () => ({auth: {token: 'valid', permissions: []}, authChecked: true});
   export const useGetSettingsQuery = () => state.settings;
-  export const useLocation = () => ({pathname: '/orders'});
+  export const useLocation = () => state.location || ({pathname: '/orders', search: ''});
   export const useRoles = () => state.roles;
   export const configuredApps = () => [];
-  export const appForPath = () => ({locked: state.locked});
+  export const appForPath = () => ({locked: state.locked, items: state.items});
   export const ADMIN_ROLES = ['ADMIN', 'SUPER_ADMIN', 'DEVELOPER'];
   export const DEVELOPER_ROLE = 'DEVELOPER';
   export const Navigate = () => 'login';
@@ -73,6 +73,20 @@ test('confirmed locks and missing permissions still deny access during refresh f
   state.allowed = false;
   assert.equal(render(), 'access denied');
   state.allowed = true;
+});
+
+test('an Accounts section lock also protects direct links to Accounts tabs', () => {
+  state.settings = { data: { data: {} } };
+  state.location = { pathname: '/accounts', search: '?tab=invoices' };
+  state.items = [{ to: '/accounts', locked: true }, { to: '/accounts?tab=invoices', locked: true }];
+  try {
+    assert.equal(render(), 'access denied');
+    state.location = { pathname: '/reports/list', search: '' };
+    assert.equal(render(), 'content');
+  } finally {
+    delete state.location;
+    delete state.items;
+  }
 });
 
 

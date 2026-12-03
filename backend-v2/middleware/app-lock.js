@@ -1,10 +1,11 @@
 const { getSetting } = require('../modules/settings/settings.service');
+const { normalizeAppEntries } = require('../modules/settings/admin-configuration');
 const ADMIN = ['SUPER_ADMIN', 'ADMIN', 'DEVELOPER'];
 const APP_MODULES = {
   crm: 'crm',
   quotations: 'quotations',
   orders: 'orders',
-  operations: 'inventory',
+  inventory: 'inventory',
   purchase: 'purchase_orders',
   catalogue: 'products',
   accounts: 'orders',
@@ -12,7 +13,7 @@ const APP_MODULES = {
   settings: 'settings',
 };
 const API_APPS = {
-  customers: 'settings',
+  customers: 'crm',
   roles: 'settings',
   permission: 'settings',
   'role-permissions': 'settings',
@@ -29,7 +30,7 @@ const API_APPS = {
   'product-meta': 'catalogue',
   'brand-parent': 'catalogue',
   keyword: 'catalogue',
-  stock: 'operations',
+  stock: 'inventory',
   operations: 'devops',
   jobs: 'devops',
   payments: 'accounts',
@@ -66,10 +67,11 @@ async function checkAppLock(req, user) {
             : null;
   }
   const pathname = req.originalUrl?.split('?')[0];
-  if (pathname === '/api/stock/ops/gate-passes') appKey = 'orders';
-  if (segment === 'order' && /\/stock(?:\/|$)/.test(pathname)) appKey = 'operations';
+  if (segment === 'order' && /\/stock(?:\/|$)/.test(pathname)) appKey = 'inventory';
   if (!appKey || (user.roles || []).some((r) => ADMIN.includes(r))) return null;
   const { entries } = await getSetting('apps');
-  return lockedApp(entries || [], user, APP_MODULES[appKey], appKey);
+  const apps = normalizeAppEntries(entries || []);
+  return lockedApp(apps, user, APP_MODULES[appKey], appKey) ||
+    (appKey === 'accounts' ? lockedApp(apps, user, APP_MODULES.reports, 'reports') : undefined);
 }
 module.exports = { checkAppLock, lockedApp, APP_MODULES };

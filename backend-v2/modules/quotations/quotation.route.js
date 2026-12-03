@@ -21,6 +21,7 @@ router.post('/add', auth, quotationController.createQuotation);
 
 // Pipeline: counts per status, follow-ups due (before "/:id")
 router.get('/pipeline/summary', quotationController.pipelineSummary);
+router.get('/site-layout', quotationController.getCustomerSiteLayout);
 router.post('/preview-pdf', quotationController.previewDraftPdf);
 
 // ✅ Get all quotations (Admins, Managers & Sales Team)

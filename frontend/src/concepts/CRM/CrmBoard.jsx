@@ -1,6 +1,6 @@
 import './CrmBoard.styles.css';
 import { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Empty, Input, Segmented, Select, Space, Table, Tag, Tooltip, Typography } from 'antd';
 import { toast } from 'sonner';
 import {
@@ -33,7 +33,7 @@ import {
   useMoveDealMutation,
 } from '../../api/crmApi';
 import useCan from '../../utils/useCan';
-import DealDrawer, { BiginBadge, LostReasonModal } from './DealDrawer';
+import { BiginBadge, LostReasonModal } from './DealDetails';
 import DealFormModal from './DealFormModal';
 import { TAG_COLOR, dueText, isLate, lakh } from './crmUtils';
 import './crm.css';
@@ -173,6 +173,8 @@ export default function CrmBoard() {
   const can = useCan();
   const canEdit = can('crm', 'edit');
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const legacyDealId = params.get('deal');
   const view = params.get('view') === 'list' ? 'list' : 'board';
   const filters = useMemo(
     () =>
@@ -196,7 +198,6 @@ export default function CrmBoard() {
   const [moveDeal] = useMoveDealMutation();
   const [sync, { isLoading: syncing }] = useBiginSyncMutation();
 
-  const [openId, setOpenId] = useState(null);
   const [newOpen, setNewOpen] = useState(params.get('new') === '1');
   const [newStage, setNewStage] = useState('capture');
   const [dragDeal, setDragDeal] = useState(null);
@@ -231,6 +232,7 @@ export default function CrmBoard() {
   const bigin = board?.bigin;
   const s = board?.summary;
   const activeFilters = FILTER_KEYS.filter((k) => k !== 'q' && k !== 'sort' && filters[k]).length;
+  const openDeal = (id) => navigate(`/crm/deals/${encodeURIComponent(id)}`);
 
   const columns = [
     {
@@ -238,7 +240,9 @@ export default function CrmBoard() {
       dataIndex: 'title',
       render: (t, d) => (
         <div>
-          <a onClick={() => setOpenId(d.id)}>{t}</a>{' '}
+          <Link to={`/crm/deals/${encodeURIComponent(d.id)}`}>
+            {t}
+          </Link>{' '}
           {d.tag && <Tag color={TAG_COLOR[d.tag]}>{d.tag}</Tag>}
           <div className="fv2-crmboard-6e66c29847">
             {[d.customerName || d.contactName, d.phone, d.city].filter(Boolean).join(' · ')}
@@ -298,6 +302,7 @@ export default function CrmBoard() {
     },
   ];
 
+  if (legacyDealId) return <Navigate to={`/crm/deals/${encodeURIComponent(legacyDealId)}`} replace />;
   return (
     <div className="page-wrapper crm-page">
       <div className="crm-head">
@@ -523,7 +528,7 @@ export default function CrmBoard() {
                   stage={st}
                   deals={board.columns[st.id] || []}
                   total={board.totals[st.id]}
-                  onOpen={setOpenId}
+                  onOpen={openDeal}
                   canEdit={canEdit}
                   onAdd={(id) => {
                     setNewStage(id);
@@ -542,7 +547,7 @@ export default function CrmBoard() {
           loading={listLoading}
           columns={columns}
           dataSource={listData?.data || []}
-          onRow={(d) => ({ onDoubleClick: () => setOpenId(d.id) })}
+          onRow={(d) => ({ onDoubleClick: () => openDeal(d.id) })}
           pagination={{
             current: page,
             pageSize: 50,
@@ -555,12 +560,11 @@ export default function CrmBoard() {
         />
       )}
 
-      <DealDrawer id={openId} open={!!openId} onClose={() => setOpenId(null)} />
       <DealFormModal
         open={newOpen}
         defaults={{ stage: newStage }}
         onClose={() => setNewOpen(false)}
-        onSaved={(d) => d?.id && setOpenId(d.id)}
+        onSaved={(d) => d?.id && openDeal(d.id)}
       />
       <LostReasonModal
         open={!!lostFor}

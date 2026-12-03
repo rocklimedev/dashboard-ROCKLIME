@@ -685,7 +685,7 @@ async function receivedForPo(poId, t) {
 // Adjustments, counts, returns, transfers
 // ---------------------------------------------------------------------------
 async function adjust(
-  { productId, warehouseId = null, change, reason, userId = null, movement = 'ADJUST', ref = {} },
+  { productId, warehouseId = null, change, reason, userId = null, movement = 'ADJUST', ref = {}, key },
   { t },
 ) {
   const delta = Math.trunc(Number(change));
@@ -699,6 +699,7 @@ async function adjust(
     movement,
     onHand: delta,
     ref: { type: 'ADJUSTMENT', ...ref },
+    key,
     userId,
     reason: String(reason).trim(),
   });
@@ -706,11 +707,13 @@ async function adjust(
 
 /** Set on-hand to a counted figure; the difference is posted as a COUNT movement. */
 async function setOnHand(
-  { productId, warehouseId = null, counted, reason, userId = null, ref = {} },
+  { productId, warehouseId = null, counted, expectedOnHand, reason, userId = null, ref = {} },
   { t },
 ) {
   const whId = await resolveWarehouseId(warehouseId, t);
   const bal = await lockBalance(productId, whId, t);
+  if (expectedOnHand != null && Number(bal.onHand) !== Number(expectedOnHand))
+    throw new StockError('Stock changed after this count. Clear and save the affected count, then count the product again.', 409, { productId });
   const target = Math.max(Math.trunc(Number(counted) || 0), 0);
   const delta = target - bal.onHand;
   if (delta === 0) return { unchanged: true };
@@ -815,7 +818,7 @@ async function returnOut(
 }
 
 async function transfer(
-  { productId, fromWarehouseId, toWarehouseId, quantity, userId = null, reason = null },
+  { productId, fromWarehouseId, toWarehouseId, quantity, userId = null, reason = null, ref = {}, key },
   { t },
 ) {
   const q = Math.trunc(Number(quantity) || 0);
@@ -823,13 +826,14 @@ async function transfer(
   if (fromWarehouseId === toWarehouseId) throw new StockError('Choose two different godowns.');
   const from = await resolveWarehouseId(fromWarehouseId, t);
   const to = await resolveWarehouseId(toWarehouseId, t);
-  const ref = { type: 'TRANSFER', no: `${q}` };
+  const movementRef = { type: 'TRANSFER', no: `${q}`, ...ref };
   await post(t, {
     productId,
     warehouseId: from,
     movement: 'TRANSFER_OUT',
     onHand: -q,
-    ref,
+    ref: movementRef,
+    key,
     userId,
     reason: reason || 'Transfer out',
   });
@@ -838,7 +842,8 @@ async function transfer(
     warehouseId: to,
     movement: 'TRANSFER_IN',
     onHand: q,
-    ref,
+    ref: movementRef,
+    key: key ? `${key}:in` : null,
     userId,
     reason: reason || 'Transfer in',
   });

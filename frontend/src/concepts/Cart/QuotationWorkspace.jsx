@@ -3,13 +3,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Button } from 'antd';
 import { useDispatch } from 'react-redux';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { reconcileQuotationItems } from '../../components/Quotation/quotationCartHelpers';
 import {
   createSessionStorage,
   hasSessionContent,
   newSession,
   readSessions,
   removeClaimedFromSessions,
+  resumeSession,
   sessionKey,
   storeSession,
 } from '../../components/Quotation/draftSessions';
@@ -23,6 +23,7 @@ import {
 } from '../../api/cartApi';
 
 const pendingByUser = new Map();
+const editorSessions = createSessionStorage();
 export default function CartWorkspace({ children, documentType = 'quotation' }) {
   const { data: profile } = useGetProfileQuery();
   const userId = profile?.user?.userId;
@@ -38,8 +39,6 @@ export default function CartWorkspace({ children, documentType = 'quotation' }) 
   const dealId = documentType === 'quotation' ? params.get('deal') : null;
   const presetCustomer = params.get('customer');
   const recreateId = documentType === 'quotation' ? params.get('recreate') : null;
-  // Temporary edits stay in memory; persisted drafts come from the API.
-  const [editorSessions] = useState(createSessionStorage);
   const [workspace, setWorkspace] = useState(null);
   const [busy, setBusy] = useState(false);
   const [initialisationError, setInitialisationError] = useState(false);
@@ -55,28 +54,19 @@ export default function CartWorkspace({ children, documentType = 'quotation' }) 
       const fresh = await refetch().unwrap();
       server.current = fresh.workspace;
       const bundle = readSessions(editorSessions, userId);
-      let active = bundle.sessions?.[documentType] || newSession(documentType);
       let cart = fresh.cart;
-      if (!bundle.activeType || bundle.activeType === documentType) {
-        active.snapshot.layout = {
-          ...active.snapshot.layout,
-          localCartItems: reconcileQuotationItems(
-            cart.items || [],
-            active.snapshot.layout?.localCartItems || [],
-          ),
-        };
-      }
+      let active = resumeSession(bundle, documentType, cart.items || []);
       const newDeal = dealId && active.snapshot.parent?.dealId !== dealId;
       if (newDeal)
         active = newSession(documentType, {
           parent: { selectedCustomer: presetCustomer || '', dealId },
-          layout: { localCartItems: [] },
+          layout: { localCartItems: cart.items || [] },
         });
       if (recreateId) {
         const quotation = await getQuotation(recreateId, false).unwrap();
         active = newSession('quotation', quotationCartSnapshot(quotation));
       }
-      if ((bundle.activeType && bundle.activeType !== documentType) || newDeal || recreateId) {
+      if (recreateId) {
         const result = await update({
           sessionMode: true,
           action: 'session',
@@ -88,9 +78,10 @@ export default function CartWorkspace({ children, documentType = 'quotation' }) 
         server.current = result.workspace;
         cart = result.cart;
       }
-      bundle.activeType = documentType;
-      if (recreateId) bundle.sessions = { ...bundle.sessions, quotation: active };
-      editorSessions.setItem(sessionKey(userId), JSON.stringify(bundle));
+      if (newDeal || recreateId) {
+        bundle.sessions = { ...bundle.sessions, quotation: active };
+        editorSessions.setItem(sessionKey(userId), JSON.stringify(bundle));
+      }
       await dispatch(cartApi.util.upsertQueryData('getCart', userId, { cart }));
       const initial = {
         ...server.current,
@@ -128,7 +119,6 @@ export default function CartWorkspace({ children, documentType = 'quotation' }) 
     recreateId,
     getQuotation,
     navigate,
-    editorSessions,
   ]);
   const onAction = useCallback(
     (action, snapshot, sourceId, extra = {}) => {
@@ -151,6 +141,13 @@ export default function CartWorkspace({ children, documentType = 'quotation' }) 
           let active = current.active;
           if (snapshot) active = storeSession(editorSessions, userId, active, snapshot);
           current.active = active;
+          if (action === 'document') {
+            // The destination loads the same server cart and restores its own editor fields.
+            if (extra.documentType !== active.documentType) {
+              navigate(`/cart/${extra.documentType}`, { replace: true });
+            }
+            return;
+          }
           if (
             (action === 'save' || action === 'new') &&
             !hasSessionContent(active.snapshot) &&
@@ -165,17 +162,13 @@ export default function CartWorkspace({ children, documentType = 'quotation' }) 
               ...newSession(saved.documentType || 'quotation', structuredClone(saved.snapshot)),
               savedDraftId: saved.id,
             };
-          } else if (action === 'document') {
-            nextActive =
-              readSessions(editorSessions, userId).sessions?.[extra.documentType] ||
-              newSession(extra.documentType);
           } else if (action === 'new' || action === 'complete')
             nextActive = newSession(active.documentType);
           const changing = nextActive.id !== active.id;
           const result = await update({
             ...extra,
             sessionMode: true,
-            action: ['switch', 'document'].includes(action) ? 'session' : action,
+            action: action === 'switch' ? 'session' : action,
             snapshot: ['save', 'new'].includes(action) ? active.snapshot : undefined,
             hasChanges: active.hasChanges,
             savedDraftId: active.savedDraftId,
@@ -204,7 +197,6 @@ export default function CartWorkspace({ children, documentType = 'quotation' }) 
             delete bundle.sessions[nextActive.documentType];
             if (hasSessionContent(nextActive.snapshot) || nextActive.savedDraftId)
               bundle.sessions[nextActive.documentType] = nextActive;
-            bundle.activeType = nextActive.documentType;
             editorSessions.setItem(sessionKey(userId), JSON.stringify(bundle));
           } else nextActive = storeSession(editorSessions, userId, nextActive, nextActive.snapshot);
           const next = { ...result.workspace, activeId: nextActive.id, active: nextActive };
@@ -221,7 +213,7 @@ export default function CartWorkspace({ children, documentType = 'quotation' }) 
       pendingByUser.set(userId, task);
       return task;
     },
-    [dispatch, update, userId, navigate, editorSessions],
+    [dispatch, update, userId, navigate],
   );
   if (error || initialisationError)
     return (

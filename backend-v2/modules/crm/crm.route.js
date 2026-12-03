@@ -1,8 +1,9 @@
 const express = require('express');
 const { auth } = require('../../middleware/auth');
-const { guardModule } = require('../../middleware/permission');
+const { can, guardModule } = require('../../middleware/permission');
 const { signShare, verifyShare } = require('../../lib/shareToken');
 const crm = require('./crm.service');
+const dealDocuments = require('./deal-documents');
 const bigin = require('./bigin');
 
 const router = express.Router();
@@ -47,7 +48,7 @@ router.use(
   guardModule('crm', [
     { path: /^\/bigin/, method: 'GET', action: 'view' },
     { path: /^\/bigin/, action: 'view' }, // admin check below
-    { method: 'POST', path: /^\/deals\/[^/]+\/(notes|tasks|customer|quotation)$/, action: 'edit' },
+    { method: 'POST', path: /^\/deals\/[^/]+\/(notes|tasks|customer|quotation|documents)\/?$/, action: 'edit' },
   ]),
 );
 
@@ -74,7 +75,20 @@ router.post(
 );
 router.get(
   '/deals/:id',
-  wrap((req) => crm.getDeal(req.params.id)),
+  wrap(async (req) => {
+    const { id } = req.params;
+    const [result, quotations, orders] = await Promise.all([
+      crm.getDeal(id),
+      can(req.user, 'quotations', 'view'),
+      can(req.user, 'orders', 'view'),
+    ]);
+    return {
+      ...result,
+      quotations: quotations ? result.quotations : [],
+      orders: orders ? result.orders : [],
+      documents: await dealDocuments.documents(id, { quotations, orders, dispatches: orders, invoices: orders }),
+    };
+  }),
 );
 router.put(
   '/deals/:id',
@@ -121,14 +135,43 @@ router.get(
 );
 router.post(
   '/deals/:id/customer',
-  wrap((req) => crm.ensureCustomer(req.params.id, req.user)),
+  wrap(async (req) => {
+    const customerId = req.body?.customerId;
+    if (customerId != null) {
+      if (!(await can(req.user, 'customers', 'view')))
+        throw Object.assign(new Error('Customer access is required'), { status: 403 });
+      return crm.linkCustomer(req.params.id, customerId, req.user);
+    }
+    return crm.ensureCustomer(req.params.id, req.user);
+  }),
 );
 router.post(
   '/deals/:id/quotation',
-  wrap(async (req) => ({
-    deal: await crm.linkQuotation(req.params.id, req.body?.quotationId, req.user),
-    message: 'Quotation linked',
-  })),
+  wrap(async (req) => {
+    if (!(await can(req.user, 'quotations', 'view')))
+      throw Object.assign(new Error('Quotation access is required'), { status: 403 });
+    return { deal: await crm.linkQuotation(req.params.id, req.body?.quotationId, req.user) };
+  }),
+);
+router.post(
+  '/deals/:id/documents',
+  wrap(async (req) => {
+    const { type, documentId } = req.body || {};
+    if (!['quotation', 'order'].includes(type))
+      throw Object.assign(new Error('Unknown document type'), { status: 400 });
+    if (!(await can(req.user, type === 'quotation' ? 'quotations' : 'orders', 'view')))
+      throw Object.assign(new Error('Document access is required'), { status: 403 });
+    return { deal: await crm.linkDocument(req.params.id, type, documentId, req.user) };
+  }),
+);
+router.get(
+  '/documents/:type/:id',
+  wrap(async (req) => {
+    const { type, id } = req.params;
+    if (!(await can(req.user, type === 'quotation' ? 'quotations' : 'orders', 'view')))
+      throw Object.assign(new Error('Document access is required'), { status: 403 });
+    return { data: await dealDocuments.lookup(type, id) };
+  }),
 );
 router.get(
   '/customer/:customerId',

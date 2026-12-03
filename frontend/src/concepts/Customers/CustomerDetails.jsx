@@ -38,7 +38,6 @@ import AddressModal from '../../components/modals/AddAddressModal';
 import { QuotationStatusTag } from '../../components/Quotation/QuotationPipeline';
 import { useGetCustomerDealsQuery, useGetCrmMetaQuery } from '../../api/crmApi';
 import useCan from '../../utils/useCan';
-import DealDrawer from '../CRM/DealDrawer';
 import DealFormModal from '../CRM/DealFormModal';
 import { lakh } from '../CRM/crmUtils';
 
@@ -88,7 +87,6 @@ const CustomerDetails = () => {
   const { data: dealsData } = useGetCustomerDealsQuery(id, { skip: !id || !canCrm });
   const { data: crmMeta } = useGetCrmMetaQuery(undefined, { skip: !canCrm });
   const deals = dealsData?.data || [];
-  const [dealOpen, setDealOpen] = useState(null);
   const [newDeal, setNewDeal] = useState(false);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -268,7 +266,7 @@ const CustomerDetails = () => {
             </Button>
           )}
           {deals.length === 0 ? (
-            <Empty description="No CRM deals for this customer" />
+            <Empty description="No deals for this customer" />
           ) : (
             <Table
               dataSource={deals}
@@ -279,7 +277,7 @@ const CustomerDetails = () => {
                 {
                   title: 'Deal',
                   dataIndex: 'title',
-                  render: (t, r) => <a onClick={() => setDealOpen(r.id)}>{t}</a>,
+                  render: (t, r) => <Link to={`/crm/deals/${encodeURIComponent(r.id)}`}>{t}</Link>,
                 },
                 {
                   title: 'Stage',
@@ -308,12 +306,11 @@ const CustomerDetails = () => {
               ]}
             />
           )}
-          <DealDrawer id={dealOpen} open={!!dealOpen} onClose={() => setDealOpen(null)} />
           <DealFormModal
             open={newDeal}
             defaults={{ customerId: id }}
             onClose={() => setNewDeal(false)}
-            onSaved={(d) => d?.id && setDealOpen(d.id)}
+            onSaved={(d) => d?.id && navigate(`/crm/deals/${encodeURIComponent(d.id)}`)}
           />
         </div>
       ),

@@ -2,8 +2,10 @@ import { APPS } from '../apps/registry';
 
 // Specific routes take priority over the app's general view permission.
 const MODULE_PATHS = [
+  [/^\/customers?(?:\/|$)/, 'customers'],
   [/^\/roles-permission\/permissions\//, 'permissions'],
   [/^\/inventory\/(?:products|import|onboard-new-brand)(?:\/|$)/, 'products'],
+  [/^\/orders\/(?:gate-passes|delivery-challans)(?:\/|$)/, 'orders'],
   [/^\/fgs(?:\/|$)/, 'field_guided_sheets'],
   [/^\/(?:dispatch|disptach)(?:\/|$)|^\/orders\/dispatch/, 'orders'],
   [/^\/product\/[^/]+\/inventory$|^\/inventory/, 'inventory'],
@@ -27,6 +29,8 @@ function owningApp(path) {
 }
 
 export function appPermission(path) {
+  if (path === '/accounts') return { module: 'orders', action: 'view' };
+  if (/^\/customers?(?:\/|$)/.test(path)) return null;
   const app = owningApp(path);
   return app?.module ? { module: app.module, action: 'view' } : null;
 }
@@ -44,7 +48,7 @@ export function pagePermission(path) {
   if (!module) return null;
   const action = /(?:^|\/)edit(?:\/|$)/.test(path)
     ? 'edit'
-    : /(?:^|\/)add(?:\/|$)/.test(path) || path.startsWith('/cart/')
+    : /(?:^|\/)add(?:\/|$)/.test(path) || path.startsWith('/cart/') || path === '/orders/gate-passes/new'
       ? 'write'
       : item?.action || app?.action || 'view';
   return { module, action };

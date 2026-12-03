@@ -1,5 +1,6 @@
 import './CrmFollowUps.styles.css';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Button, Empty, List, Segmented, Space, Tag, Typography } from 'antd';
 import { toast } from 'sonner';
 import {
@@ -14,7 +15,6 @@ import {
   useGetCrmTasksQuery,
   useUpdateDealTaskMutation,
 } from '../../api/crmApi';
-import DealDrawer from './DealDrawer';
 import { dueText, isLate, lakh, waLink } from './crmUtils';
 import './crm.css';
 
@@ -30,7 +30,6 @@ export default function CrmFollowUps() {
   );
   const { data: meta } = useGetCrmMetaQuery();
   const [updateTask] = useUpdateDealTaskMutation();
-  const [openId, setOpenId] = useState(null);
 
   const done = (t) =>
     updateTask({ taskId: t.id, done: true })
@@ -110,7 +109,7 @@ export default function CrmFollowUps() {
               <List.Item.Meta
                 title={
                   <Space size={6} wrap>
-                    <a onClick={() => setOpenId(t.dealId)}>{t.title}</a>
+                    <Link to={`/crm/deals/${encodeURIComponent(t.dealId)}`}>{t.title}</Link>
                     {t.dueDate && (
                       <Tag
                         color={
@@ -143,7 +142,6 @@ export default function CrmFollowUps() {
           );
         }}
       />
-      <DealDrawer id={openId} open={!!openId} onClose={() => setOpenId(null)} />
     </div>
   );
 }

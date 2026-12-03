@@ -1,10 +1,9 @@
 import crmIcon from '../assets/icons/crm@1024.png';
 import quotationsIcon from '../assets/icons/quotations@1024.png';
 import ordersIcon from '../assets/icons/orders@1024.png';
-import operationsIcon from '../assets/icons/operations@1024.png';
+import inventoryIcon from '../assets/icons/operations@1024.png';
 import purchaseIcon from '../assets/icons/purchase@1024.png';
 import catalogueIcon from '../assets/icons/catalogue@1024.png';
-import accountsIcon from '../assets/icons/accounts@1024.png';
 import reportsIcon from '../assets/icons/reports@1024.png';
 import adminIcon from '../assets/icons/admin@1024.png';
 import './AppIcon.css';
@@ -47,24 +46,44 @@ import {
 export const DEVELOPER_ROLE = 'DEVELOPER';
 export const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN', 'DEVELOPER'];
 
-const DISPATCH_PATHS = ['/operations/gate-passes', '/orders/dispatch', '/dispatch/', '/disptach'];
+const DISPATCH_PATHS = [
+  '/orders/gate-passes',
+  '/orders/delivery-challans',
+  '/orders/dispatch',
+  '/dispatch/',
+  '/disptach',
+];
 
 export const APPS = [
   {
     key: 'crm',
-    name: 'CRM',
+    name: 'Deals',
     description: 'Enquiries, follow-ups and the sales pipeline, synced with Zoho Bigin',
     color: '#722ed1',
     icon: <img className="cm-app-icon-image" src={crmIcon} alt="" aria-hidden="true" />,
     module: 'crm',
     home: '/crm',
-    match: ['/crm'],
-    shared: ['/cart/quotation', '/quotation/', '/customer/', '/order/'],
+    match: ['/crm', '/customers', '/customer/'],
+    shared: ['/cart/quotation', '/quotation/', '/order/'],
     items: [
       { label: 'Pipeline', to: '/crm', icon: <ProjectOutlined /> },
       { label: 'All deals', to: '/crm?view=list', icon: <UnorderedListOutlined /> },
       { label: 'Follow-ups', to: '/crm/follow-ups', icon: <CheckSquareOutlined /> },
       { label: 'New deal', to: '/crm?new=1', action: 'write', icon: <PlusCircleOutlined /> },
+      {
+        section: 'Customers',
+        label: 'All customers',
+        to: '/customers/list',
+        module: 'customers',
+        icon: <TeamOutlined />,
+      },
+      {
+        label: 'Add customer',
+        to: '/customer/add',
+        module: 'customers',
+        action: 'write',
+        icon: <UserAddOutlined />,
+      },
     ],
   },
   {
@@ -118,9 +137,15 @@ export const APPS = [
       {
         section: 'Dispatch',
         label: 'Gate passes',
-        to: '/operations/gate-passes',
+        to: '/orders/gate-passes',
         module: 'orders',
         icon: <IdcardOutlined />,
+      },
+      {
+        label: 'Delivery Challans',
+        to: '/orders/delivery-challans',
+        module: 'orders',
+        icon: <FileDoneOutlined />,
       },
       {
         label: 'Dispatch history',
@@ -131,31 +156,31 @@ export const APPS = [
     ],
   },
   {
-    key: 'operations',
-    name: 'Operations',
-    description: 'Receiving and live stock',
+    key: 'inventory',
+    name: 'Inventory',
+    description: 'Receiving, dispatch and live stock',
     color: '#08979c',
-    icon: <img className="cm-app-icon-image" src={operationsIcon} alt="" aria-hidden="true" />,
+    icon: <img className="cm-app-icon-image" src={inventoryIcon} alt="" aria-hidden="true" />,
     module: 'inventory',
-    home: '/operations',
-    match: ['/operations', '/inventory/'],
+    home: '/inventory',
+    match: ['/inventory'],
     shared: ['/order/', '/orders/list', '/product/', '/po/'],
     items: [
-      { label: 'Today', to: '/operations', icon: <HomeOutlined /> },
+      { label: 'Today', to: '/inventory', icon: <HomeOutlined /> },
       { section: 'Stock', label: 'Live stock', to: '/inventory/list', icon: <DatabaseOutlined /> },
       {
         label: 'Receive goods',
-        to: '/operations/receive',
+        to: '/inventory/receive',
         module: 'purchase_orders',
         icon: <InboxOutlined />,
       },
-      { label: 'Stock entry & counts', to: '/inventory/stock-workspace', icon: <EditOutlined /> },
+      { label: 'Counts', to: '/inventory/stock-workspace', activePrefix: '/inventory/counts/', icon: <EditOutlined /> },
       {
         label: 'Waiting for stock',
         to: '/inventory/list?tab=backorders',
         icon: <HourglassOutlined />,
       },
-      { label: 'Movements', to: '/inventory/list?tab=movements', icon: <SwapOutlined /> },
+      { label: 'Stock Register', to: '/inventory/list?tab=register', icon: <SwapOutlined /> },
       { label: 'Godowns', to: '/inventory/list?tab=godowns', icon: <BankOutlined /> },
     ],
   },
@@ -208,41 +233,49 @@ export const APPS = [
     ],
   },
   {
-    key: 'accounts',
-    name: 'Accounts',
-    description: 'GST invoices, payments and money due',
-    color: '#0958d9',
-    icon: <img className="cm-app-icon-image" src={accountsIcon} alt="" aria-hidden="true" />,
-    module: 'orders',
-    action: 'edit',
-    home: '/accounts',
-    match: ['/accounts'],
-    shared: ['/order/', '/customer/'],
-    items: [
-      { label: 'Money due', to: '/accounts', icon: <WalletOutlined /> },
-      { label: 'Payments received', to: '/accounts?tab=payments', icon: <BankOutlined /> },
-      { label: 'Tax invoices', to: '/accounts?tab=invoices', icon: <FileDoneOutlined /> },
-    ],
-  },
-  {
     key: 'reports',
-    name: 'Reports',
-    description: 'Sales dashboard and reports',
+    name: 'Command Center',
+    description: 'Sales dashboard, reports, and accounts',
     color: '#7cb305',
     icon: <img className="cm-app-icon-image" src={reportsIcon} alt="" aria-hidden="true" />,
     home: '/reports/list',
-    match: ['/reports', '/dashboard', '/my-day'],
+    match: ['/reports', '/dashboard', '/my-day', '/accounts'],
+    shared: ['/order/'],
     items: [
       { label: 'My day', to: '/my-day', icon: <FieldTimeOutlined /> },
       { label: 'Sales dashboard', to: '/dashboard', module: 'orders', icon: <DashboardOutlined /> },
-      { label: 'Reports', to: '/reports/list', icon: <BarChartOutlined /> },
-      { label: 'Printable reports', to: '/reports/pdf', icon: <FilePdfOutlined /> },
+      { label: 'All reports', to: '/reports/list', icon: <BarChartOutlined /> },
+      {
+        section: 'Accounts',
+        label: 'Money due',
+        to: '/accounts',
+        module: 'orders',
+        action: 'edit',
+        settingsKey: 'accounts',
+        icon: <WalletOutlined />,
+      },
+      {
+        label: 'Payments received',
+        to: '/accounts?tab=payments',
+        module: 'orders',
+        action: 'edit',
+        settingsKey: 'accounts',
+        icon: <BankOutlined />,
+      },
+      {
+        label: 'Tax invoices',
+        to: '/accounts?tab=invoices',
+        module: 'orders',
+        action: 'edit',
+        settingsKey: 'accounts',
+        icon: <FileDoneOutlined />,
+      },
     ],
   },
   {
     key: 'settings',
     name: 'Admin Console',
-    description: 'Customers, roles, company settings and catalogue administration',
+    description: 'Roles, company settings and catalogue administration',
     color: '#434343',
     icon: <img className="cm-app-icon-image" src={adminIcon} alt="" aria-hidden="true" />,
     home: '/settings/company',
@@ -251,8 +284,6 @@ export const APPS = [
       '/users/',
       '/user/',
       '/roles-permission',
-      '/customers',
-      '/customer/',
       '/activity-logs',
       '/meta/',
       '/categories-keywords',
@@ -271,18 +302,9 @@ export const APPS = [
         icon: <FilePdfOutlined />,
       },
       {
-        section: 'Customers',
-        label: 'All customers',
-        to: '/customers/list',
-        module: 'customers',
-        icon: <TeamOutlined />,
-      },
-      {
-        label: 'Add customer',
-        to: '/customer/add',
-        module: 'customers',
-        action: 'write',
-        icon: <UserAddOutlined />,
+        label: 'Printable reports',
+        to: '/settings/printable-reports',
+        icon: <FilePdfOutlined />,
       },
       {
         section: 'Administration',
@@ -315,6 +337,12 @@ export const APPS = [
         to: '/categories-keywords/list',
         module: 'categories',
         icon: <ApartmentOutlined />,
+      },
+      {
+        label: 'Vendor list',
+        to: '/settings/vendors',
+        module: 'vendors',
+        icon: <TeamOutlined />,
       },
     ],
   },
@@ -352,10 +380,14 @@ export const HOME_PATHS = ['/', '/apps', '/search'];
 export function configuredApps(configuration, roles = []) {
   const admin = roles.some((r) => ADMIN_ROLES.includes(r));
   const entries = configuration?.entries || [];
+  const isLocked = (entry) => !admin &&
+    (entry?.enabled === false || Boolean(entry?.lockedRoles?.some((role) => roles.includes(role))));
   const registry = [
     ...APPS,
     ...entries
-      .filter((e) => e.custom && !APPS.some((a) => a.key === e.key))
+      .filter((e) => e.custom && !APPS.some((app) =>
+        app.key === e.key || app.items.some((item) => item.settingsKey === e.key),
+      ))
       .map((e) => ({
         ...e,
         icon: <AppstoreOutlined />,
@@ -368,10 +400,11 @@ export function configuredApps(configuration, roles = []) {
       const saved = entries.find((e) => e.key === app.key);
       return {
         ...app,
-        name: saved?.name || app.name,
-        locked:
-          !admin &&
-          (saved?.enabled === false || saved?.lockedRoles?.some((r) => roles.includes(r))),
+        name: app.key === 'crm' && saved?.name === 'CRM' ? app.name : saved?.name || app.name,
+        locked: isLocked(saved),
+        items: app.items.map((item) => item.settingsKey
+          ? { ...item, locked: isLocked(entries.find((entry) => entry.key === item.settingsKey)) }
+          : item),
       };
     })
     .sort((a, b) => {
@@ -390,13 +423,14 @@ export function visibleApps(can, roles = [], configuration) {
     .filter((app) => roles.includes(DEVELOPER_ROLE) || !isDeveloperPath(app.home))
     .map((app) => {
       const items = app.items.filter((i) =>
-        allowed({ ...i, module: i.module || app.module, action: i.action }),
+        !i.locked && allowed({ ...i, module: i.module || app.module, action: i.action }) &&
+        (!i.settingsKey || can(i.module, 'view')),
       );
       return {
         ...app,
-        // Customer-only users enter the console at an accessible customer page.
+        // Open the first accessible page when the default page is restricted.
         home:
-          app.key === 'settings' && !items.some((item) => item.to === app.home)
+          ['settings', 'crm'].includes(app.key) && !items.some((item) => item.to === app.home)
             ? items[0]?.to
             : app.home,
         items,
@@ -404,7 +438,8 @@ export function visibleApps(can, roles = [], configuration) {
     })
     .filter(
       (app) =>
-        app.items.length && (!app.adminOnly || admin) && (!app.module || can(app.module, 'view')),
+        app.items.length && (!app.adminOnly || admin) &&
+        (!app.module || can(app.module, 'view') || (app.key === 'crm' && can('customers', 'view'))),
     );
 }
 
@@ -446,6 +481,7 @@ export function appForPath(pathname, apps = APPS, search = '', currentKey = null
   const owner = longest(apps, pathname, 'match');
   if (
     owner?.developerOnly ||
+    (owner?.key === 'crm' && /^\/customers?(?:\/|$)/.test(pathname)) ||
     (owner?.key === 'orders' && DISPATCH_PATHS.some((prefix) => pathname.startsWith(prefix)))
   )
     return owner;

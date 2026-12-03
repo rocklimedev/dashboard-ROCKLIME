@@ -1,6 +1,6 @@
 const sequelize = require('../../config/database');
 const { DEFAULTS: BASE_DEFAULTS } = require('../../migrations/20261016000100-app-settings');
-const { EXTRA_DEFAULTS, validateConfiguration } = require('./admin-configuration');
+const { EXTRA_DEFAULTS, validateConfiguration, normalizeAppEntries } = require('./admin-configuration');
 const DEFAULTS = { ...BASE_DEFAULTS, ...EXTRA_DEFAULTS };
 const { seed, validatePresets } = require('./quotation-presets');
 DEFAULTS.quotation = { ...DEFAULTS.quotation, discountPresets: null };
@@ -24,6 +24,7 @@ async function getSetting(key) {
   }
   const value = { ...DEFAULTS[key], ...saved };
   if (key === 'quotation' && value.discountPresets == null) value.discountPresets = seed(value);
+  if (key === 'apps') value.entries = normalizeAppEntries(value.entries);
   cache.set(key, { at: Date.now(), value });
   return value;
 }

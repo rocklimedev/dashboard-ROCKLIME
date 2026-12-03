@@ -1,4 +1,5 @@
 const { Op, QueryTypes } = require('sequelize');
+const { randomUUID } = require('node:crypto');
 const stock = require('./stock.service');
 const { productCompanyCode } = require('../../lib/productCompanyCode');
 
@@ -14,16 +15,37 @@ const fail = (res, err) =>
 // ---------------------------------------------------------------------------
 exports.overview = async (req, res) => {
   try {
-    const { sequelize } = m();
+    const { sequelize, Product, ProductMeta } = m();
     const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
     const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 50, 1), 500);
     const search = String(req.query.search || '').trim();
     const wh = req.query.warehouseId || null;
     const filter = String(req.query.filter || '');
+    const companyCodeSearch = req.query.searchBy === 'companyCode';
 
     const where = ['1=1'];
     const repl = { limit, offset: (page - 1) * limit };
-    if (search) {
+    let companyCodes;
+    if (search && companyCodeSearch) {
+      const [products, definitions] = await Promise.all([
+        Product.findAll({ attributes: ['productId', 'name', 'meta'], raw: true }),
+        ProductMeta.findAll({ attributes: ['id', 'slug', 'title'], raw: true }),
+      ]);
+      const term = search.toLowerCase();
+      companyCodes = new Map();
+      for (const product of products) {
+        const code = productCompanyCode(product, definitions);
+        if (product.name?.toLowerCase().includes(term) || code.toLowerCase().includes(term)) {
+          companyCodes.set(product.productId, code || null);
+        }
+      }
+      if (companyCodes.size) {
+        where.push('p.productId IN (:matchedProductIds)');
+        repl.matchedProductIds = [...companyCodes.keys()];
+      } else {
+        where.push('1=0');
+      }
+    } else if (search) {
       where.push('(p.name LIKE :q OR p.product_code LIKE :q OR CAST(p.meta AS CHAR) LIKE :q)');
       repl.q = `%${search}%`;
     }
@@ -69,6 +91,7 @@ exports.overview = async (req, res) => {
     res.json({
       data: rows.map((r) => ({
         ...r,
+        ...(companyCodes && { companyCode: companyCodes.get(r.productId) }),
         images: (() => {
           try {
             const v = typeof r.images === 'string' ? JSON.parse(r.images) : r.images;
@@ -321,7 +344,10 @@ async function readOrderStock(orderId) {
   const warehouse = needs.length
     ? await Warehouse.findOne({
         where: { active: true },
-        order: [['isDefault', 'DESC'], ['createdAt', 'ASC']],
+        order: [
+          ['isDefault', 'DESC'],
+          ['createdAt', 'ASC'],
+        ],
       })
     : null;
   const balances = warehouse
@@ -433,7 +459,10 @@ exports.adjust = inTx(async (req, t) => {
 
 // POST /api/stock/transfer { productId, fromWarehouseId, toWarehouseId, quantity, reason? }
 exports.transfer = inTx(async (req, t) => {
-  await stock.transfer({ ...req.body, userId: req.user.userId }, { t });
+  const { productId, fromWarehouseId, toWarehouseId, quantity, reason } = req.body;
+  await stock.transfer({
+    productId, fromWarehouseId, toWarehouseId, quantity, reason, userId: req.user.userId,
+  }, { t });
   return { message: 'Stock transferred' };
 });
 
@@ -529,50 +558,49 @@ exports.saveWarehouse = inTx(async (req, t) => {
 // ---------------------------------------------------------------------------
 // POST /api/stock/counts { warehouseId?, productIds?, notes? } — start a count sheet
 exports.createCount = inTx(async (req, t) => {
-  const { StockCount, StockCountLine, StockBalance, Product } = m();
+  const { StockCount, Warehouse, Product } = m();
   const warehouseId = await stock.resolveWarehouseId(req.body.warehouseId, t);
-  const d = new Date();
-  const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-  const n = await StockCount.count({
-    where: { countNo: { [Op.like]: `CNT${stamp}%` } },
-    transaction: t,
+  await Warehouse.findByPk(warehouseId, { transaction: t, lock: t.LOCK.UPDATE });
+  let count = await StockCount.findOne({
+    where: { activeWarehouseId: warehouseId }, transaction: t, lock: t.LOCK.UPDATE,
   });
-  const count = await StockCount.create(
-    {
-      countNo: `CNT${stamp}${String(n + 1).padStart(2, '0')}`,
+  const resumed = Boolean(count);
+  const requested = Array.isArray(req.body.productIds) && req.body.productIds.length
+    ? [...new Set(req.body.productIds)] : null;
+  if (requested?.some((productId) => typeof productId !== 'string' || !productId))
+    throw new stock.StockError('Product IDs must be non-empty strings.');
+  if (!count) {
+    const id = randomUUID();
+    const stamp = new Date().toISOString().slice(0, 10).replaceAll('-', '');
+    count = await StockCount.create({
+      id,
+      countNo: `CNT${stamp}-${id.replaceAll('-', '').slice(0, 16).toUpperCase()}`,
       warehouseId,
+      activeWarehouseId: warehouseId,
+      scopeProductIds: requested,
       notes: req.body.notes || null,
       createdBy: req.user.userId,
-    },
-    { transaction: t },
-  );
-  const ids =
-    Array.isArray(req.body.productIds) && req.body.productIds.length
-      ? req.body.productIds
-      : (await Product.findAll({ attributes: ['productId'], transaction: t })).map(
-          (p) => p.productId,
-        );
-  const bals = await StockBalance.findAll({
-    where: { warehouseId, productId: ids },
-    transaction: t,
-  });
-  const onHand = Object.fromEntries(bals.map((b) => [b.productId, b.onHand]));
-  await StockCountLine.bulkCreate(
-    ids.map((productId) => ({
-      countId: count.id,
-      productId,
-      systemQty: onHand[productId] || 0,
-      countedQty: null,
-    })),
-    { transaction: t },
-  );
-  return { data: count, lines: ids.length };
+    }, { transaction: t });
+  } else if (count.scopeProductIds) {
+    await count.update({
+      scopeProductIds: requested ? [...new Set([...count.scopeProductIds, ...requested])] : null,
+    }, { transaction: t });
+  }
+  return {
+    data: count,
+    lines: count.scopeProductIds?.length ?? await Product.count({ transaction: t }),
+    resumed,
+  };
 });
 
 exports.listCounts = async (req, res) => {
   try {
     const { StockCount } = m();
-    res.json({ data: await StockCount.findAll({ order: [['createdAt', 'DESC']], limit: 100 }) });
+    const [active, history] = await Promise.all([
+      StockCount.findAll({ where: { status: 'DRAFT' }, order: [['createdAt', 'DESC']] }),
+      StockCount.findAll({ where: { status: 'APPROVED' }, order: [['approvedAt', 'DESC']], limit: 100 }),
+    ]);
+    res.json({ data: [...active, ...history] });
   } catch (err) {
     fail(res, err);
   }
@@ -580,30 +608,55 @@ exports.listCounts = async (req, res) => {
 
 exports.getCount = async (req, res) => {
   try {
-    const { StockCount, StockCountLine, Product, ProductMeta } = m();
+    const { StockCount, StockCountLine, StockBalance, StockLedger, Product, ProductMeta } = m();
     const count = await StockCount.findByPk(req.params.id, {
-      include: [{ model: StockCountLine, as: 'lines' }],
+      include: [{ model: StockCountLine, as: 'lines', where: { countedQty: { [Op.ne]: null } }, required: false }],
     });
     if (!count) return res.status(404).json({ message: 'Count not found' });
-    const [products, definitions] = await Promise.all([
+    const draft = count.status === 'DRAFT';
+    const recorded = new Map(count.lines.map((line) => [line.productId, line.toJSON()]));
+    const scopedIds = count.scopeProductIds || [];
+    const productIds = [...new Set([...recorded.keys(), ...scopedIds])];
+    const [products, definitions, balances, entry] = await Promise.all([
       Product.findAll({
-        where: { productId: count.lines.map((l) => l.productId) },
+        where: draft && !count.scopeProductIds ? {} : {
+          productId: draft ? productIds : [...recorded.keys()],
+        },
         attributes: ['productId', 'name', 'product_code', 'meta'],
         raw: true,
       }),
       ProductMeta.findAll({ attributes: ['id', 'slug', 'title'], raw: true }),
+      draft ? StockBalance.findAll({
+        where: { warehouseId: count.warehouseId },
+        attributes: ['productId', 'onHand'], raw: true,
+      }) : [],
+      StockLedger.findOne({
+        where: { refType: 'STOCK_ENTRY', refId: count.id }, attributes: ['id'], raw: true,
+      }),
     ]);
     const pm = Object.fromEntries(products.map((p) => [p.productId, p]));
+    const sheet = count.toJSON();
+    delete sheet.lines;
+    const live = new Map(balances.map((balance) => [balance.productId, Number(balance.onHand)]));
     res.json({
-      data: count,
-      lines: count.lines
-        .map((l) => ({
-          ...l.toJSON(),
-          name: pm[l.productId]?.name,
-          product_code: pm[l.productId]?.product_code,
-          companyCode: productCompanyCode(pm[l.productId], definitions) || null,
-          variance: l.countedQty == null ? null : l.countedQty - l.systemQty,
-        }))
+      data: sheet,
+      hasEntries: Boolean(entry),
+      lines: [...new Set([...recorded.keys(), ...products.map((p) => p.productId)])]
+        .map((productId) => {
+          const saved = recorded.get(productId);
+          const currentQty = draft ? live.get(productId) || 0 : null;
+          return {
+            ...saved,
+            productId,
+            systemQty: saved?.systemQty ?? currentQty,
+            countedQty: saved?.countedQty ?? null,
+            currentQty,
+            name: pm[productId]?.name,
+            product_code: pm[productId]?.product_code,
+            companyCode: productCompanyCode(pm[productId], definitions) || null,
+            variance: saved ? saved.countedQty - saved.systemQty : null,
+          };
+        })
         .sort((a, b) => String(a.name).localeCompare(String(b.name))),
     });
   } catch (err) {
@@ -613,33 +666,53 @@ exports.getCount = async (req, res) => {
 
 // PUT /api/stock/counts/:id/lines { lines: [{ productId, countedQty }] }
 exports.saveCountLines = inTx(async (req, t) => {
-  const { StockCount, StockCountLine } = m();
+  const { StockCount, StockCountLine, StockBalance, Product } = m();
   const count = await StockCount.findByPk(req.params.id, { transaction: t, lock: t.LOCK.UPDATE });
   if (!count) throw new stock.StockError('Count not found', 404);
-  if (count.status !== 'DRAFT') throw new stock.StockError('This count is already approved.');
-  for (const l of req.body.lines || []) {
-    const v =
-      l.countedQty === '' || l.countedQty == null
-        ? null
-        : Math.max(Math.trunc(Number(l.countedQty)), 0);
-    await StockCountLine.update(
-      { countedQty: v },
-      { where: { countId: count.id, productId: l.productId }, transaction: t },
-    );
+  if (count.status !== 'DRAFT') throw new stock.StockError('This count workspace is closed.');
+  if (!Array.isArray(req.body.lines)) throw new stock.StockError('Submit the counted products.');
+  for (const l of req.body.lines) {
+    if (typeof l?.productId !== 'string') throw new stock.StockError('Choose a product.');
+    if (count.scopeProductIds && !count.scopeProductIds.includes(l.productId))
+      throw new stock.StockError('This product is outside the count scope.');
+    const where = { countId: count.id, productId: l.productId };
+    if (l.countedQty === '' || l.countedQty == null) {
+      await StockCountLine.destroy({ where, transaction: t });
+      continue;
+    }
+    const countedQty = Number(l.countedQty);
+    if (!['number', 'string'].includes(typeof l.countedQty) ||
+        !String(l.countedQty).trim() || !Number.isInteger(countedQty) ||
+        countedQty < 0 || countedQty > 2147483647)
+      throw new stock.StockError('Counted quantity must be a whole number of zero or more.');
+    if (!(await Product.findByPk(l.productId, { attributes: ['productId'], transaction: t })))
+      throw new stock.StockError('Product not found', 404);
+    const balance = await StockBalance.findOne({
+      where: { warehouseId: count.warehouseId, productId: l.productId },
+      attributes: ['onHand'], transaction: t, lock: t.LOCK.UPDATE,
+    });
+    const existing = await StockCountLine.findOne({ where, transaction: t });
+    const values = { countedQty, systemQty: balance?.onHand || 0 };
+    if (existing && Number(existing.countedQty) !== countedQty)
+      await existing.update(values, { transaction: t });
+    if (!existing) await StockCountLine.create({ ...where, ...values }, { transaction: t });
   }
   return { message: 'Saved' };
 });
 
 // POST /api/stock/counts/:id/approve — set on-hand to the counted figures
 exports.approveCount = inTx(async (req, t) => {
-  const { StockCount, StockCountLine } = m();
+  const { StockCount, StockCountLine, StockLedger } = m();
   const count = await StockCount.findByPk(req.params.id, { transaction: t, lock: t.LOCK.UPDATE });
   if (!count) throw new stock.StockError('Count not found', 404);
-  if (count.status !== 'DRAFT') throw new stock.StockError('This count is already approved.');
+  if (count.status !== 'DRAFT') throw new stock.StockError('This count workspace is closed.');
   const lines = await StockCountLine.findAll({
     where: { countId: count.id, countedQty: { [Op.ne]: null } },
+    order: [['productId', 'ASC']],
     transaction: t,
   });
+  if (!lines.length && !(await StockLedger.count({ where: { refType: 'STOCK_ENTRY', refId: count.id }, transaction: t })))
+    throw new stock.StockError('Record a count or stock entry before closing the workspace.');
   let changed = 0;
   for (const l of lines) {
     const r = await stock.setOnHand(
@@ -647,6 +720,7 @@ exports.approveCount = inTx(async (req, t) => {
         productId: l.productId,
         warehouseId: count.warehouseId,
         counted: l.countedQty,
+        expectedOnHand: l.systemQty,
         reason: `Stock count ${count.countNo}`,
         userId: req.user.userId,
         ref: { id: count.id, no: count.countNo },
@@ -656,7 +730,7 @@ exports.approveCount = inTx(async (req, t) => {
     if (!r.unchanged) changed++;
   }
   await count.update(
-    { status: 'APPROVED', approvedBy: req.user.userId, approvedAt: new Date() },
+    { status: 'APPROVED', activeWarehouseId: null, approvedBy: req.user.userId, approvedAt: new Date() },
     { transaction: t },
   );
   await stock.allocateBackorders(
@@ -672,8 +746,13 @@ exports.ledger = async (req, res) => {
     const { StockLedger } = m();
     const where = {};
     if (req.query.productId) where.productId = req.query.productId;
+    if (req.query.warehouseId) where.warehouseId = req.query.warehouseId;
     if (req.query.movement) where.movement = req.query.movement;
     if (req.query.refType) where.refType = req.query.refType;
+    if (req.query.countId) {
+      where.refId = req.query.countId;
+      where.refType = { [Op.in]: ['STOCK_ENTRY', 'COUNT'] };
+    }
     if (req.query.refNo) where.refNo = { [Op.like]: `%${req.query.refNo}%` };
     if (req.query.search && !req.query.productId) {
       const q = `%${String(req.query.search).trim()}%`;

@@ -207,7 +207,7 @@ export default function TaxInvoices() {
             render: (v, r) => (
               <Space size={4}>
                 <Text strong={r.status === 'ISSUED'} delete={r.status === 'CANCELLED'}>
-                  {v}
+                  <Link to={`/order/invoices/${r.id}`}>{v}</Link>
                 </Text>
                 {r.status === 'CANCELLED' && (
                   <Tooltip title={r.cancelReason}>

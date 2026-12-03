@@ -11,6 +11,7 @@ export default function ServerPdfFrame({
   refreshKey,
   loadPdf,
   onPdfLoad,
+  title = 'Document',
   height = 'calc(100vh - 260px)',
 }) {
   const [state, setState] = useState({ loading: true, url: null, error: null });
@@ -53,7 +54,7 @@ export default function ServerPdfFrame({
       {state.url && (
         <iframe
           className="fv2-serverpdfframe-8b9b8660fa"
-          title="Document"
+          title={title}
           src={`${state.url}#view=FitH`}
         />
       )}

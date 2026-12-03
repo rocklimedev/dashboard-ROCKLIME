@@ -1,4 +1,4 @@
-/* CRM app — pipeline board, deal drawer, follow-ups, Bigin settings */
+/* Deals app — pipeline, details, follow-ups, and Bigin settings */
 .crm-page {
   padding-bottom: 24px;
 }
@@ -260,16 +260,6 @@ button.crm-stat:hover {
   text-overflow: ellipsis;
 }
 
-/* drawer */
-.crm-drawer .ant-drawer-body {
-  padding: 18px 20px;
-}
-.crm-drawer__head {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
-}
 .crm-steps {
   display: flex;
   gap: 3px;
@@ -308,19 +298,6 @@ button.crm-stat:hover {
 }
 .crm-step:not(:disabled):not(.is-current):hover {
   background: var(--fv2-color-e6e6e6);
-}
-.crm-contact {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  padding: 12px;
-  border: 1px solid var(--fv2-color-ececec);
-  border-radius: 10px;
-  margin-bottom: 10px;
-}
-.crm-contact__name {
-  font-weight: 600;
 }
 .crm-links {
   display: flex;

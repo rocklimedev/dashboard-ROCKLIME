@@ -10,6 +10,7 @@ import styled from 'styled-components';
 import { useGetProductByIdQuery } from '../../api/productApi';
 import StockBadge from '../Stock/StockBadge';
 import TileCalculator from './TileCalculator';
+import { productCompanyCode } from '../Quotation/productSyncHelpers';
 
 const { Text } = Typography;
 const { Option } = Select;
@@ -131,6 +132,7 @@ const CartItemRow = ({
   const { data: product, isLoading } = useGetProductByIdQuery(item?.productId, {
     skip: !item?.productId,
   });
+  const companyCode = item?.companyCode || productCompanyCode(product);
 
   const imageUrl =
     item?.imageUrl ||
@@ -261,6 +263,9 @@ const CartItemRow = ({
           </Text>
 
           <div className="fv2-cartitemrow-1fbc87ccc0">
+            {companyCode && (
+              <Text type="secondary" style={{ marginInlineEnd: 8 }}>{companyCode}</Text>
+            )}
             <Text type="success">₹{Number(item?.price || 0).toLocaleString()}</Text>
             {isOption && (
               <Tag className="fv2-cartitemrow-318bf3c263" color="orange">
