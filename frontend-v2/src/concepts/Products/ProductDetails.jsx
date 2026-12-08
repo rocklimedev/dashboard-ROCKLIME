@@ -34,7 +34,7 @@ import PermissionGate from '../../context/PermissionGate'; // ← Added for perm
 import ProductStockDrawer from '../../components/Stock/ProductStockDrawer';
 import StockBadge from '../../components/Stock/StockBadge';
 import useStockAvailability from '../../components/Stock/useStockAvailability';
-
+import { CopyOutlined } from '@ant-design/icons';
 const ProductDetails = () => {
   const { id } = useParams();
 
@@ -178,7 +178,18 @@ const ProductDetails = () => {
       toast.error(err?.data?.message || 'Failed to add to cart');
     }
   };
+  const handleCopy = async (value, label) => {
+    if (!value || value === '—' || value === 'N/A') {
+      return toast.error(`${label} is not available`);
+    }
 
+    try {
+      await navigator.clipboard.writeText(String(value));
+      toast.success(`${label} copied successfully`);
+    } catch {
+      toast.error('Unable to copy to clipboard');
+    }
+  };
   // ── Gallery modal handlers ──────────────────────────────────
   const openGallery = (index) => {
     setGalleryIndex(index);
@@ -392,10 +403,35 @@ const ProductDetails = () => {
               </div>
 
               {/* Meta */}
-              <div className={styles.metaGrid}>
-                <div className={styles.metaLabel}>Product Code</div>
-                <div>{product.product_code || '—'}</div>
 
+              <div className={styles.metaGrid}>
+                <div className={styles.metaLabel}>Company Code</div>
+                <div className="company-code-copy">
+                  <span>{getCompanyCode(product.metaDetails)}</span>
+                  <Button
+                    type="text"
+                    size="small"
+                    icon={<CopyOutlined />}
+                    onClick={() => handleCopy(getCompanyCode(product.metaDetails), 'Company Code')}
+                    disabled={
+                      !getCompanyCode(product.metaDetails) ||
+                      getCompanyCode(product.metaDetails) === 'N/A'
+                    }
+                    title="Copy Company Code"
+                  />
+                </div>
+                <div className={styles.metaLabel}>Product Code</div>
+                <div className="product-code-copy">
+                  <span>{product.product_code || '—'}</span>
+                  <Button
+                    type="text"
+                    size="small"
+                    icon={<CopyOutlined />}
+                    onClick={() => handleCopy(product.product_code, 'Product Code')}
+                    disabled={!product.product_code}
+                    title="Copy Product Code"
+                  />
+                </div>
                 <div className={styles.metaLabel}>Brand</div>
                 <div>{brandData?.brandName || '—'}</div>
 
