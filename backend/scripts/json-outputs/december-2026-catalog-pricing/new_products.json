@@ -1,0 +1,5466 @@
+[
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 19,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1047450000",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Grab Bar",
+    "newPrice": 270000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 5
+    },
+    "action": "insert",
+    "productCode": "EGRGR1047450000",
+    "productId": "59844ffc-a9f2-8397-abb1-f4755273f09c",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 20,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1047490000",
+    "name": "Allure Gravity Single-lever bath mixer 1/2” exposed Acc: Black Glass inlay",
+    "newPrice": 520000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 5
+    },
+    "action": "insert",
+    "productCode": "EGRGR1047490000",
+    "productId": "bd5e3fa7-e6e8-8694-a885-21e4466032ab",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 21,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1047770000",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Grab Bar",
+    "newPrice": 75000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 5
+    },
+    "action": "insert",
+    "productCode": "EGRGR1047770000",
+    "productId": "9b582992-d93f-8fef-a92c-69dcfbba0c61",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 22,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "106059KS00",
+    "name": "Allure Gravity Single-lever bath mixer 1/2” exposed Acc: Black Glass inlay",
+    "newPrice": 25000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 5
+    },
+    "action": "insert",
+    "productCode": "EGRGR106059KS00",
+    "productId": "74abbdef-4f41-8d92-ab34-a72da3970224",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 23,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "106059LS00",
+    "name": "Acc: White Glass inlay Acc: Vanilla Noir Caesarstone inlay",
+    "newPrice": 25000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 6
+    },
+    "action": "insert",
+    "productCode": "EGRGR106059LS00",
+    "productId": "f5f31c0a-9153-882c-ac7a-ee2a66e21881",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 24,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "106060BM00",
+    "name": "Acc: Vanilla Noir Caesarstone inlay Acc: Black Glass inlay",
+    "newPrice": 60000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 6
+    },
+    "action": "insert",
+    "productCode": "EGRGR106060BM00",
+    "productId": "7e072457-ede4-80bb-a9f4-a60f473c91d2",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 25,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "106060BN00",
+    "name": "Acc: White Attica Caesarstone inlay Acc: White Glass inlay",
+    "newPrice": 60000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 6
+    },
+    "action": "insert",
+    "productCode": "EGRGR106060BN00",
+    "productId": "6b9ca91c-7a43-83f0-a7ee-dcf7412a2ef5",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 26,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "106060LS00",
+    "name": "Acc: White Glass inlay Acc: Vanilla Noir Caesarstone inlay",
+    "newPrice": 35000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 6
+    },
+    "action": "insert",
+    "productCode": "EGRGR106060LS00",
+    "productId": "a46793d5-e6fc-82ea-a63f-8bd5c3311799",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 27,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "106061LS00",
+    "name": "Acc: White Glass inlay Acc: Vanilla Noir Caesarstone inlay",
+    "newPrice": 35000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 7
+    },
+    "action": "insert",
+    "productCode": "EGRGR106061LS00",
+    "productId": "c2cbf364-4e71-84d0-a296-4be820f5cb70",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 28,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "106065BM00",
+    "name": "Acc: White Glass inlay Acc: Vanilla Noir Caesarstone inlay",
+    "newPrice": 120000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 7
+    },
+    "action": "insert",
+    "productCode": "EGRGR106065BM00",
+    "productId": "57c040f4-aa62-80bc-a742-234c77bd01b9",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 29,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "106065KS00",
+    "name": "Acc: Vanilla Noir Caesarstone inlay Acc: Black Glass inlay",
+    "newPrice": 80000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 7
+    },
+    "action": "insert",
+    "productCode": "EGRGR106065KS00",
+    "productId": "4526547a-a1d4-8204-a56e-88d18b3adb2b",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 30,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "106065LS00",
+    "name": "Acc: White Attica Caesarstone inlay Acc: White Glass inlay",
+    "newPrice": 80000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 7
+    },
+    "action": "insert",
+    "productCode": "EGRGR106065LS00",
+    "productId": "f5bb5e7b-dc31-8b92-a3ac-3e8b4587bdcf",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 31,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "106067BM00",
+    "name": "Acc: Vanilla Noir Caesarstone inlay Acc: Black Glass inlay",
+    "newPrice": 65000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 7
+    },
+    "action": "insert",
+    "productCode": "EGRGR106067BM00",
+    "productId": "53ea5825-56d5-8d6b-a43d-b60308969e98",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 32,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "106067BN00",
+    "name": "Acc: White Attica Caesarstone inlay Acc: White Glass inlay",
+    "newPrice": 65000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 7
+    },
+    "action": "insert",
+    "productCode": "EGRGR106067BN00",
+    "productId": "7eb0fc9a-827a-82bf-ac2a-aee3c6b67a6d",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 33,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "106067LS00",
+    "name": "Acc: White Glass inlay Acc: Vanilla Noir Caesarstone inlay",
+    "newPrice": 40000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 7
+    },
+    "action": "insert",
+    "productCode": "EGRGR106067LS00",
+    "productId": "200bc2af-50f4-8f74-a4ee-b38da1b996e6",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 34,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "106071BM00",
+    "name": "Acc: White Glass inlay Acc: Vanilla Noir Caesarstone inlay",
+    "newPrice": 100000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 6
+    },
+    "action": "insert",
+    "productCode": "EGRGR106071BM00",
+    "productId": "c06f25b0-d353-8632-a684-8aa63f28981e",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 35,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "106071KS00",
+    "name": "Acc: Vanilla Noir Caesarstone inlay Acc: Black Glass inlay",
+    "newPrice": 55000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 6
+    },
+    "action": "insert",
+    "productCode": "EGRGR106071KS00",
+    "productId": "6c158e05-8557-835f-a782-4f0eb917805d",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 36,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "106071LS00",
+    "name": "Acc: White Attica Caesarstone inlay Acc: White Glass inlay",
+    "newPrice": 55000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 6
+    },
+    "action": "insert",
+    "productCode": "EGRGR106071LS00",
+    "productId": "64131be7-45a2-82ad-acbc-984ca1ff1507",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 37,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "107416BM00",
+    "name": "Acc: White Glass inlay Acc: Vanilla Noir Caesarstone inlay",
+    "newPrice": 45000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 7
+    },
+    "action": "insert",
+    "productCode": "EGRGR107416BM00",
+    "productId": "9276aff5-d1c2-8843-aead-73cdc225c897",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 38,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "107416BN00",
+    "name": "Acc: White Attica Caesarstone inlay Acc: White Glass inlay",
+    "newPrice": 45000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 8
+    },
+    "action": "insert",
+    "productCode": "EGRGR107416BN00",
+    "productId": "c44174c5-c680-8c5a-a560-baebeb201638",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 39,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "107416LS00",
+    "name": "Acc: White Glass inlay Acc: Vanilla Noir Caesarstone inlay",
+    "newPrice": 30000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 8
+    },
+    "action": "insert",
+    "productCode": "EGRGR107416LS00",
+    "productId": "c9b6c1d3-e603-837f-ac99-cd24d402bdb7",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 40,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "107417BM00",
+    "name": "Acc: Vanilla Noir Caesarstone inlay Acc: Black Glass inlay",
+    "newPrice": 60000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 8
+    },
+    "action": "insert",
+    "productCode": "EGRGR107417BM00",
+    "productId": "bd80af40-a193-8844-ae93-4a20e8dbe0d5",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 41,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "107417BN00",
+    "name": "Acc: White Attica Caesarstone inlay Acc: White Glass inlay",
+    "newPrice": 60000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 8
+    },
+    "action": "insert",
+    "productCode": "EGRGR107417BN00",
+    "productId": "5951f488-7a5e-8d7f-a59e-43ab417c82b6",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 42,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "107417LS00",
+    "name": "Acc: White Attica Caesarstone inlay Acc: White Glass inlay",
+    "newPrice": 40000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 8
+    },
+    "action": "insert",
+    "productCode": "EGRGR107417LS00",
+    "productId": "3b109c6a-a177-8697-a314-9954aee3964a",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 43,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "107418BM00",
+    "name": "Acc: White Glass inlay Acc: Vanilla Noir Caesarstone inlay",
+    "newPrice": 60000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 8
+    },
+    "action": "insert",
+    "productCode": "EGRGR107418BM00",
+    "productId": "fa56123b-f2ff-88e3-a36a-d7b9216f056b",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 44,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "107418KS00",
+    "name": "Acc: Vanilla Noir Caesarstone inlay Acc: Black Glass inlay",
+    "newPrice": 35000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 8
+    },
+    "action": "insert",
+    "productCode": "EGRGR107418KS00",
+    "productId": "dad2cb2a-dd8d-89f1-aabc-f2a76f6791cf",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 45,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "107418LS00",
+    "name": "Acc: White Attica Caesarstone inlay Acc: White Glass inlay",
+    "newPrice": 35000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 8
+    },
+    "action": "insert",
+    "productCode": "EGRGR107418LS00",
+    "productId": "50196114-ed65-83d5-a3d8-bb26e99958fc",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 46,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "107419BM00",
+    "name": "Acc: Vanilla Noir Caesarstone inlay Allure Brilliant Single-lever basin mixer 1/2“",
+    "newPrice": 70000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 9
+    },
+    "action": "insert",
+    "productCode": "EGRGR107419BM00",
+    "productId": "dda9d6f5-422e-8456-a13e-abd039c4c5a4",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 47,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "107419BN00",
+    "name": "Acc: White Attica Caesarstone inlay Allure Brilliant Single-lever basin mixer 1/2“",
+    "newPrice": 70000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 9
+    },
+    "action": "insert",
+    "productCode": "EGRGR107419BN00",
+    "productId": "0029a73b-7ef0-85d9-a6e6-2fec2397e703",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 48,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "107419KS00",
+    "name": "Acc: Black Glass inlay Allure Brilliant Single-lever basin mixer 1/2“ M-Size chrome",
+    "newPrice": 45000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 9
+    },
+    "action": "insert",
+    "productCode": "EGRGR107419KS00",
+    "productId": "b0521399-18da-83c9-a06d-0d3d9314f0c0",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 49,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "107419LS00",
+    "name": "Acc: White Glass inlay Allure Brilliant Single-lever basin mixer 1/2“ L-Size chrome",
+    "newPrice": 45000,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 9
+    },
+    "action": "insert",
+    "productCode": "EGRGR107419LS00",
+    "productId": "d59a430e-3f85-878e-a122-5ccf2dca81ae",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 80,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1940910C",
+    "name": "GROHE Plus Single-lever bath mixer 1/2” floor mounted Lineare Two-Hole, Single lever",
+    "newPrice": 38200,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 28
+    },
+    "action": "insert",
+    "productCode": "EGRGR1940910C",
+    "productId": "3100b48b-3dd1-83b1-aef3-fee8cf663f1f",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 144,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "2312700C",
+    "name": "Eurocube Single lever Basin Mixer with Pop Up, S Size Eurocube Pillar Tap",
+    "newPrice": 38800,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 26
+    },
+    "action": "insert",
+    "productCode": "EGRGR2312700C",
+    "productId": "bcb3d753-4ff7-8ce4-af53-ae69bf9f52d1",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 145,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "2313500C",
+    "name": "Eurocube Single lever Basin Mixer with Pop Up, L Size Eurocube Single lever",
+    "newPrice": 50800,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 26
+    },
+    "action": "insert",
+    "productCode": "EGRGR2313500C",
+    "productId": "75bbc540-49c2-8249-a2d8-b9d61a114e71",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 147,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "2313800C",
+    "name": "Eurocube Single lever Bidet Mixer GROHE Plus Single-lever mixer with 2-way diverter",
+    "newPrice": 30400,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 27
+    },
+    "action": "insert",
+    "productCode": "EGRGR2313800C",
+    "productId": "affa5930-5898-833f-a5e3-f14d54cfc32e",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 149,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "2314500C",
+    "name": "Eurocube Two-Hole, Single lever Wall-Mount Basin Mixer, S Size Eurocube Single lever",
+    "newPrice": 42700,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 26
+    },
+    "action": "insert",
+    "productCode": "EGRGR2314500C",
+    "productId": "14d2dae8-9c3d-822e-a574-0278645f9506",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 151,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "2340510C",
+    "name": "GROHE Plus Four-hole single-lever bath combination Lineare Single lever Basin Mixer",
+    "newPrice": 45300,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 28
+    },
+    "action": "insert",
+    "productCode": "EGRGR2340510C",
+    "productId": "7fe8c56a-58b0-8d15-aa17-d46d83189998",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 152,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "2340600C",
+    "name": "Eurocube Single lever Basin Mixer, XL Size Eurocube Single lever Mixer, 3-Way",
+    "newPrice": 53800,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 26
+    },
+    "action": "insert",
+    "productCode": "EGRGR2340600C",
+    "productId": "e6ff82cf-3f4b-8274-a772-7448ca53b58b",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 154,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "2344410C",
+    "name": "Lineare Two-Hole, Single lever Wall-Mount Basin Mixer, L Size",
+    "newPrice": 40100,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 28
+    },
+    "action": "insert",
+    "productCode": "EGRGR2344410C",
+    "productId": "cadcc4bf-4600-8de0-a959-db12aa5e8126",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 155,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "2344600C",
+    "name": "Eurocube Single lever Basin Mixer without Pop Up, M Size Eurocube Single lever",
+    "newPrice": 47300,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 26
+    },
+    "action": "insert",
+    "productCode": "EGRGR2344600C",
+    "productId": "62d11643-456a-8920-a31b-29bf6d885fee",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 161,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "2365700C",
+    "name": "Eurocube Joy Single lever Basin Mixer with Pop Up, M Size Eurocube Single lever",
+    "newPrice": 57350,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 26
+    },
+    "action": "insert",
+    "productCode": "EGRGR2365700C",
+    "productId": "a51d34ce-9c69-85ff-a9f2-1813e4364023",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 165,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "23846004",
+    "name": "GROHE Plus Single-lever bath mixer 1/2” floor mounted Lineare Two-Hole, Single lever",
+    "newPrice": 38200,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 28
+    },
+    "action": "insert",
+    "productCode": "EGRGR23846004",
+    "productId": "92890e10-25ea-84a2-a581-da4b75666fb0",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 166,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "23871004",
+    "name": "Universal Cube Bath Spout with Diverter GROHE Plus Single-lever basin mixer 1/2”",
+    "newPrice": 43300,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 27
+    },
+    "action": "insert",
+    "productCode": "EGRGR23871004",
+    "productId": "a53ae332-eb83-8276-ad6b-551b603a627c",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 172,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "24060004",
+    "name": "Eurocube Single lever Bidet Mixer GROHE Plus Single-lever mixer with 2-way diverter",
+    "newPrice": 34900,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 27
+    },
+    "action": "insert",
+    "productCode": "EGRGR24060004",
+    "productId": "edc8c963-9e8c-8357-a0ee-821127077f7e",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 176,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "24093004",
+    "name": "Universal Cube Volume Control Trim GROHE Plus Single-lever mixer with 3-way diverter",
+    "newPrice": 35900,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 27
+    },
+    "action": "insert",
+    "productCode": "EGRGR24093004",
+    "productId": "8e8dfd19-7597-8e82-abfe-322bb05e522c",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 241,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "29306004",
+    "name": "Eurocube Freestanding Bath Filler GROHE Plus Two-hole basin mixer L-Size",
+    "newPrice": 42400,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 27
+    },
+    "action": "insert",
+    "productCode": "EGRGR29306004",
+    "productId": "bf568647-1178-8d98-a9fe-a1d10bc140bd",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 242,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "29307004",
+    "name": "GROHE Plus Four-hole single-lever bath combination Lineare Single lever Basin Mixer",
+    "newPrice": 158250,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 28
+    },
+    "action": "insert",
+    "productCode": "EGRGR29307004",
+    "productId": "94710f34-e562-8474-aa0f-e45facdb478c",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 266,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "3211410C",
+    "name": "Lineare Single lever Basin Mixer with Pop-Up, S Size Lineare Single lever",
+    "newPrice": 37350,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 28
+    },
+    "action": "insert",
+    "productCode": "EGRGR3211410C",
+    "productId": "fa01418e-1778-87df-a724-2c5b100e1246",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 271,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "32618004",
+    "name": "Eurocube Four-Hole Single lever Bath Combination GROHE Plus Single-lever basin mixer",
+    "newPrice": 63800,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 27
+    },
+    "action": "insert",
+    "productCode": "EGRGR32618004",
+    "productId": "3d4d3ac2-e440-8944-abe5-29cb20e1eb75",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Bathroom Fittings",
+    "row": 364,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "46944001",
+    "name": "Automatic Flushing Kit Cable Set 39244000",
+    "newPrice": 19800,
+    "details": {
+      "Category": "Bathroom Fittings",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 255
+    },
+    "action": "insert",
+    "productCode": "EGRGR46944001",
+    "productId": "0bec29ac-166b-8ec9-ad43-658fb4d93845",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Thermostats & Showers",
+    "row": 3,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "101676KI00",
+    "name": "Grandera RSH Aqua 130 III Handshower WS",
+    "newPrice": 36750,
+    "details": {
+      "Category": "Thermostats & Showers",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 61
+    },
+    "action": "insert",
+    "productCode": "EGRGR101676KI00",
+    "productId": "385f6a32-d03d-8dd3-ae29-feca789f03ea",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Thermostats & Showers",
+    "row": 10,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1047480000",
+    "name": "Allure Gravity Thermostat with 2-way diverter Acc: Vanilla Noir Caesarstone inlay",
+    "newPrice": 67130,
+    "details": {
+      "Category": "Thermostats & Showers",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 5
+    },
+    "action": "insert",
+    "productCode": "EGRGR1047480000",
+    "productId": "1c5e5e99-fbf6-8a2a-a82b-7fe3ccecc2e3",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Thermostats & Showers",
+    "row": 15,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1049859990",
+    "name": "RSH AQUA Pure Ceiling Shower RSH Aqua Rough in Rainfall WS",
+    "newPrice": 35300,
+    "details": {
+      "Category": "Thermostats & Showers",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 55
+    },
+    "action": "insert",
+    "productCode": "EGRGR1049859990",
+    "productId": "190e8d58-9e89-8cfa-aa7f-dbd8994d6936",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Thermostats & Showers",
+    "row": 25,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "106059BM00",
+    "name": "Allure Gravity Thermostat with 2-way diverter Acc: Vanilla Noir Caesarstone inlay",
+    "newPrice": 50000,
+    "details": {
+      "Category": "Thermostats & Showers",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 5
+    },
+    "action": "insert",
+    "productCode": "EGRGR106059BM00",
+    "productId": "84cc07e9-eb31-8eb4-ae0b-f3cdf3dd8fa5",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Thermostats & Showers",
+    "row": 41,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1080679990",
+    "name": "SLM Rough-in Shower Rough Inst. Freestanding Bath Spout/Faucet",
+    "newPrice": 11500,
+    "details": {
+      "Category": "Thermostats & Showers",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 51
+    },
+    "action": "insert",
+    "productCode": "EGRGR1080679990",
+    "productId": "af65d8c1-31b5-8fc2-a259-4fb12d88430e",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Thermostats & Showers",
+    "row": 48,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1348830000",
+    "name": "Euphoria 120 Handshower 3 Sprays WS6 Euphoria 110 Massage Hand Shower",
+    "newPrice": 14000,
+    "details": {
+      "Category": "Thermostats & Showers",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 63
+    },
+    "action": "insert",
+    "productCode": "EGRGR1348830000",
+    "productId": "d3181bf2-f8bc-8b78-ae97-dc387f48f0c2",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Thermostats & Showers",
+    "row": 49,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1349660000",
+    "name": "Tempesta 140 Headshower Set WS6 Tempesta Cosmopolitan 100 III Headshower Set",
+    "newPrice": 9000,
+    "details": {
+      "Category": "Thermostats & Showers",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 60
+    },
+    "action": "insert",
+    "productCode": "EGRGR1349660000",
+    "productId": "01bd2c69-44c0-811a-ad50-37201d7b0b91",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Thermostats & Showers",
+    "row": 50,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1349680000",
+    "name": "Tempesta 140 II Headshower Set WS6 Tempesta Cosmopolitan 100 I Headshower 6, 6L",
+    "newPrice": 11000,
+    "details": {
+      "Category": "Thermostats & Showers",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 60
+    },
+    "action": "insert",
+    "productCode": "EGRGR1349680000",
+    "productId": "88d8a7cd-f2ee-8ba0-a4b3-a5807d8b498d",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Thermostats & Showers",
+    "row": 77,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "2310610C",
+    "name": "Lineare Single lever Basin Mixer with Push-Open, S Size Lineare Single lever Shower",
+    "newPrice": 36800,
+    "details": {
+      "Category": "Thermostats & Showers",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 28
+    },
+    "action": "insert",
+    "productCode": "EGRGR2310610C",
+    "productId": "68d9e53d-db0e-8efd-a502-62d7b5b1aef0",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Thermostats & Showers",
+    "row": 339,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "3384910C",
+    "name": "Lineare Single lever Bath/Shower Mixer, Exposed Essence Single Lever Basin Mixer",
+    "newPrice": 64200,
+    "details": {
+      "Category": "Thermostats & Showers",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 29
+    },
+    "action": "insert",
+    "productCode": "EGRGR3384910C",
+    "productId": "f8355301-b23b-8f17-a9bf-d23234720f48",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Thermostats & Showers",
+    "row": 340,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "3385010C",
+    "name": "Lineare Single lever Bath/Shower Mixer, Exposed Essence Single Lever Basin Mixer",
+    "newPrice": 90250,
+    "details": {
+      "Category": "Thermostats & Showers",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 29
+    },
+    "action": "insert",
+    "productCode": "EGRGR3385010C",
+    "productId": "23f70521-194e-8512-a8a7-21fc653c8d83",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Thermostats & Showers",
+    "row": 341,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "3386510C",
+    "name": "Lineare Single lever Shower Mixer, Exposed Essence Single Lever Basin Mixer with",
+    "newPrice": 35700,
+    "details": {
+      "Category": "Thermostats & Showers",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 29
+    },
+    "action": "insert",
+    "productCode": "EGRGR3386510C",
+    "productId": "ff513e13-fa27-85e4-a096-9eb28d46ea35",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Accessories",
+    "row": 2,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1047430000",
+    "name": "Allure Gravity Single-lever basin mixer M-Size Allure Gravity Robe Hook",
+    "newPrice": 170000,
+    "details": {
+      "Category": "Accessories",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 5
+    },
+    "action": "insert",
+    "productCode": "EGRGR1047430000",
+    "productId": "4eb015f6-822c-8365-ae7c-661d2dbe9da0",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Accessories",
+    "row": 3,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1047440000",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Towel Bar",
+    "newPrice": 175000,
+    "details": {
+      "Category": "Accessories",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 5
+    },
+    "action": "insert",
+    "productCode": "EGRGR1047440000",
+    "productId": "e2818ff5-bce5-87fe-a8b1-bd8746af338f",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Accessories",
+    "row": 4,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1047460000",
+    "name": "Allure Gravity 3-hole basin mixer 1/2” L-Size Allure Gravity Paper Holder w/o Cover",
+    "newPrice": 261500,
+    "details": {
+      "Category": "Accessories",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 5
+    },
+    "action": "insert",
+    "productCode": "EGRGR1047460000",
+    "productId": "11f3182a-30a6-8c16-a6e8-1ac7b2ecb4e5",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Accessories",
+    "row": 5,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1047750000",
+    "name": "Allure Gravity Single-lever basin mixer M-Size Allure Gravity Robe Hook",
+    "newPrice": 35000,
+    "details": {
+      "Category": "Accessories",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 5
+    },
+    "action": "insert",
+    "productCode": "EGRGR1047750000",
+    "productId": "5fd6c3b5-ea13-8280-a155-b8e3caa93b25",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Accessories",
+    "row": 6,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1047760000",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Towel Bar",
+    "newPrice": 80000,
+    "details": {
+      "Category": "Accessories",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 5
+    },
+    "action": "insert",
+    "productCode": "EGRGR1047760000",
+    "productId": "16ee3d4a-f279-883d-a1d2-ee9c5cc5f29e",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Accessories",
+    "row": 7,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1047780000",
+    "name": "Allure Gravity 3-hole basin mixer 1/2” L-Size Allure Gravity Paper Holder w/o Cover",
+    "newPrice": 65000,
+    "details": {
+      "Category": "Accessories",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 5
+    },
+    "action": "insert",
+    "productCode": "EGRGR1047780000",
+    "productId": "1f9a1710-abd0-8983-a782-094986f746d4",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Accessories",
+    "row": 8,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1060590000",
+    "name": "Acc: Chrome Mirror inlay Acc: White Attica Caesarstone inlay",
+    "newPrice": 25000,
+    "details": {
+      "Category": "Accessories",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 6
+    },
+    "action": "insert",
+    "productCode": "EGRGR1060590000",
+    "productId": "f131168b-d08a-8dc6-aad3-342f36119b82",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Accessories",
+    "row": 9,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1060600000",
+    "name": "Acc: Chrome Mirror inlay Acc: White Attica Caesarstone inlay",
+    "newPrice": 35000,
+    "details": {
+      "Category": "Accessories",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 6
+    },
+    "action": "insert",
+    "productCode": "EGRGR1060600000",
+    "productId": "8f085042-e122-8587-a553-a65641d3695d",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Accessories",
+    "row": 10,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "106060KS00",
+    "name": "Acc: Black Glass inlay Acc: Chrome Mirror inlay",
+    "newPrice": 35000,
+    "details": {
+      "Category": "Accessories",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 6
+    },
+    "action": "insert",
+    "productCode": "EGRGR106060KS00",
+    "productId": "9e35f07a-c7ec-8333-ae1b-5b8c6cde5449",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Accessories",
+    "row": 11,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1060610000",
+    "name": "Acc: Chrome Mirror inlay Acc: White Attica Caesarstone inlay",
+    "newPrice": 35000,
+    "details": {
+      "Category": "Accessories",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 7
+    },
+    "action": "insert",
+    "productCode": "EGRGR1060610000",
+    "productId": "437570c1-1dff-81f3-a539-a8e2a3b8922d",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Accessories",
+    "row": 12,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "106061BN00",
+    "name": "Acc: Chrome Mirror inlay Acc: White Attica Caesarstone inlay",
+    "newPrice": 60000,
+    "details": {
+      "Category": "Accessories",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 6
+    },
+    "action": "insert",
+    "productCode": "EGRGR106061BN00",
+    "productId": "da378b43-5853-8c40-addf-09c8866bddd8",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Accessories",
+    "row": 13,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "106061KS00",
+    "name": "Acc: Black Glass inlay Acc: Chrome Mirror inlay",
+    "newPrice": 35000,
+    "details": {
+      "Category": "Accessories",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 7
+    },
+    "action": "insert",
+    "productCode": "EGRGR106061KS00",
+    "productId": "27366d30-dd66-8ef7-af28-4d70aaf39ca4",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Accessories",
+    "row": 14,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1060650000",
+    "name": "Acc: Black Glass inlay Acc: Chrome Mirror inlay",
+    "newPrice": 80000,
+    "details": {
+      "Category": "Accessories",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 7
+    },
+    "action": "insert",
+    "productCode": "EGRGR1060650000",
+    "productId": "cd4f22b7-4054-873e-a672-abee10b4a9d4",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Accessories",
+    "row": 15,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "106065BN00",
+    "name": "Acc: Chrome Mirror inlay Acc: White Attica Caesarstone inlay",
+    "newPrice": 120000,
+    "details": {
+      "Category": "Accessories",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 7
+    },
+    "action": "insert",
+    "productCode": "EGRGR106065BN00",
+    "productId": "c81a1906-2003-8aa3-aa9b-509417cd92f0",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Accessories",
+    "row": 16,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1060670000",
+    "name": "Acc: Black Glass inlay Acc: Chrome Mirror inlay",
+    "newPrice": 40000,
+    "details": {
+      "Category": "Accessories",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 7
+    },
+    "action": "insert",
+    "productCode": "EGRGR1060670000",
+    "productId": "07e14c9e-d357-809c-a8f5-073be9717955",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Accessories",
+    "row": 17,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "106067KS00",
+    "name": "Acc: Black Glass inlay Acc: Chrome Mirror inlay",
+    "newPrice": 40000,
+    "details": {
+      "Category": "Accessories",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 7
+    },
+    "action": "insert",
+    "productCode": "EGRGR106067KS00",
+    "productId": "edf21678-b623-81a4-a7ff-0795c7838333",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Accessories",
+    "row": 18,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1060710000",
+    "name": "Acc: Black Glass inlay Acc: Chrome Mirror inlay",
+    "newPrice": 55000,
+    "details": {
+      "Category": "Accessories",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 6
+    },
+    "action": "insert",
+    "productCode": "EGRGR1060710000",
+    "productId": "24091bdf-5a6a-88eb-a6c2-4a05b99682bc",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Accessories",
+    "row": 19,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "106071BN00",
+    "name": "Acc: Chrome Mirror inlay Acc: White Attica Caesarstone inlay",
+    "newPrice": 100000,
+    "details": {
+      "Category": "Accessories",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 6
+    },
+    "action": "insert",
+    "productCode": "EGRGR106071BN00",
+    "productId": "1cbc02f8-1f4f-8007-a168-99d3678fd21a",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Accessories",
+    "row": 22,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1074160000",
+    "name": "Acc: Chrome Mirror inlay Acc: White Attica Caesarstone inlay",
+    "newPrice": 30000,
+    "details": {
+      "Category": "Accessories",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 8
+    },
+    "action": "insert",
+    "productCode": "EGRGR1074160000",
+    "productId": "a945603d-3db3-854c-a036-d49324376fb4",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Accessories",
+    "row": 23,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "107416KS00",
+    "name": "Acc: Black Glass inlay Acc: Chrome Mirror inlay",
+    "newPrice": 30000,
+    "details": {
+      "Category": "Accessories",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 8
+    },
+    "action": "insert",
+    "productCode": "EGRGR107416KS00",
+    "productId": "53a9e4b5-f947-8cae-abec-9a762f1b3292",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Accessories",
+    "row": 24,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1074170000",
+    "name": "Acc: Black Glass inlay Acc: Chrome Mirror inlay",
+    "newPrice": 40000,
+    "details": {
+      "Category": "Accessories",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 8
+    },
+    "action": "insert",
+    "productCode": "EGRGR1074170000",
+    "productId": "e363d108-dca5-8202-a99f-337ea88dc018",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Accessories",
+    "row": 25,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "107417KS00",
+    "name": "Acc: Black Glass inlay Acc: Chrome Mirror inlay",
+    "newPrice": 40000,
+    "details": {
+      "Category": "Accessories",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 8
+    },
+    "action": "insert",
+    "productCode": "EGRGR107417KS00",
+    "productId": "e5a0f671-a457-89b5-a345-ec1dbb67ac37",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Accessories",
+    "row": 26,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1074180000",
+    "name": "Acc: Black Glass inlay Acc: Chrome Mirror inlay",
+    "newPrice": 35000,
+    "details": {
+      "Category": "Accessories",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 8
+    },
+    "action": "insert",
+    "productCode": "EGRGR1074180000",
+    "productId": "efd977a5-67b6-8489-a9e1-9c798406770f",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Accessories",
+    "row": 27,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "107418BN00",
+    "name": "Acc: Chrome Mirror inlay Acc: White Attica Caesarstone inlay",
+    "newPrice": 60000,
+    "details": {
+      "Category": "Accessories",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 8
+    },
+    "action": "insert",
+    "productCode": "EGRGR107418BN00",
+    "productId": "4e805801-c9ed-8efb-ae22-1a622d7224b4",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Accessories",
+    "row": 28,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1074190000",
+    "name": "Acc: Chrome Mirror inlay Allure Brilliant Single-lever basin mixer 1/2“ L-Size",
+    "newPrice": 45000,
+    "details": {
+      "Category": "Accessories",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 9
+    },
+    "action": "insert",
+    "productCode": "EGRGR1074190000",
+    "productId": "292d66f4-0666-8955-a950-738e16cac533",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Accessories",
+    "row": 30,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1348840000",
+    "name": "RSH SmartActive Cube 130 shower rail set 600 Euphoria 120 - 3 Spray Rail Set 600mm",
+    "newPrice": 36150,
+    "details": {
+      "Category": "Accessories",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 65
+    },
+    "action": "insert",
+    "productCode": "EGRGR1348840000",
+    "productId": "7af7c2f6-f267-8cf4-aa0c-7338c73d0a7f",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Ceramics & Flushing",
+    "row": 7,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "102486SH00",
+    "name": "Euro Ceramic 2.0 Compact Wall-hung Rimless without Seat Cover-Triple Vortex",
+    "newPrice": 17000,
+    "details": {
+      "Category": "Ceramics & Flushing",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 256
+    },
+    "action": "insert",
+    "productCode": "EGRGR102486SH00",
+    "productId": "e87eb25d-09a1-8817-a7cb-21bc01d13d15",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Ceramics & Flushing",
+    "row": 8,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "102501SH00",
+    "name": "Euro Ceramic 2.0 Seat Cover Soft Close",
+    "newPrice": 7000,
+    "details": {
+      "Category": "Ceramics & Flushing",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 256
+    },
+    "action": "insert",
+    "productCode": "EGRGR102501SH00",
+    "productId": "0121f152-812b-8664-aa5b-e4c76514d540",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Ceramics & Flushing",
+    "row": 15,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1047470000",
+    "name": "Allure Gravity Two-hole basin mixer M-Size Allure Gravity Toilet Brush Set",
+    "newPrice": 233500,
+    "details": {
+      "Category": "Ceramics & Flushing",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 5
+    },
+    "action": "insert",
+    "productCode": "EGRGR1047470000",
+    "productId": "611a5860-7f0d-86dd-aefe-5eb200000b41",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Ceramics & Flushing",
+    "row": 16,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1047790000",
+    "name": "Allure Gravity Two-hole basin mixer M-Size Allure Gravity Toilet Brush Set",
+    "newPrice": 117000,
+    "details": {
+      "Category": "Ceramics & Flushing",
+      "Finish": null,
+      "Notes": null,
+      "PDF Page": 5
+    },
+    "action": "insert",
+    "productCode": "EGRGR1047790000",
+    "productId": "b384d3ce-a276-86af-a961-81c383bf6f80",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Cool Sunrise",
+    "row": 3,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104743GN00",
+    "name": "Allure Gravity Single-lever basin mixer M-Size Allure Gravity Robe Hook",
+    "newPrice": 224650,
+    "details": {
+      "Category": "Brushed Cool Sunrise",
+      "Finish": "Brushed Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 88
+    },
+    "action": "insert",
+    "productCode": "EGRGR104743GN00",
+    "productId": "dd6784d4-8f6c-8870-ab3c-69744d273dcb",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Cool Sunrise",
+    "row": 4,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104744GN00",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Towel Bar",
+    "newPrice": 233750,
+    "details": {
+      "Category": "Brushed Cool Sunrise",
+      "Finish": "Brushed Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 88
+    },
+    "action": "insert",
+    "productCode": "EGRGR104744GN00",
+    "productId": "f6da1e50-5b1b-8dc3-ab98-f6b5f8eebed0",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Cool Sunrise",
+    "row": 5,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104745GN00",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Grab Bar",
+    "newPrice": 362500,
+    "details": {
+      "Category": "Brushed Cool Sunrise",
+      "Finish": "Brushed Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 88
+    },
+    "action": "insert",
+    "productCode": "EGRGR104745GN00",
+    "productId": "b126d40b-4e5d-8c1f-a466-48078def9e59",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Cool Sunrise",
+    "row": 6,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104746GN00",
+    "name": "Allure Gravity 3-hole basin mixer 1/2” L-Size Allure Gravity Paper Holder w/o Cover",
+    "newPrice": 341875,
+    "details": {
+      "Category": "Brushed Cool Sunrise",
+      "Finish": "Brushed Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 88
+    },
+    "action": "insert",
+    "productCode": "EGRGR104746GN00",
+    "productId": "08535e31-9372-8ce6-a882-d4857504488c",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Cool Sunrise",
+    "row": 7,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104747GN00",
+    "name": "Allure Gravity Two-hole basin mixer M-Size Allure Gravity Toilet Brush Set",
+    "newPrice": 314750,
+    "details": {
+      "Category": "Brushed Cool Sunrise",
+      "Finish": "Brushed Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 88
+    },
+    "action": "insert",
+    "productCode": "EGRGR104747GN00",
+    "productId": "b198f044-4d23-8800-a609-03689fa68b4a",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Cool Sunrise",
+    "row": 8,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104748GN00",
+    "name": "Allure Gravity Thermostat with 2-way diverter Acc: Vanilla Noir Caesarstone inlay",
+    "newPrice": 104630,
+    "details": {
+      "Category": "Brushed Cool Sunrise",
+      "Finish": "Brushed Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 88
+    },
+    "action": "insert",
+    "productCode": "EGRGR104748GN00",
+    "productId": "425b913f-0582-8a1a-a01c-76ff7858742c",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Cool Sunrise",
+    "row": 9,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104749GN00",
+    "name": "Allure Gravity Single-lever bath mixer 1/2” exposed Acc: White Attica Caesarstone",
+    "newPrice": 677730,
+    "details": {
+      "Category": "Brushed Cool Sunrise",
+      "Finish": "Brushed Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 88
+    },
+    "action": "insert",
+    "productCode": "EGRGR104749GN00",
+    "productId": "8dc2ce00-484b-8916-a0d6-ff4d898a340e",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Cool Sunrise",
+    "row": 10,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104775GN00",
+    "name": "Allure Gravity Single-lever basin mixer M-Size Allure Gravity Robe Hook",
+    "newPrice": 54950,
+    "details": {
+      "Category": "Brushed Cool Sunrise",
+      "Finish": "Brushed Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 88
+    },
+    "action": "insert",
+    "productCode": "EGRGR104775GN00",
+    "productId": "5291349a-5682-8f4d-a722-9e5d4d7d0788",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Cool Sunrise",
+    "row": 11,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104776GN00",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Towel Bar",
+    "newPrice": 115000,
+    "details": {
+      "Category": "Brushed Cool Sunrise",
+      "Finish": "Brushed Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 88
+    },
+    "action": "insert",
+    "productCode": "EGRGR104776GN00",
+    "productId": "c2d41398-7f12-85d2-a220-475f56a20485",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Cool Sunrise",
+    "row": 12,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104777GN00",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Grab Bar",
+    "newPrice": 93750,
+    "details": {
+      "Category": "Brushed Cool Sunrise",
+      "Finish": "Brushed Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 88
+    },
+    "action": "insert",
+    "productCode": "EGRGR104777GN00",
+    "productId": "a9b1231e-5069-81b4-ab35-97d1cce683cf",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Cool Sunrise",
+    "row": 13,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104778GN00",
+    "name": "Allure Gravity 3-hole basin mixer 1/2” L-Size Allure Gravity Paper Holder w/o Cover",
+    "newPrice": 96250,
+    "details": {
+      "Category": "Brushed Cool Sunrise",
+      "Finish": "Brushed Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 88
+    },
+    "action": "insert",
+    "productCode": "EGRGR104778GN00",
+    "productId": "6db991a0-f6f1-8796-a4b5-31b3797dfc4d",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Cool Sunrise",
+    "row": 14,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104779GN00",
+    "name": "Allure Gravity Two-hole basin mixer M-Size Allure Gravity Toilet Brush Set",
+    "newPrice": 155080,
+    "details": {
+      "Category": "Brushed Cool Sunrise",
+      "Finish": "Brushed Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 88
+    },
+    "action": "insert",
+    "productCode": "EGRGR104779GN00",
+    "productId": "8f9709f9-c034-85f9-acbb-7c3ae2081a59",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Cool Sunrise",
+    "row": 23,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "106059BN00",
+    "name": "Allure Gravity Single-lever bath mixer 1/2” exposed Acc: White Attica Caesarstone",
+    "newPrice": 50000,
+    "details": {
+      "Category": "Brushed Cool Sunrise",
+      "Finish": "Brushed Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 88
+    },
+    "action": "insert",
+    "productCode": "EGRGR106059BN00",
+    "productId": "c3049176-e608-87d8-a7b7-d3561945b88f",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Cool Sunrise",
+    "row": 24,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "106061BM00",
+    "name": "Acc: White Glass inlay Acc: Vanilla Noir Caesarstone inlay",
+    "newPrice": 60000,
+    "details": {
+      "Category": "Brushed Cool Sunrise",
+      "Finish": "Brushed Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 89
+    },
+    "action": "insert",
+    "productCode": "EGRGR106061BM00",
+    "productId": "2d3c507a-b6cb-8566-a6bc-5a8a66500410",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Cool Sunrise",
+    "row": 32,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "13279GNC",
+    "name": "Essence Two hole, Single Lever Wall-Mount Basin Mixer, M Size Eurodisc Cosmopolitan",
+    "newPrice": 17000,
+    "details": {
+      "Category": "Brushed Cool Sunrise",
+      "Finish": "Brushed Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 100
+    },
+    "action": "insert",
+    "productCode": "EGRGR13279GNC",
+    "productId": "097daff0-daeb-8a33-a1e9-c9dccad85b65",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Cool Sunrise",
+    "row": 34,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "134884GN00",
+    "name": "Euphoria 120 - 3 Spray Rail Set 600mm with Tray",
+    "newPrice": 48800,
+    "details": {
+      "Category": "Brushed Cool Sunrise",
+      "Finish": "Brushed Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 105
+    },
+    "action": "insert",
+    "productCode": "EGRGR134884GN00",
+    "productId": "54e75074-a691-84db-aa72-c770143b5b8a",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Cool Sunrise",
+    "row": 73,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "23846GN4",
+    "name": "GROHE Plus Single-lever bath mixer 1/2” floor mounted Atrio New Toilet Brush Set",
+    "newPrice": 336000,
+    "details": {
+      "Category": "Brushed Cool Sunrise",
+      "Finish": "Brushed Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 99
+    },
+    "action": "insert",
+    "productCode": "EGRGR23846GN4",
+    "productId": "7422ab24-48e0-81b2-ab3e-f92c5d728dbf",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Cool Sunrise",
+    "row": 74,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "23871GN4",
+    "name": "GROHE Plus Single-lever basin mixer 1/2” M-Size Essence Single Lever Basin Mixer",
+    "newPrice": 54130,
+    "details": {
+      "Category": "Brushed Cool Sunrise",
+      "Finish": "Brushed Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 99
+    },
+    "action": "insert",
+    "productCode": "EGRGR23871GN4",
+    "productId": "8f847ab1-e602-8bc8-abe8-07984d4736cf",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Cool Sunrise",
+    "row": 75,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "24060GN4",
+    "name": "GROHE Plus Single-lever mixer with 2-way diverter Essence Single Lever Basin Mixer",
+    "newPrice": 48160,
+    "details": {
+      "Category": "Brushed Cool Sunrise",
+      "Finish": "Brushed Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 99
+    },
+    "action": "insert",
+    "productCode": "EGRGR24060GN4",
+    "productId": "552a844b-0155-82e6-a039-188816b4f7d1",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Cool Sunrise",
+    "row": 77,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "24093GN4",
+    "name": "GROHE Plus Single-lever mixer with 3-way diverter Atrio New Double Towel Bar",
+    "newPrice": 53850,
+    "details": {
+      "Category": "Brushed Cool Sunrise",
+      "Finish": "Brushed Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 99
+    },
+    "action": "insert",
+    "productCode": "EGRGR24093GN4",
+    "productId": "cb239e0b-0945-8dc8-a8c3-c0c9d285e067",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Cool Sunrise",
+    "row": 109,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "26507GN0",
+    "name": "Euphoria SmartControl 310 Round Thermostatic Shower System, 3 Control Essentials",
+    "newPrice": 227300,
+    "details": {
+      "Category": "Brushed Cool Sunrise",
+      "Finish": "Brushed Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 105
+    },
+    "action": "insert",
+    "productCode": "EGRGR26507GN0",
+    "productId": "dd6023b6-f05b-84a1-a0ef-317846689f46",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Cool Sunrise",
+    "row": 119,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "26663GN0",
+    "name": "Rainshower 310 Mono Headshower Set, 422mm Tempesta 250 Headshower Set 380mm WS8",
+    "newPrice": 65000,
+    "details": {
+      "Category": "Brushed Cool Sunrise",
+      "Finish": "Brushed Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 103
+    },
+    "action": "insert",
+    "productCode": "EGRGR26663GN0",
+    "productId": "e3f2f806-c34e-89fb-a876-b9e118d93bf3",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Cool Sunrise",
+    "row": 120,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "26687GN0",
+    "name": "Rainshower SmartActive 310 Headshower Set, Cube, 142mm Tempesta Cube 250 Headshower",
+    "newPrice": 113600,
+    "details": {
+      "Category": "Brushed Cool Sunrise",
+      "Finish": "Brushed Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 103
+    },
+    "action": "insert",
+    "productCode": "EGRGR26687GN0",
+    "productId": "66566475-e8f8-87dc-ab84-f53fc92d0b34",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Cool Sunrise",
+    "row": 126,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "26920GN3",
+    "name": "Tempesta 110 - 3 Spray Handshower Set 1500 WS8",
+    "newPrice": 21500,
+    "details": {
+      "Category": "Brushed Cool Sunrise",
+      "Finish": "Brushed Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 104
+    },
+    "action": "insert",
+    "productCode": "EGRGR26920GN3",
+    "productId": "10b85f61-5b09-824d-a8b8-cc8cd0040716",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Cool Sunrise",
+    "row": 127,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "27057GNC",
+    "name": "Selection Toilet Paper Holder w/o cover Rainshower Wall Union",
+    "newPrice": 12440,
+    "details": {
+      "Category": "Brushed Cool Sunrise",
+      "Finish": "Brushed Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 106
+    },
+    "action": "insert",
+    "productCode": "EGRGR27057GNC",
+    "productId": "804fa1f3-1011-831c-a914-4bb87d80d1b4",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Cool Sunrise",
+    "row": 129,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "27579GN3",
+    "name": "Tempesta Cube 110 - 3 Spray Shower Rail Set 600mm WS8",
+    "newPrice": 35500,
+    "details": {
+      "Category": "Brushed Cool Sunrise",
+      "Finish": "Brushed Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 105
+    },
+    "action": "insert",
+    "productCode": "EGRGR27579GN3",
+    "productId": "d1c97436-4c44-87e9-a0e3-27941c8beea0",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Cool Sunrise",
+    "row": 130,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "27588GN3",
+    "name": "Temp Cube 110 - 3 Spray Handshower Set 1500mm WS8",
+    "newPrice": 22000,
+    "details": {
+      "Category": "Brushed Cool Sunrise",
+      "Finish": "Brushed Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 104
+    },
+    "action": "insert",
+    "productCode": "EGRGR27588GN3",
+    "productId": "c56e06d7-d0db-8621-ab24-daabfd1798f4",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Cool Sunrise",
+    "row": 131,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "27644GN3",
+    "name": "Tempesta 110 - 3 Spray Shower Rail Set 600mm WS8",
+    "newPrice": 35000,
+    "details": {
+      "Category": "Brushed Cool Sunrise",
+      "Finish": "Brushed Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 105
+    },
+    "action": "insert",
+    "productCode": "EGRGR27644GN3",
+    "productId": "74f13120-fba5-8f3e-aa57-343445063b83",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Cool Sunrise",
+    "row": 141,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "29306GN4",
+    "name": "GROHE Plus Two-hole basin mixer L-Size Essence Single Lever Basin Mixer with Pop-Up,",
+    "newPrice": 58500,
+    "details": {
+      "Category": "Brushed Cool Sunrise",
+      "Finish": "Brushed Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 99
+    },
+    "action": "insert",
+    "productCode": "EGRGR29306GN4",
+    "productId": "f64f1057-13a1-8cb8-a440-68499ee4f2e4",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Cool Sunrise",
+    "row": 150,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "32618GN4",
+    "name": "GROHE Plus Single-lever basin mixer 1/2” XL-Size Essence Single Lever Basin Mixer",
+    "newPrice": 79750,
+    "details": {
+      "Category": "Brushed Cool Sunrise",
+      "Finish": "Brushed Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 99
+    },
+    "action": "insert",
+    "productCode": "EGRGR32618GN4",
+    "productId": "354d314e-40ce-8a96-a01e-db595058c359",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 3,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104743DL00",
+    "name": "Allure Gravity Single-lever basin mixer M-Size Allure Gravity Robe Hook",
+    "newPrice": 224650,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 109
+    },
+    "action": "insert",
+    "productCode": "EGRGR104743DL00",
+    "productId": "c22a19fe-d214-81f3-a630-affd8f0f7c60",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 4,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104744DL00",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Towel Bar",
+    "newPrice": 233750,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 109
+    },
+    "action": "insert",
+    "productCode": "EGRGR104744DL00",
+    "productId": "4f539874-2344-8e40-aac7-7fba78b5dec6",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 5,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104745DL00",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Grab Bar",
+    "newPrice": 362500,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 109
+    },
+    "action": "insert",
+    "productCode": "EGRGR104745DL00",
+    "productId": "5286ca18-0748-8394-abfe-fdfb7ed007db",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 6,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104746DL00",
+    "name": "Allure Gravity 3-hole basin mixer 1/2” L-Size Allure Gravity Paper Holder w/o Cover",
+    "newPrice": 341875,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 109
+    },
+    "action": "insert",
+    "productCode": "EGRGR104746DL00",
+    "productId": "6d1cbdc7-1acc-86dc-a314-87f1bd00a589",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 7,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104747DL00",
+    "name": "Allure Gravity Two-hole basin mixer M-Size Allure Gravity Toilet Brush Set",
+    "newPrice": 314750,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 109
+    },
+    "action": "insert",
+    "productCode": "EGRGR104747DL00",
+    "productId": "91bb0314-5458-8a89-a47c-f1969c94cecf",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 8,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104748DL00",
+    "name": "Allure Gravity Thermostat with 2-way diverter Acc: Vanilla Noir Caesarstone inlay",
+    "newPrice": 104630,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 109
+    },
+    "action": "insert",
+    "productCode": "EGRGR104748DL00",
+    "productId": "2ca8b8eb-1a2d-804e-a198-4ad647f3f62f",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 9,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104749DL00",
+    "name": "Allure Gravity Single-lever bath mixer 1/2” exposed Acc: White Attica Caesarstone",
+    "newPrice": 677730,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 109
+    },
+    "action": "insert",
+    "productCode": "EGRGR104749DL00",
+    "productId": "4f81f860-f3e6-8f9a-a2e4-08b3221dfed3",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 10,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104775DL00",
+    "name": "Allure Gravity Single-lever basin mixer M-Size Allure Gravity Robe Hook",
+    "newPrice": 54950,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 109
+    },
+    "action": "insert",
+    "productCode": "EGRGR104775DL00",
+    "productId": "73da9da7-6497-861b-ac2f-b98c075d0a82",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 11,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104776DL00",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Towel Bar",
+    "newPrice": 115000,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 109
+    },
+    "action": "insert",
+    "productCode": "EGRGR104776DL00",
+    "productId": "135adebf-2556-850a-acf1-0df3e990b085",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 12,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104777DL00",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Grab Bar",
+    "newPrice": 93750,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 109
+    },
+    "action": "insert",
+    "productCode": "EGRGR104777DL00",
+    "productId": "e20f4071-34dc-8265-af87-67d9705a142e",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 13,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104778DL00",
+    "name": "Allure Gravity 3-hole basin mixer 1/2” L-Size Allure Gravity Paper Holder w/o Cover",
+    "newPrice": 96250,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 109
+    },
+    "action": "insert",
+    "productCode": "EGRGR104778DL00",
+    "productId": "a08c8a80-a472-81d4-a8c0-da9ed2ef43c6",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 14,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104779DL00",
+    "name": "Allure Gravity Two-hole basin mixer M-Size Allure Gravity Toilet Brush Set",
+    "newPrice": 155080,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 109
+    },
+    "action": "insert",
+    "productCode": "EGRGR104779DL00",
+    "productId": "eba36347-b1fe-8e29-a8fd-ecd7904af12b",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 26,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "13279DAC",
+    "name": "Eurodisc Cosmopolitan Bath Spout with Diverter Essence Two hole, Single Lever Wal",
+    "newPrice": 17000,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 122
+    },
+    "action": "insert",
+    "productCode": "EGRGR13279DAC",
+    "productId": "a79e349a-7a57-83c9-a17b-2043280f0bef",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 28,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "13279DLC",
+    "name": "Eurodisc Cosmopolitan Bath Spout with Diverter",
+    "newPrice": 17000,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 123
+    },
+    "action": "insert",
+    "productCode": "EGRGR13279DLC",
+    "productId": "5d2edc73-1728-8fa6-a268-079996970619",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 32,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "134883DL00",
+    "name": "Euphoria 120 Handshower 3 Sprays WS6",
+    "newPrice": 20300,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 126
+    },
+    "action": "insert",
+    "productCode": "EGRGR134883DL00",
+    "productId": "112fd48a-34b5-8e8b-a813-2d2fb25e4738",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 33,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "134884DL00",
+    "name": "Temp Cube 110 - 3 Spray Handshower Set 1500mm WS8 Euphoria 120 - 3 Spray Rail Set",
+    "newPrice": 22000,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 127
+    },
+    "action": "insert",
+    "productCode": "EGRGR134884DL00",
+    "productId": "44c4ee8d-c98f-88fe-a1ef-4f3ef5d69c92",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 77,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "23846DL4",
+    "name": "Atrio Two-Handle Bidet Mixer, M Size GROHE Plus Single-lever bath mixer 1/2” floor",
+    "newPrice": 336000,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 121
+    },
+    "action": "insert",
+    "productCode": "EGRGR23846DL4",
+    "productId": "4762fa6d-7924-8cbc-aeec-11d7a98adc0d",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 78,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "23871DL4",
+    "name": "Atrio New Double Towel Bar GROHE Plus Single-lever basin mixer 1/2” M-Size",
+    "newPrice": 54130,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 121
+    },
+    "action": "insert",
+    "productCode": "EGRGR23871DL4",
+    "productId": "cf1e967d-5cba-8fb9-a0ab-40533da55324",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 79,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "24060DL4",
+    "name": "Atrio New Toilet Paper Holder w/o cover GROHE Plus Single-lever mixer with 2-way",
+    "newPrice": 48160,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 121
+    },
+    "action": "insert",
+    "productCode": "EGRGR24060DL4",
+    "productId": "d532d4b6-8510-86ed-ab2e-ec9f4a193448",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 82,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "24093DL4",
+    "name": "Atrio New Toilet Brush Set GROHE Plus Single-lever mixer with 3-way diverter",
+    "newPrice": 53850,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 121
+    },
+    "action": "insert",
+    "productCode": "EGRGR24093DL4",
+    "productId": "fe513109-ad69-8fd3-a554-bdedaa0fc009",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 126,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "26603DLC",
+    "name": "Rainshower SmartActive Shower Rail 900mm Skate Cosmopolitan Flush Plate",
+    "newPrice": 33350,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 129
+    },
+    "action": "insert",
+    "productCode": "EGRGR26603DLC",
+    "productId": "f4ab2b76-b935-8178-a53e-c8570748f6db",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 128,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "26663DL0",
+    "name": "Rainshower SmartActive Cube 130 Hand Shower 9.5L Tempesta 250 Headshower Set 380mm",
+    "newPrice": 35200,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 126
+    },
+    "action": "insert",
+    "productCode": "EGRGR26663DL0",
+    "productId": "fe9f2173-0053-8e5a-a64b-5a79ef62ccf9",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 129,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "26687DL0",
+    "name": "Rainshower SmartActive 130 Hand Shower 9.5L Tempesta Cube 250 Headshower Set 380mm",
+    "newPrice": 33900,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 126
+    },
+    "action": "insert",
+    "productCode": "EGRGR26687DL0",
+    "productId": "75c33093-c6b4-8a96-a0d5-947b90d84141",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 140,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "26920DL3",
+    "name": "Tempesta 110 - 3 Spray Handshower Set 1500 WS8 Tempesta Cube 110 - 3 Spray Shower",
+    "newPrice": 21500,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 127
+    },
+    "action": "insert",
+    "productCode": "EGRGR26920DL3",
+    "productId": "2a5423d6-a629-8572-abea-a52e484013ec",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 141,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "27057DLC",
+    "name": "Selection Robe Hook Rainshower Wall Union",
+    "newPrice": 12440,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 129
+    },
+    "action": "insert",
+    "productCode": "EGRGR27057DLC",
+    "productId": "359f7841-5ee9-8575-aa1b-7cea88de2636",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 142,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "27074DLC",
+    "name": "Selection Toilet Paper Holder with cover Rainshower Handshower Holder",
+    "newPrice": 8320,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 129
+    },
+    "action": "insert",
+    "productCode": "EGRGR27074DLC",
+    "productId": "355da2b2-3719-8369-a440-76fb4070dacd",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 144,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "27579DL3",
+    "name": "Tempesta 110 - 3 Spray Handshower Set 1500 WS8 Tempesta Cube 110 - 3 Spray Shower",
+    "newPrice": 21500,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 127
+    },
+    "action": "insert",
+    "productCode": "EGRGR27579DL3",
+    "productId": "a3d4df82-2873-822b-a4cc-38be4e4b0801",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 145,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "27588DL3",
+    "name": "Temp Cube 110 - 3 Spray Handshower Set 1500mm WS8 Euphoria 120 - 3 Spray Rail S",
+    "newPrice": 22000,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 127
+    },
+    "action": "insert",
+    "productCode": "EGRGR27588DL3",
+    "productId": "ff866f54-1d16-8c6f-a042-46178fb370ba",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 146,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "27644DL3",
+    "name": "Tempesta 110 - 3 Spray Shower Rail Set 600mm WS8",
+    "newPrice": 35000,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 127
+    },
+    "action": "insert",
+    "productCode": "EGRGR27644DL3",
+    "productId": "b889433c-1ae8-8e9d-ab6b-ed9215bf0c7b",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 150,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "29121DLC",
+    "name": "Grohtherm SmartControl Thermostat Round, 3 Control Grohtherm SmartControl Volume",
+    "newPrice": 156540,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 124
+    },
+    "action": "insert",
+    "productCode": "EGRGR29121DLC",
+    "productId": "02f4999f-d3dd-819e-a1ca-5e174911feca",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 160,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "29306DL4",
+    "name": "Atrio New Robe Hook GROHE Plus Two-hole basin mixer L-Size",
+    "newPrice": 58500,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 121
+    },
+    "action": "insert",
+    "productCode": "EGRGR29306DL4",
+    "productId": "4eb10460-385b-89ff-ad34-c9d74c22c778",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Warm Sunset",
+    "row": 177,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "32618DL4",
+    "name": "Atrio New Towel Rail GROHE Plus Single-lever basin mixer 1/2” XL-Size",
+    "newPrice": 79750,
+    "details": {
+      "Category": "Brushed Warm Sunset",
+      "Finish": "Brushed Warm Sunset",
+      "Notes": null,
+      "PDF Page": 121
+    },
+    "action": "insert",
+    "productCode": "EGRGR32618DL4",
+    "productId": "bcdf9a9a-b242-8d21-a0bc-d385a2723a05",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Hard Graphite",
+    "row": 3,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104644AL00",
+    "name": "Waste Set Arena Aqua Tiles Flush Plate with SilkMotion technology - Square",
+    "newPrice": 41450,
+    "details": {
+      "Category": "Brushed Hard Graphite",
+      "Finish": "Brushed Hard Graphite",
+      "Notes": null,
+      "PDF Page": 158
+    },
+    "action": "insert",
+    "productCode": "EGRGR104644AL00",
+    "productId": "81c5756c-2006-89be-a100-6597a73525c8",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Hard Graphite",
+    "row": 4,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104644AU00",
+    "name": "Arena Aqua Tiles Flush Plate with SilkMotion technology - Square Minta 1-Handle",
+    "newPrice": 91000,
+    "details": {
+      "Category": "Brushed Hard Graphite",
+      "Finish": "Brushed Hard Graphite",
+      "Notes": null,
+      "PDF Page": 159
+    },
+    "action": "insert",
+    "productCode": "EGRGR104644AU00",
+    "productId": "f56423e2-3b95-8c8f-a531-61160f232a8f",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Hard Graphite",
+    "row": 5,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104644MV00",
+    "name": "Arena Aqua Tiles Flush Plate with SilkMotion technology - Square Minta 1-Handle",
+    "newPrice": 91000,
+    "details": {
+      "Category": "Brushed Hard Graphite",
+      "Finish": "Brushed Hard Graphite",
+      "Notes": null,
+      "PDF Page": 159
+    },
+    "action": "insert",
+    "productCode": "EGRGR104644MV00",
+    "productId": "a44dde4c-add2-831f-ac6b-de75f5eec81a",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Hard Graphite",
+    "row": 6,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104645AL00",
+    "name": "Arena Aqua Tiles Flush Plate with SilkMotion technology - Round Minta 1-Handle",
+    "newPrice": 44450,
+    "details": {
+      "Category": "Brushed Hard Graphite",
+      "Finish": "Brushed Hard Graphite",
+      "Notes": null,
+      "PDF Page": 159
+    },
+    "action": "insert",
+    "productCode": "EGRGR104645AL00",
+    "productId": "0b5f2d47-75d4-8077-a68e-709dd687ab5f",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Hard Graphite",
+    "row": 7,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104645AU00",
+    "name": "Arena Aqua Tiles Flush Plate with SilkMotion technology - Round Minta 1-Handle",
+    "newPrice": 95000,
+    "details": {
+      "Category": "Brushed Hard Graphite",
+      "Finish": "Brushed Hard Graphite",
+      "Notes": null,
+      "PDF Page": 159
+    },
+    "action": "insert",
+    "productCode": "EGRGR104645AU00",
+    "productId": "8843f8bb-b73c-8eb4-ac09-c337187f9e58",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Hard Graphite",
+    "row": 8,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104645MV00",
+    "name": "Arena Aqua Tiles Flush Plate with SilkMotion technology - Round Essence New 1-Handle",
+    "newPrice": 95000,
+    "details": {
+      "Category": "Brushed Hard Graphite",
+      "Finish": "Brushed Hard Graphite",
+      "Notes": null,
+      "PDF Page": 159
+    },
+    "action": "insert",
+    "productCode": "EGRGR104645MV00",
+    "productId": "2b000b9c-cf30-8971-a3a6-e3783c6f224c",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Hard Graphite",
+    "row": 9,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104743AL00",
+    "name": "Allure Gravity Single-lever basin mixer M-Size Allure Gravity Robe Hook",
+    "newPrice": 224650,
+    "details": {
+      "Category": "Brushed Hard Graphite",
+      "Finish": "Brushed Hard Graphite",
+      "Notes": null,
+      "PDF Page": 132
+    },
+    "action": "insert",
+    "productCode": "EGRGR104743AL00",
+    "productId": "1b738628-558d-8e92-a686-59a366942b02",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Hard Graphite",
+    "row": 10,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104744AL00",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Towel Bar",
+    "newPrice": 233750,
+    "details": {
+      "Category": "Brushed Hard Graphite",
+      "Finish": "Brushed Hard Graphite",
+      "Notes": null,
+      "PDF Page": 132
+    },
+    "action": "insert",
+    "productCode": "EGRGR104744AL00",
+    "productId": "154adc8d-6552-87e2-afdf-938ddc071517",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Hard Graphite",
+    "row": 11,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104745AL00",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Grab Bar",
+    "newPrice": 362500,
+    "details": {
+      "Category": "Brushed Hard Graphite",
+      "Finish": "Brushed Hard Graphite",
+      "Notes": null,
+      "PDF Page": 132
+    },
+    "action": "insert",
+    "productCode": "EGRGR104745AL00",
+    "productId": "1360cd49-1a79-81f1-a557-0c4626716c50",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Hard Graphite",
+    "row": 12,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104746AL00",
+    "name": "Allure Gravity 3-hole basin mixer 1/2” L-Size Allure Gravity Paper Holder w/o Cover",
+    "newPrice": 341875,
+    "details": {
+      "Category": "Brushed Hard Graphite",
+      "Finish": "Brushed Hard Graphite",
+      "Notes": null,
+      "PDF Page": 132
+    },
+    "action": "insert",
+    "productCode": "EGRGR104746AL00",
+    "productId": "4d292333-95a1-83c7-a445-1464742e87e7",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Hard Graphite",
+    "row": 13,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104747AL00",
+    "name": "Allure Gravity Two-hole basin mixer M-Size Allure Gravity Toilet Brush Set",
+    "newPrice": 314750,
+    "details": {
+      "Category": "Brushed Hard Graphite",
+      "Finish": "Brushed Hard Graphite",
+      "Notes": null,
+      "PDF Page": 132
+    },
+    "action": "insert",
+    "productCode": "EGRGR104747AL00",
+    "productId": "a639a630-dab7-8a44-a36a-a6ab720ef983",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Hard Graphite",
+    "row": 14,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104748AL00",
+    "name": "Allure Gravity Thermostat with 2-way diverter Acc: Vanilla Noir Caesarstone inlay",
+    "newPrice": 104630,
+    "details": {
+      "Category": "Brushed Hard Graphite",
+      "Finish": "Brushed Hard Graphite",
+      "Notes": null,
+      "PDF Page": 132
+    },
+    "action": "insert",
+    "productCode": "EGRGR104748AL00",
+    "productId": "e9670139-f35e-8753-adba-f08ec822246f",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Hard Graphite",
+    "row": 15,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104749AL00",
+    "name": "Allure Gravity Single-lever bath mixer 1/2” exposed Acc: White Attica Caesarstone",
+    "newPrice": 677730,
+    "details": {
+      "Category": "Brushed Hard Graphite",
+      "Finish": "Brushed Hard Graphite",
+      "Notes": null,
+      "PDF Page": 132
+    },
+    "action": "insert",
+    "productCode": "EGRGR104749AL00",
+    "productId": "9caa6adf-0b11-8705-aa5c-cafc2df7b533",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Hard Graphite",
+    "row": 16,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104775AL00",
+    "name": "Allure Gravity Single-lever basin mixer M-Size Allure Gravity Robe Hook",
+    "newPrice": 54950,
+    "details": {
+      "Category": "Brushed Hard Graphite",
+      "Finish": "Brushed Hard Graphite",
+      "Notes": null,
+      "PDF Page": 132
+    },
+    "action": "insert",
+    "productCode": "EGRGR104775AL00",
+    "productId": "2df41be0-1f8b-888a-ad9c-308c72ce0d48",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Hard Graphite",
+    "row": 17,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104776AL00",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Towel Bar",
+    "newPrice": 115000,
+    "details": {
+      "Category": "Brushed Hard Graphite",
+      "Finish": "Brushed Hard Graphite",
+      "Notes": null,
+      "PDF Page": 132
+    },
+    "action": "insert",
+    "productCode": "EGRGR104776AL00",
+    "productId": "3e94ea1b-4528-8b9b-aa07-a58f5ed79a41",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Hard Graphite",
+    "row": 18,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104777AL00",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Grab Bar",
+    "newPrice": 93750,
+    "details": {
+      "Category": "Brushed Hard Graphite",
+      "Finish": "Brushed Hard Graphite",
+      "Notes": null,
+      "PDF Page": 132
+    },
+    "action": "insert",
+    "productCode": "EGRGR104777AL00",
+    "productId": "94802b32-5be4-89b6-a348-5764dea3607e",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Hard Graphite",
+    "row": 19,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104778AL00",
+    "name": "Allure Gravity 3-hole basin mixer 1/2” L-Size Allure Gravity Paper Holder w/o Cover",
+    "newPrice": 96250,
+    "details": {
+      "Category": "Brushed Hard Graphite",
+      "Finish": "Brushed Hard Graphite",
+      "Notes": null,
+      "PDF Page": 132
+    },
+    "action": "insert",
+    "productCode": "EGRGR104778AL00",
+    "productId": "f6f24329-fde2-8e46-a405-3e0eb1794b39",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Hard Graphite",
+    "row": 20,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104779AL00",
+    "name": "Allure Gravity Two-hole basin mixer M-Size Allure Gravity Toilet Brush Set",
+    "newPrice": 155080,
+    "details": {
+      "Category": "Brushed Hard Graphite",
+      "Finish": "Brushed Hard Graphite",
+      "Notes": null,
+      "PDF Page": 132
+    },
+    "action": "insert",
+    "productCode": "EGRGR104779AL00",
+    "productId": "35622ee3-20e9-848d-a352-edeb7e5afdcb",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Hard Graphite",
+    "row": 45,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "134883AL00",
+    "name": "RSH Aqua Stick II Handshower Set WS Euphoria 120 Handshower 3 Sprays WS6",
+    "newPrice": 58500,
+    "details": {
+      "Category": "Brushed Hard Graphite",
+      "Finish": "Brushed Hard Graphite",
+      "Notes": null,
+      "PDF Page": 154
+    },
+    "action": "insert",
+    "productCode": "EGRGR134883AL00",
+    "productId": "baff3c3b-a22e-85d2-a227-65ac958138d6",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Hard Graphite",
+    "row": 46,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "134884AL00",
+    "name": "Selection Toilet Paper Holder w/o cover Euphoria 120 - 3 Spray Rail Set 600mm with",
+    "newPrice": 48800,
+    "details": {
+      "Category": "Brushed Hard Graphite",
+      "Finish": "Brushed Hard Graphite",
+      "Notes": null,
+      "PDF Page": 157
+    },
+    "action": "insert",
+    "productCode": "EGRGR134884AL00",
+    "productId": "3eb5dea0-1888-89af-ad33-7b545778edcd",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Hard Graphite",
+    "row": 63,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "19967ALC",
+    "name": "Essence Two-Hole, Single Lever Basin Mixer Wall-Mount, L Size",
+    "newPrice": 62350,
+    "details": {
+      "Category": "Brushed Hard Graphite",
+      "Finish": "Brushed Hard Graphite",
+      "Notes": null,
+      "PDF Page": 149
+    },
+    "action": "insert",
+    "productCode": "EGRGR19967ALC",
+    "productId": "7e890092-f284-8ef5-a507-bf855ff52dc5",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Hard Graphite",
+    "row": 100,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "23444ALC",
+    "name": "GROHE Plus Single-lever mixer with 2-way diverter Lineare Two-Hole, Single lever",
+    "newPrice": 56300,
+    "details": {
+      "Category": "Brushed Hard Graphite",
+      "Finish": "Brushed Hard Graphite",
+      "Notes": null,
+      "PDF Page": 148
+    },
+    "action": "insert",
+    "productCode": "EGRGR23444ALC",
+    "productId": "6e5f6ed1-64f6-8ebb-ad06-ed77a82f22f9",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Hard Graphite",
+    "row": 106,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "23846AL4",
+    "name": "GROHE Plus Single-lever bath mixer 1/2” floor mounted Lineare Single lever",
+    "newPrice": 336000,
+    "details": {
+      "Category": "Brushed Hard Graphite",
+      "Finish": "Brushed Hard Graphite",
+      "Notes": null,
+      "PDF Page": 148
+    },
+    "action": "insert",
+    "productCode": "EGRGR23846AL4",
+    "productId": "d12a39a2-1428-8574-ae3b-1b129fee659a",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Hard Graphite",
+    "row": 107,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "23871AL4",
+    "name": "GROHE Plus Single-lever basin mixer 1/2” M-Size Lineare Single lever Basin Mixer",
+    "newPrice": 54130,
+    "details": {
+      "Category": "Brushed Hard Graphite",
+      "Finish": "Brushed Hard Graphite",
+      "Notes": null,
+      "PDF Page": 148
+    },
+    "action": "insert",
+    "productCode": "EGRGR23871AL4",
+    "productId": "145a018f-25ca-82e6-abf5-d1ecf43cc82e",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Hard Graphite",
+    "row": 109,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "24060AL4",
+    "name": "GROHE Plus Single-lever mixer with 2-way diverter Lineare Two-Hole, Single lever",
+    "newPrice": 48160,
+    "details": {
+      "Category": "Brushed Hard Graphite",
+      "Finish": "Brushed Hard Graphite",
+      "Notes": null,
+      "PDF Page": 148
+    },
+    "action": "insert",
+    "productCode": "EGRGR24060AL4",
+    "productId": "0dc32186-514f-80a2-ab09-695749ab79c0",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Hard Graphite",
+    "row": 114,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "24093AL4",
+    "name": "GROHE Plus Single-lever mixer with 3-way diverter Lineare Single lever Shower Mixer",
+    "newPrice": 53850,
+    "details": {
+      "Category": "Brushed Hard Graphite",
+      "Finish": "Brushed Hard Graphite",
+      "Notes": null,
+      "PDF Page": 148
+    },
+    "action": "insert",
+    "productCode": "EGRGR24093AL4",
+    "productId": "87344eaa-02e4-8ddc-ad6d-91065f4d63a9",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Hard Graphite",
+    "row": 183,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "26603ALC",
+    "name": "Rainshower SmartActive Shower Rail 900mm Rainshower Shower outlet elbow",
+    "newPrice": 33350,
+    "details": {
+      "Category": "Brushed Hard Graphite",
+      "Finish": "Brushed Hard Graphite",
+      "Notes": null,
+      "PDF Page": 157
+    },
+    "action": "insert",
+    "productCode": "EGRGR26603ALC",
+    "productId": "b969a2fc-9328-8eff-ada4-3695949685f0",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Hard Graphite",
+    "row": 215,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "29306AL4",
+    "name": "GROHE Plus Two-hole basin mixer L-Size Lineare Single lever Basin Mixer without",
+    "newPrice": 58500,
+    "details": {
+      "Category": "Brushed Hard Graphite",
+      "Finish": "Brushed Hard Graphite",
+      "Notes": null,
+      "PDF Page": 148
+    },
+    "action": "insert",
+    "productCode": "EGRGR29306AL4",
+    "productId": "87a98b72-7561-8e92-ab2a-b116332577be",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Brushed Hard Graphite",
+    "row": 238,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "32618AL4",
+    "name": "GROHE Plus Single-lever basin mixer 1/2” XL-Size Lineare 1-Handle Basin Mixer with",
+    "newPrice": 79750,
+    "details": {
+      "Category": "Brushed Hard Graphite",
+      "Finish": "Brushed Hard Graphite",
+      "Notes": null,
+      "PDF Page": 148
+    },
+    "action": "insert",
+    "productCode": "EGRGR32618AL4",
+    "productId": "af0e6379-8bf0-8756-a6cb-c290b045b076",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Cool Sunrise",
+    "row": 3,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104644GL00",
+    "name": "RAINSHOWER Wall union w holder round Arena Aqua Tiles Flush Plate with SilkMotion",
+    "newPrice": 41450,
+    "details": {
+      "Category": "Cool Sunrise",
+      "Finish": "Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 182
+    },
+    "action": "insert",
+    "productCode": "EGRGR104644GL00",
+    "productId": "d6ec2fb1-1222-8158-a790-0e9e9447c8f7",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Cool Sunrise",
+    "row": 4,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104645GL00",
+    "name": "RAINSHOWER Wall union w holder round Arena Aqua Tiles Flush Plate with SilkMotion",
+    "newPrice": 44450,
+    "details": {
+      "Category": "Cool Sunrise",
+      "Finish": "Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 182
+    },
+    "action": "insert",
+    "productCode": "EGRGR104645GL00",
+    "productId": "399fd505-6a5f-82d9-aa11-710aadad2cbf",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Cool Sunrise",
+    "row": 5,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104743GL00",
+    "name": "Allure Gravity Single-lever basin mixer M-Size Allure Gravity Robe Hook",
+    "newPrice": 224650,
+    "details": {
+      "Category": "Cool Sunrise",
+      "Finish": "Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 162
+    },
+    "action": "insert",
+    "productCode": "EGRGR104743GL00",
+    "productId": "63a69900-054d-82d9-a41f-fc06e4d1b388",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Cool Sunrise",
+    "row": 6,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104744GL00",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Towel Bar",
+    "newPrice": 233750,
+    "details": {
+      "Category": "Cool Sunrise",
+      "Finish": "Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 162
+    },
+    "action": "insert",
+    "productCode": "EGRGR104744GL00",
+    "productId": "ca588ece-e7e7-8fc8-a3a1-dabac4f3cff4",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Cool Sunrise",
+    "row": 7,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104745GL00",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Grab Bar",
+    "newPrice": 362500,
+    "details": {
+      "Category": "Cool Sunrise",
+      "Finish": "Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 162
+    },
+    "action": "insert",
+    "productCode": "EGRGR104745GL00",
+    "productId": "2786c717-e7a4-86eb-a6ac-37215ef0a652",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Cool Sunrise",
+    "row": 8,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104746GL00",
+    "name": "Allure Gravity 3-hole basin mixer 1/2” L-Size Allure Gravity Paper Holder w/o Cover",
+    "newPrice": 341875,
+    "details": {
+      "Category": "Cool Sunrise",
+      "Finish": "Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 162
+    },
+    "action": "insert",
+    "productCode": "EGRGR104746GL00",
+    "productId": "8f76c6f7-b811-830d-a39e-a1880b6c3f12",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Cool Sunrise",
+    "row": 9,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104747GL00",
+    "name": "Allure Gravity Two-hole basin mixer M-Size Allure Gravity Toilet Brush Set",
+    "newPrice": 314750,
+    "details": {
+      "Category": "Cool Sunrise",
+      "Finish": "Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 162
+    },
+    "action": "insert",
+    "productCode": "EGRGR104747GL00",
+    "productId": "b952ba65-bc12-8b21-a578-f563a718f803",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Cool Sunrise",
+    "row": 10,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104748GL00",
+    "name": "Allure Gravity Thermostat with 2-way diverter Acc: Vanilla Noir Caesarstone inlay",
+    "newPrice": 104630,
+    "details": {
+      "Category": "Cool Sunrise",
+      "Finish": "Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 162
+    },
+    "action": "insert",
+    "productCode": "EGRGR104748GL00",
+    "productId": "3149e855-8557-8bd8-af9a-aa3ee9e2f9ae",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Cool Sunrise",
+    "row": 11,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104749GL00",
+    "name": "Allure Gravity Single-lever bath mixer 1/2” exposed Acc: White Attica Caesarstone",
+    "newPrice": 677730,
+    "details": {
+      "Category": "Cool Sunrise",
+      "Finish": "Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 162
+    },
+    "action": "insert",
+    "productCode": "EGRGR104749GL00",
+    "productId": "b8a3dc3b-dba5-8be3-a033-04a3ccf72bbb",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Cool Sunrise",
+    "row": 12,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104775GL00",
+    "name": "Allure Gravity Single-lever basin mixer M-Size Allure Gravity Robe Hook",
+    "newPrice": 54950,
+    "details": {
+      "Category": "Cool Sunrise",
+      "Finish": "Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 162
+    },
+    "action": "insert",
+    "productCode": "EGRGR104775GL00",
+    "productId": "2a5b83a9-9fcf-885c-afd2-5fc26e250e92",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Cool Sunrise",
+    "row": 13,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104776GL00",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Towel Bar",
+    "newPrice": 115000,
+    "details": {
+      "Category": "Cool Sunrise",
+      "Finish": "Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 162
+    },
+    "action": "insert",
+    "productCode": "EGRGR104776GL00",
+    "productId": "85911cf2-6851-80da-a3cd-100d816ba6ae",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Cool Sunrise",
+    "row": 14,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104777GL00",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Grab Bar",
+    "newPrice": 93750,
+    "details": {
+      "Category": "Cool Sunrise",
+      "Finish": "Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 162
+    },
+    "action": "insert",
+    "productCode": "EGRGR104777GL00",
+    "productId": "ac95151e-8807-86ed-a177-41909bf38bd7",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Cool Sunrise",
+    "row": 15,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104778GL00",
+    "name": "Allure Gravity 3-hole basin mixer 1/2” L-Size Allure Gravity Paper Holder w/o Cover",
+    "newPrice": 96250,
+    "details": {
+      "Category": "Cool Sunrise",
+      "Finish": "Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 162
+    },
+    "action": "insert",
+    "productCode": "EGRGR104778GL00",
+    "productId": "e049ac9c-a480-837a-ad25-07c204e7b9d3",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Cool Sunrise",
+    "row": 16,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104779GL00",
+    "name": "Allure Gravity Two-hole basin mixer M-Size Allure Gravity Toilet Brush Set",
+    "newPrice": 155080,
+    "details": {
+      "Category": "Cool Sunrise",
+      "Finish": "Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 162
+    },
+    "action": "insert",
+    "productCode": "EGRGR104779GL00",
+    "productId": "3fda477f-dcbe-8921-ac06-6c9331cb658f",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Cool Sunrise",
+    "row": 52,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "19967GLC",
+    "name": "Essence Two-Hole, Single Lever Basin Mixer Wall-Mount, L Size",
+    "newPrice": 62350,
+    "details": {
+      "Category": "Cool Sunrise",
+      "Finish": "Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 173
+    },
+    "action": "insert",
+    "productCode": "EGRGR19967GLC",
+    "productId": "e8d98edd-4c1b-8962-af19-cdf884c570f1",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Cool Sunrise",
+    "row": 80,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "23444GLC",
+    "name": "Lineare Two-Hole, Single lever Wall-Mount Basin Mixer, L Size RSH Aqua THM trim",
+    "newPrice": 56300,
+    "details": {
+      "Category": "Cool Sunrise",
+      "Finish": "Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 176
+    },
+    "action": "insert",
+    "productCode": "EGRGR23444GLC",
+    "productId": "7e0d311e-197a-8c09-a216-853ae631396a",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Cool Sunrise",
+    "row": 146,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "28388GL1",
+    "name": "Shower Hose 1750mm Tempesta Trigger Spray Set,",
+    "newPrice": 5940,
+    "details": {
+      "Category": "Cool Sunrise",
+      "Finish": "Cool Sunrise",
+      "Notes": null,
+      "PDF Page": 182
+    },
+    "action": "insert",
+    "productCode": "EGRGR28388GL1",
+    "productId": "8f03da1b-4016-8c90-a4e6-3bce8ed640d6",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Warm Sunset",
+    "row": 3,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104644DA00",
+    "name": "Arena Aqua Tiles Flush Plate with SilkMotion technology - Square Rainshower Hands",
+    "newPrice": 41450,
+    "details": {
+      "Category": "Warm Sunset",
+      "Finish": "Warm Sunset",
+      "Notes": null,
+      "PDF Page": 201
+    },
+    "action": "insert",
+    "productCode": "EGRGR104644DA00",
+    "productId": "5c231545-08a4-8a91-a0a4-553287b8c6a7",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Warm Sunset",
+    "row": 4,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104645DA00",
+    "name": "Arena Aqua Tiles Flush Plate with SilkMotion technology - Round Euphoria Cube wal",
+    "newPrice": 44450,
+    "details": {
+      "Category": "Warm Sunset",
+      "Finish": "Warm Sunset",
+      "Notes": null,
+      "PDF Page": 201
+    },
+    "action": "insert",
+    "productCode": "EGRGR104645DA00",
+    "productId": "967bcb12-ea7b-82b3-ab3d-0784d2c4a2b0",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Warm Sunset",
+    "row": 5,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104743DA00",
+    "name": "Allure Gravity Single-lever basin mixer M-Size Allure Gravity Robe Hook",
+    "newPrice": 224650,
+    "details": {
+      "Category": "Warm Sunset",
+      "Finish": "Warm Sunset",
+      "Notes": null,
+      "PDF Page": 184
+    },
+    "action": "insert",
+    "productCode": "EGRGR104743DA00",
+    "productId": "d823eb57-d6af-8716-ae1c-f6dd16157917",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Warm Sunset",
+    "row": 6,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104744DA00",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Towel Bar",
+    "newPrice": 233750,
+    "details": {
+      "Category": "Warm Sunset",
+      "Finish": "Warm Sunset",
+      "Notes": null,
+      "PDF Page": 184
+    },
+    "action": "insert",
+    "productCode": "EGRGR104744DA00",
+    "productId": "d08cb13c-6d2e-85d7-a003-46dab29121f6",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Warm Sunset",
+    "row": 7,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104745DA00",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Grab Bar",
+    "newPrice": 362500,
+    "details": {
+      "Category": "Warm Sunset",
+      "Finish": "Warm Sunset",
+      "Notes": null,
+      "PDF Page": 184
+    },
+    "action": "insert",
+    "productCode": "EGRGR104745DA00",
+    "productId": "af694b46-b034-8cfd-a4cb-4f5128117b7e",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Warm Sunset",
+    "row": 8,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104746DA00",
+    "name": "Allure Gravity 3-hole basin mixer 1/2” L-Size Allure Gravity Paper Holder w/o Cover",
+    "newPrice": 341875,
+    "details": {
+      "Category": "Warm Sunset",
+      "Finish": "Warm Sunset",
+      "Notes": null,
+      "PDF Page": 184
+    },
+    "action": "insert",
+    "productCode": "EGRGR104746DA00",
+    "productId": "1ee831ca-c98c-86f1-a4e7-28ca7e7800e8",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Warm Sunset",
+    "row": 9,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104747DA00",
+    "name": "Allure Gravity Two-hole basin mixer M-Size Allure Gravity Toilet Brush Set",
+    "newPrice": 314750,
+    "details": {
+      "Category": "Warm Sunset",
+      "Finish": "Warm Sunset",
+      "Notes": null,
+      "PDF Page": 184
+    },
+    "action": "insert",
+    "productCode": "EGRGR104747DA00",
+    "productId": "b90b7905-52fa-86ee-aa94-146a24b9126c",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Warm Sunset",
+    "row": 10,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104748DA00",
+    "name": "Allure Gravity Thermostat with 2-way diverter Acc: Vanilla Noir Caesarstone inlay",
+    "newPrice": 104630,
+    "details": {
+      "Category": "Warm Sunset",
+      "Finish": "Warm Sunset",
+      "Notes": null,
+      "PDF Page": 184
+    },
+    "action": "insert",
+    "productCode": "EGRGR104748DA00",
+    "productId": "75173ff8-5e35-81cc-a8e1-a4144fb68ed4",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Warm Sunset",
+    "row": 11,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104749DA00",
+    "name": "Allure Gravity Single-lever bath mixer 1/2” exposed Acc: White Attica Caesarstone",
+    "newPrice": 677730,
+    "details": {
+      "Category": "Warm Sunset",
+      "Finish": "Warm Sunset",
+      "Notes": null,
+      "PDF Page": 184
+    },
+    "action": "insert",
+    "productCode": "EGRGR104749DA00",
+    "productId": "5bec4f59-cc38-8970-ab67-c1e7519284c9",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Warm Sunset",
+    "row": 12,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104775DA00",
+    "name": "Allure Gravity Single-lever basin mixer M-Size Allure Gravity Robe Hook",
+    "newPrice": 54950,
+    "details": {
+      "Category": "Warm Sunset",
+      "Finish": "Warm Sunset",
+      "Notes": null,
+      "PDF Page": 184
+    },
+    "action": "insert",
+    "productCode": "EGRGR104775DA00",
+    "productId": "8f9b707f-02e9-880b-a51c-d66a2eab7038",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Warm Sunset",
+    "row": 13,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104776DA00",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Towel Bar",
+    "newPrice": 115000,
+    "details": {
+      "Category": "Warm Sunset",
+      "Finish": "Warm Sunset",
+      "Notes": null,
+      "PDF Page": 184
+    },
+    "action": "insert",
+    "productCode": "EGRGR104776DA00",
+    "productId": "0e06e8c6-e91b-8d5b-adc2-21b9dc128543",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Warm Sunset",
+    "row": 14,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104777DA00",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Grab Bar",
+    "newPrice": 93750,
+    "details": {
+      "Category": "Warm Sunset",
+      "Finish": "Warm Sunset",
+      "Notes": null,
+      "PDF Page": 184
+    },
+    "action": "insert",
+    "productCode": "EGRGR104777DA00",
+    "productId": "8b21e36d-46df-8542-ae17-4fd89a7ca36c",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Warm Sunset",
+    "row": 15,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104778DA00",
+    "name": "Allure Gravity 3-hole basin mixer 1/2” L-Size Allure Gravity Paper Holder w/o Cover",
+    "newPrice": 96250,
+    "details": {
+      "Category": "Warm Sunset",
+      "Finish": "Warm Sunset",
+      "Notes": null,
+      "PDF Page": 184
+    },
+    "action": "insert",
+    "productCode": "EGRGR104778DA00",
+    "productId": "4cb33072-597b-8f58-a72c-988fa578a264",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Warm Sunset",
+    "row": 16,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104779DA00",
+    "name": "Allure Gravity Two-hole basin mixer M-Size Allure Gravity Toilet Brush Set",
+    "newPrice": 155080,
+    "details": {
+      "Category": "Warm Sunset",
+      "Finish": "Warm Sunset",
+      "Notes": null,
+      "PDF Page": 184
+    },
+    "action": "insert",
+    "productCode": "EGRGR104779DA00",
+    "productId": "2980f1a6-2b48-8071-aeb9-0e47324db1f7",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Warm Sunset",
+    "row": 46,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "19967DAC",
+    "name": "Essence Two-Hole, Single Lever Basin Mixer Wall-Mount, L Size",
+    "newPrice": 62350,
+    "details": {
+      "Category": "Warm Sunset",
+      "Finish": "Warm Sunset",
+      "Notes": null,
+      "PDF Page": 195
+    },
+    "action": "insert",
+    "productCode": "EGRGR19967DAC",
+    "productId": "343fd0c0-7a76-830f-a985-6820697480e6",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Warm Sunset",
+    "row": 114,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "27057DAC",
+    "name": "Tempesta Trigger Spray Set, Rainshower Wall Union",
+    "newPrice": 10000,
+    "details": {
+      "Category": "Warm Sunset",
+      "Finish": "Warm Sunset",
+      "Notes": null,
+      "PDF Page": 201
+    },
+    "action": "insert",
+    "productCode": "EGRGR27057DAC",
+    "productId": "b4e26d7f-8d5f-86e3-a6d4-86a1592d4ef5",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Warm Sunset",
+    "row": 115,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "27074DAC",
+    "name": "Arena Aqua Tiles Flush Plate with SilkMotion technology - Square Rainshower",
+    "newPrice": 41450,
+    "details": {
+      "Category": "Warm Sunset",
+      "Finish": "Warm Sunset",
+      "Notes": null,
+      "PDF Page": 201
+    },
+    "action": "insert",
+    "productCode": "EGRGR27074DAC",
+    "productId": "a0a65a03-33ab-86f1-a033-7ae1b8c251cd",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Warm Sunset",
+    "row": 118,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "28388DA1",
+    "name": "Shower Hose 1750mm Rainshower Wall union w holder square",
+    "newPrice": 5940,
+    "details": {
+      "Category": "Warm Sunset",
+      "Finish": "Warm Sunset",
+      "Notes": null,
+      "PDF Page": 201
+    },
+    "action": "insert",
+    "productCode": "EGRGR28388DA1",
+    "productId": "c0af6836-9bbc-829f-af3b-e60da90270cb",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Hard Graphite",
+    "row": 9,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "19967A0C",
+    "name": "Essence Two-Hole, Single Lever Basin Mixer Wall-Mount, L Size Essence Four-Hole",
+    "newPrice": 62350,
+    "details": {
+      "Category": "Hard Graphite",
+      "Finish": "Hard Graphite",
+      "Notes": null,
+      "PDF Page": 204
+    },
+    "action": "insert",
+    "productCode": "EGRGR19967A0C",
+    "productId": "92e9f9d9-9c72-8d55-a58a-9f713b871a93",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Hard Graphite",
+    "row": 36,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "27057A0C",
+    "name": "Rainshower Wall Union Skate Cosmopolitan flush Plate",
+    "newPrice": 12440,
+    "details": {
+      "Category": "Hard Graphite",
+      "Finish": "Hard Graphite",
+      "Notes": null,
+      "PDF Page": 209
+    },
+    "action": "insert",
+    "productCode": "EGRGR27057A0C",
+    "productId": "5eb02fac-f92f-821a-a3aa-1c527a4e0302",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Hard Graphite",
+    "row": 37,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "27074A0C",
+    "name": "Rainshower Handshower Holder",
+    "newPrice": 8320,
+    "details": {
+      "Category": "Hard Graphite",
+      "Finish": "Hard Graphite",
+      "Notes": null,
+      "PDF Page": 209
+    },
+    "action": "insert",
+    "productCode": "EGRGR27074A0C",
+    "productId": "483865a9-4c20-8b03-a253-2b8cea34414c",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Hard Graphite",
+    "row": 40,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "28388A01",
+    "name": "Shower Hose 1750mm",
+    "newPrice": 5940,
+    "details": {
+      "Category": "Hard Graphite",
+      "Finish": "Hard Graphite",
+      "Notes": null,
+      "PDF Page": 209
+    },
+    "action": "insert",
+    "productCode": "EGRGR28388A01",
+    "productId": "a60968c4-3d53-8aca-a5a0-70d4a9b078d8",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Super Steel",
+    "row": 3,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104743DC00",
+    "name": "Allure Gravity Single-lever basin mixer M-Size Allure Gravity Robe Hook",
+    "newPrice": 224650,
+    "details": {
+      "Category": "Super Steel",
+      "Finish": "Super Steel",
+      "Notes": null,
+      "PDF Page": 211
+    },
+    "action": "insert",
+    "productCode": "EGRGR104743DC00",
+    "productId": "17eea3b9-26e4-89ae-a3a2-c3aec22ffbe3",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Super Steel",
+    "row": 4,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104744DC00",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Towel Bar",
+    "newPrice": 233750,
+    "details": {
+      "Category": "Super Steel",
+      "Finish": "Super Steel",
+      "Notes": null,
+      "PDF Page": 211
+    },
+    "action": "insert",
+    "productCode": "EGRGR104744DC00",
+    "productId": "98f7e0e3-7d34-85e0-a215-d5a44c9b55f3",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Super Steel",
+    "row": 5,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104745DC00",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Grab Bar",
+    "newPrice": 362500,
+    "details": {
+      "Category": "Super Steel",
+      "Finish": "Super Steel",
+      "Notes": null,
+      "PDF Page": 211
+    },
+    "action": "insert",
+    "productCode": "EGRGR104745DC00",
+    "productId": "ceea74cf-9f00-881d-a0bd-21c02726d25e",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Super Steel",
+    "row": 6,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104746DC00",
+    "name": "Allure Gravity 3-hole basin mixer 1/2” L-Size Allure Gravity Paper Holder w/o Cover",
+    "newPrice": 341875,
+    "details": {
+      "Category": "Super Steel",
+      "Finish": "Super Steel",
+      "Notes": null,
+      "PDF Page": 211
+    },
+    "action": "insert",
+    "productCode": "EGRGR104746DC00",
+    "productId": "86b1ecec-72c7-80a5-ac7c-011e216b98b4",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Super Steel",
+    "row": 7,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104747DC00",
+    "name": "Allure Gravity Two-hole basin mixer M-Size Allure Gravity Toilet Brush Set",
+    "newPrice": 314750,
+    "details": {
+      "Category": "Super Steel",
+      "Finish": "Super Steel",
+      "Notes": null,
+      "PDF Page": 211
+    },
+    "action": "insert",
+    "productCode": "EGRGR104747DC00",
+    "productId": "37efcc8c-0ca9-8504-ad1d-2305cd03103b",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Super Steel",
+    "row": 8,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104748DC00",
+    "name": "Allure Gravity Thermostat with 2-way diverter Acc: Vanilla Noir Caesarstone inlay",
+    "newPrice": 104630,
+    "details": {
+      "Category": "Super Steel",
+      "Finish": "Super Steel",
+      "Notes": null,
+      "PDF Page": 211
+    },
+    "action": "insert",
+    "productCode": "EGRGR104748DC00",
+    "productId": "720fb4eb-506b-8bbd-aae8-9cbfd331ca3f",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Super Steel",
+    "row": 9,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104749DC00",
+    "name": "Allure Gravity Single-lever bath mixer 1/2” exposed Acc: White Attica Caesarstone",
+    "newPrice": 677730,
+    "details": {
+      "Category": "Super Steel",
+      "Finish": "Super Steel",
+      "Notes": null,
+      "PDF Page": 211
+    },
+    "action": "insert",
+    "productCode": "EGRGR104749DC00",
+    "productId": "bafda02c-d5e0-805e-a812-09982ce8db9e",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Super Steel",
+    "row": 10,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104775DC00",
+    "name": "Allure Gravity Single-lever basin mixer M-Size Allure Gravity Robe Hook",
+    "newPrice": 54950,
+    "details": {
+      "Category": "Super Steel",
+      "Finish": "Super Steel",
+      "Notes": null,
+      "PDF Page": 211
+    },
+    "action": "insert",
+    "productCode": "EGRGR104775DC00",
+    "productId": "a5793192-9879-84f5-aceb-00cdcee167a4",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Super Steel",
+    "row": 11,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104776DC00",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Towel Bar",
+    "newPrice": 115000,
+    "details": {
+      "Category": "Super Steel",
+      "Finish": "Super Steel",
+      "Notes": null,
+      "PDF Page": 211
+    },
+    "action": "insert",
+    "productCode": "EGRGR104776DC00",
+    "productId": "58c3d776-b2b5-8b6b-aa5a-40e67ba0a954",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Super Steel",
+    "row": 12,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104777DC00",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Grab Bar",
+    "newPrice": 93750,
+    "details": {
+      "Category": "Super Steel",
+      "Finish": "Super Steel",
+      "Notes": null,
+      "PDF Page": 211
+    },
+    "action": "insert",
+    "productCode": "EGRGR104777DC00",
+    "productId": "e24b8e18-5262-8bc7-a974-55bc8fab9a69",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Super Steel",
+    "row": 13,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104778DC00",
+    "name": "Allure Gravity 3-hole basin mixer 1/2” L-Size Allure Gravity Paper Holder w/o Cover",
+    "newPrice": 96250,
+    "details": {
+      "Category": "Super Steel",
+      "Finish": "Super Steel",
+      "Notes": null,
+      "PDF Page": 211
+    },
+    "action": "insert",
+    "productCode": "EGRGR104778DC00",
+    "productId": "eee8008d-7e3b-86f2-aa74-bd86c10ddc0e",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Super Steel",
+    "row": 14,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104779DC00",
+    "name": "Allure Gravity Two-hole basin mixer M-Size Allure Gravity Toilet Brush Set",
+    "newPrice": 155080,
+    "details": {
+      "Category": "Super Steel",
+      "Finish": "Super Steel",
+      "Notes": null,
+      "PDF Page": 211
+    },
+    "action": "insert",
+    "productCode": "EGRGR104779DC00",
+    "productId": "2ae95735-037d-8454-a217-3956467c3743",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Super Steel",
+    "row": 31,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "13279DCC",
+    "name": "Grohtherm SmartControl Thermostat Round, 2 Control Eurodisc Cosmopolitan Bath Spout",
+    "newPrice": 71410,
+    "details": {
+      "Category": "Super Steel",
+      "Finish": "Super Steel",
+      "Notes": null,
+      "PDF Page": 227
+    },
+    "action": "insert",
+    "productCode": "EGRGR13279DCC",
+    "productId": "b467fd74-378b-88b3-a52d-645d077bd880",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Super Steel",
+    "row": 36,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "134883DC00",
+    "name": "Euphoria 120 Handshower 3 Sprays WS6 Essentials Grip Bar",
+    "newPrice": 20300,
+    "details": {
+      "Category": "Super Steel",
+      "Finish": "Super Steel",
+      "Notes": null,
+      "PDF Page": 230
+    },
+    "action": "insert",
+    "productCode": "EGRGR134883DC00",
+    "productId": "00260e5f-bc7e-87dc-a013-d389765c49a5",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Super Steel",
+    "row": 37,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "134884DC00",
+    "name": "Essentials Towel Rail 800mm Euphoria 120 - 3 Spray Rail Set 600mm with Tray",
+    "newPrice": 11210,
+    "details": {
+      "Category": "Super Steel",
+      "Finish": "Super Steel",
+      "Notes": null,
+      "PDF Page": 231
+    },
+    "action": "insert",
+    "productCode": "EGRGR134884DC00",
+    "productId": "87f3c051-24ea-8d68-a4ff-84beebeed1a1",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Super Steel",
+    "row": 159,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "28388DC1",
+    "name": "Shower Hose 1750mm",
+    "newPrice": 5940,
+    "details": {
+      "Category": "Super Steel",
+      "Finish": "Super Steel",
+      "Notes": null,
+      "PDF Page": 232
+    },
+    "action": "insert",
+    "productCode": "EGRGR28388DC1",
+    "productId": "5dd24530-d803-82c0-ae28-5025cf51e803",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Super Steel",
+    "row": 162,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "29121DCC",
+    "name": "Grohtherm SmartControl Thermostat Round, 3 Control Lineare Freestanding Bath Fill",
+    "newPrice": 156540,
+    "details": {
+      "Category": "Super Steel",
+      "Finish": "Super Steel",
+      "Notes": null,
+      "PDF Page": 227
+    },
+    "action": "insert",
+    "productCode": "EGRGR29121DCC",
+    "productId": "0a81f237-26a3-8dca-aced-99216cdff9ba",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Super Steel",
+    "row": 166,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "29126DCC",
+    "name": "RSH Aqua THM trim 5 Smartcontrol Grohtherm SmartControl Thermostat Square, 3 Control",
+    "newPrice": 386640,
+    "details": {
+      "Category": "Super Steel",
+      "Finish": "Super Steel",
+      "Notes": null,
+      "PDF Page": 227
+    },
+    "action": "insert",
+    "productCode": "EGRGR29126DCC",
+    "productId": "7e43ce1a-f8df-857e-ae1c-90c88245dfca",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Phantom Black",
+    "row": 4,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104644KF00",
+    "name": "Arena Aqua Tiles Flush Plate with SilkMotion technology - Square Skate Cosmopolitan",
+    "newPrice": 41450,
+    "details": {
+      "Category": "Phantom Black",
+      "Finish": "Phantom Black",
+      "Notes": null,
+      "PDF Page": 242
+    },
+    "action": "insert",
+    "productCode": "EGRGR104644KF00",
+    "productId": "9dcdc365-36df-813b-a426-58b8a3cc8ecd",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Phantom Black",
+    "row": 5,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104645KF00",
+    "name": "Arena Aqua Tiles Flush Plate with SilkMotion technology - Round Arena Cosmopolitan",
+    "newPrice": 44450,
+    "details": {
+      "Category": "Phantom Black",
+      "Finish": "Phantom Black",
+      "Notes": null,
+      "PDF Page": 242
+    },
+    "action": "insert",
+    "productCode": "EGRGR104645KF00",
+    "productId": "9445baaa-e0d6-8e1c-a655-95795ece59d0",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Phantom Black",
+    "row": 6,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104743KF00",
+    "name": "Allure Gravity Single-lever basin mixer M-Size Allure Gravity Robe Hook",
+    "newPrice": 224650,
+    "details": {
+      "Category": "Phantom Black",
+      "Finish": "Phantom Black",
+      "Notes": null,
+      "PDF Page": 234
+    },
+    "action": "insert",
+    "productCode": "EGRGR104743KF00",
+    "productId": "756e1336-9e70-8eef-a490-4ebea36af8c0",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Phantom Black",
+    "row": 7,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104744KF00",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Towel Bar",
+    "newPrice": 233750,
+    "details": {
+      "Category": "Phantom Black",
+      "Finish": "Phantom Black",
+      "Notes": null,
+      "PDF Page": 234
+    },
+    "action": "insert",
+    "productCode": "EGRGR104744KF00",
+    "productId": "ae4d06ef-7cb3-8da1-ad3b-6610de7edc26",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Phantom Black",
+    "row": 8,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104745KF00",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Grab Bar",
+    "newPrice": 362500,
+    "details": {
+      "Category": "Phantom Black",
+      "Finish": "Phantom Black",
+      "Notes": null,
+      "PDF Page": 234
+    },
+    "action": "insert",
+    "productCode": "EGRGR104745KF00",
+    "productId": "a8d1b3fe-89d8-8222-adab-ff50d1fd1280",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Phantom Black",
+    "row": 9,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104746KF00",
+    "name": "Allure Gravity 3-hole basin mixer 1/2” L-Size Allure Gravity Paper Holder w/o Cover",
+    "newPrice": 341875,
+    "details": {
+      "Category": "Phantom Black",
+      "Finish": "Phantom Black",
+      "Notes": null,
+      "PDF Page": 234
+    },
+    "action": "insert",
+    "productCode": "EGRGR104746KF00",
+    "productId": "7f6f0afe-f6e6-8168-a336-9f22c1570d21",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Phantom Black",
+    "row": 10,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104747KF00",
+    "name": "Allure Gravity Two-hole basin mixer M-Size Allure Gravity Toilet Brush Set",
+    "newPrice": 314750,
+    "details": {
+      "Category": "Phantom Black",
+      "Finish": "Phantom Black",
+      "Notes": null,
+      "PDF Page": 234
+    },
+    "action": "insert",
+    "productCode": "EGRGR104747KF00",
+    "productId": "563b229b-4edf-8ba8-a3f2-3a064fb6ec86",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Phantom Black",
+    "row": 11,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104748KF00",
+    "name": "Allure Gravity Thermostat with 2-way diverter Acc: Vanilla Noir Caesarstone inlay",
+    "newPrice": 104630,
+    "details": {
+      "Category": "Phantom Black",
+      "Finish": "Phantom Black",
+      "Notes": null,
+      "PDF Page": 234
+    },
+    "action": "insert",
+    "productCode": "EGRGR104748KF00",
+    "productId": "dbafe563-12a7-850a-a036-525c923a34ec",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Phantom Black",
+    "row": 12,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104749KF00",
+    "name": "Allure Gravity Single-lever bath mixer 1/2” exposed Acc: White Attica Caesarstone",
+    "newPrice": 677730,
+    "details": {
+      "Category": "Phantom Black",
+      "Finish": "Phantom Black",
+      "Notes": null,
+      "PDF Page": 234
+    },
+    "action": "insert",
+    "productCode": "EGRGR104749KF00",
+    "productId": "9e4e7741-410b-87c5-aa58-f7533c226082",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Phantom Black",
+    "row": 13,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104775KF00",
+    "name": "Allure Gravity Single-lever basin mixer M-Size Allure Gravity Robe Hook",
+    "newPrice": 54950,
+    "details": {
+      "Category": "Phantom Black",
+      "Finish": "Phantom Black",
+      "Notes": null,
+      "PDF Page": 234
+    },
+    "action": "insert",
+    "productCode": "EGRGR104775KF00",
+    "productId": "19e75a08-5a90-88a4-a67d-349ff0d76b85",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Phantom Black",
+    "row": 14,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104776KF00",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Towel Bar",
+    "newPrice": 115000,
+    "details": {
+      "Category": "Phantom Black",
+      "Finish": "Phantom Black",
+      "Notes": null,
+      "PDF Page": 234
+    },
+    "action": "insert",
+    "productCode": "EGRGR104776KF00",
+    "productId": "8ae8b89b-aec8-8d05-a9d8-1afb6f2c1763",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Phantom Black",
+    "row": 15,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104777KF00",
+    "name": "Allure Gravity Single-lever basin mixer 1/2” XL-Size Allure Gravity Grab Bar",
+    "newPrice": 93750,
+    "details": {
+      "Category": "Phantom Black",
+      "Finish": "Phantom Black",
+      "Notes": null,
+      "PDF Page": 234
+    },
+    "action": "insert",
+    "productCode": "EGRGR104777KF00",
+    "productId": "a7463021-b05d-81da-a263-abcb139e3268",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Phantom Black",
+    "row": 16,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104778KF00",
+    "name": "Allure Gravity 3-hole basin mixer 1/2” L-Size Allure Gravity Paper Holder w/o Cover",
+    "newPrice": 96250,
+    "details": {
+      "Category": "Phantom Black",
+      "Finish": "Phantom Black",
+      "Notes": null,
+      "PDF Page": 234
+    },
+    "action": "insert",
+    "productCode": "EGRGR104778KF00",
+    "productId": "16ca8260-5010-8766-a6af-3f105ebaa4d3",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Phantom Black",
+    "row": 17,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "104779KF00",
+    "name": "Allure Gravity Two-hole basin mixer M-Size Allure Gravity Toilet Brush Set",
+    "newPrice": 155080,
+    "details": {
+      "Category": "Phantom Black",
+      "Finish": "Phantom Black",
+      "Notes": null,
+      "PDF Page": 234
+    },
+    "action": "insert",
+    "productCode": "EGRGR104779KF00",
+    "productId": "7f6aec43-53f1-8f86-afa5-704dfe9f37da",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Phantom Black",
+    "row": 34,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1348832430",
+    "name": "Euphoria 120 Handshower 3 Sprays WS6 41220KF0",
+    "newPrice": 16800,
+    "details": {
+      "Category": "Phantom Black",
+      "Finish": "Phantom Black",
+      "Notes": null,
+      "PDF Page": 241
+    },
+    "action": "insert",
+    "productCode": "EGRGR1348832430",
+    "productId": "3935a4d5-5fe7-8d53-a012-ba8663e21237",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "grohe_dec2026_pricing.xlsx",
+    "sheet": "Matte Black",
+    "row": 35,
+    "brandId": "d642a7f4-9bb9-4d91-bcf3-fd63b438b85e",
+    "companyCode": "1348842430",
+    "name": "Euphoria 120 - 3 Spray Rail Set 600mm with Tray",
+    "newPrice": 43380,
+    "details": {
+      "Category": "Matte Black",
+      "Finish": "Matte Black",
+      "Notes": null,
+      "PDF Page": 248
+    },
+    "action": "insert",
+    "productCode": "EGRGR1348842430",
+    "productId": "5c591241-f3cb-8d8e-a860-b59b7d8cb8fa",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "american_standard_dec2026_pricing.xlsx",
+    "sheet": "Basin Ceramics",
+    "row": 6,
+    "brandId": "4e3acf32-1e47-4d38-a6bb-417addd52ac0",
+    "companyCode": "CL04521-6DAWDLT",
+    "name": "Concept Sphere Countertop 55cm Basin WT",
+    "newPrice": 9000,
+    "details": {
+      "Category": "Basin Area",
+      "Sub Category": "Counter Top",
+      "Series / Collection": "Concept Sphere",
+      "Dimensions (mm)": "L550 x W506 x H200",
+      "Notes": null
+    },
+    "action": "insert",
+    "productCode": "EAMAMCL045216DAWDLT",
+    "productId": "0c5e9113-caf8-8968-af93-749370286f32",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "american_standard_dec2026_pricing.xlsx",
+    "sheet": "Basin Ceramics",
+    "row": 7,
+    "brandId": "4e3acf32-1e47-4d38-a6bb-417addd52ac0",
+    "companyCode": "CL04771-6DAWDLU",
+    "name": "CEROS COUNTERTOP LAVATORY WT",
+    "newPrice": 7000,
+    "details": {
+      "Category": "Basin Area",
+      "Sub Category": "Counter Top",
+      "Series / Collection": "Ceros",
+      "Dimensions (mm)": "W460 x L605 x H215",
+      "Notes": null
+    },
+    "action": "insert",
+    "productCode": "EAMAMCL047716DAWDLU",
+    "productId": "9c686e36-d7be-884f-acd9-d8e4344a3268",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "american_standard_dec2026_pricing.xlsx",
+    "sheet": "Basin Ceramics",
+    "row": 8,
+    "brandId": "4e3acf32-1e47-4d38-a6bb-417addd52ac0",
+    "companyCode": "CL04761-6DACTLT",
+    "name": "Aqualyn 1-Tap Holes Countertop Lava WT",
+    "newPrice": 6450,
+    "details": {
+      "Category": "Basin Area",
+      "Sub Category": "Counter Top",
+      "Series / Collection": "Aqualyn",
+      "Dimensions (mm)": "W440 x L522 x H194",
+      "Notes": null
+    },
+    "action": "insert",
+    "productCode": "EAMAMCL047616DACTLT",
+    "productId": "8c4f03fb-077a-8e01-acc1-edf60e451ac1",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "american_standard_dec2026_pricing.xlsx",
+    "sheet": "Basin Ceramics",
+    "row": 26,
+    "brandId": "4e3acf32-1e47-4d38-a6bb-417addd52ac0",
+    "companyCode": "CL05091-6DACTLA",
+    "name": "Acacia E Round Vessel Basin WT",
+    "newPrice": 13450,
+    "details": {
+      "Category": "Basin Area",
+      "Sub Category": "Above Counter / Vessel",
+      "Series / Collection": "Acacia E",
+      "Dimensions (mm)": "W400 x L400 x H181",
+      "Notes": null
+    },
+    "action": "insert",
+    "productCode": "EAMAMCL050916DACTLA",
+    "productId": "c942fa77-ef2f-8b85-a257-09eb5f56f913",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "american_standard_dec2026_pricing.xlsx",
+    "sheet": "Basin Ceramics",
+    "row": 28,
+    "brandId": "4e3acf32-1e47-4d38-a6bb-417addd52ac0",
+    "companyCode": "CL05001-6DACTLA",
+    "name": "Vallo Above Countertop Basin Wt",
+    "newPrice": 11900,
+    "details": {
+      "Category": "Basin Area",
+      "Sub Category": "Above Counter / Vessel",
+      "Series / Collection": "Vallo",
+      "Dimensions (mm)": "W458 x H175",
+      "Notes": null
+    },
+    "action": "insert",
+    "productCode": "EAMAMCL050016DACTLA",
+    "productId": "ba85dd01-c99e-8bb4-ac75-37b86f6d7bfd",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "american_standard_dec2026_pricing.xlsx",
+    "sheet": "Basin Ceramics",
+    "row": 29,
+    "brandId": "4e3acf32-1e47-4d38-a6bb-417addd52ac0",
+    "companyCode": "CL09501-6DACTLA",
+    "name": "Active Vessel 50cm WT",
+    "newPrice": 11350,
+    "details": {
+      "Category": "Basin Area",
+      "Sub Category": "Above Counter / Vessel",
+      "Series / Collection": "Active",
+      "Dimensions (mm)": "W403 x L495 x H195",
+      "Notes": null
+    },
+    "action": "insert",
+    "productCode": "EAMAMCL095016DACTLA",
+    "productId": "9b239c08-1706-8bc7-a2bd-886c27fc05ae",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "american_standard_dec2026_pricing.xlsx",
+    "sheet": "Basin Ceramics",
+    "row": 32,
+    "brandId": "4e3acf32-1e47-4d38-a6bb-417addd52ac0",
+    "companyCode": "CL06131I-1MA00",
+    "name": "Flexio Vessel 500mm",
+    "newPrice": 7450,
+    "details": {
+      "Category": "Basin Area",
+      "Sub Category": "Above Counter / Vessel",
+      "Series / Collection": "Flexio",
+      "Dimensions (mm)": "W499 x L449 x H181",
+      "Notes": null
+    },
+    "action": "insert",
+    "productCode": "EAMAMCL06131I1MA00",
+    "productId": "3c2b6015-2c74-8c44-a61c-12b241289583",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "american_standard_dec2026_pricing.xlsx",
+    "sheet": "Basin Ceramics",
+    "row": 37,
+    "brandId": "4e3acf32-1e47-4d38-a6bb-417addd52ac0",
+    "companyCode": "CL05191-6DACTLS",
+    "name": "Acacia E Semi Counter",
+    "newPrice": 13350,
+    "details": {
+      "Category": "Basin Area",
+      "Sub Category": "Semi Counter",
+      "Series / Collection": "Acacia E",
+      "Dimensions (mm)": "L500 x W460 x H180",
+      "Notes": null
+    },
+    "action": "insert",
+    "productCode": "EAMAMCL051916DACTLS",
+    "productId": "fe63a0b4-ef88-8631-a814-b791f0d8f34d",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "american_standard_dec2026_pricing.xlsx",
+    "sheet": "Basin Ceramics",
+    "row": 40,
+    "brandId": "4e3acf32-1e47-4d38-a6bb-417addd52ac0",
+    "companyCode": "CL05181-6DACTLS",
+    "name": "Semi-Counter Wash Basin Paramount",
+    "newPrice": 12350,
+    "details": {
+      "Category": "Basin Area",
+      "Sub Category": "Semi Counter",
+      "Series / Collection": "Paramount",
+      "Dimensions (mm)": "W455 x L556 x H215",
+      "Notes": null
+    },
+    "action": "insert",
+    "productCode": "EAMAMCL051816DACTLS",
+    "productId": "52f945dd-8f04-8e52-ae80-2b104d608e77",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "american_standard_dec2026_pricing.xlsx",
+    "sheet": "Basin Ceramics",
+    "row": 43,
+    "brandId": "4e3acf32-1e47-4d38-a6bb-417addd52ac0",
+    "companyCode": "CL04511-6DAWDLU",
+    "name": "Concept Cube Undercounter 56cm Basin WT",
+    "newPrice": 16000,
+    "details": {
+      "Category": "Basin Area",
+      "Sub Category": "Under Counter",
+      "Series / Collection": "Concept Cube",
+      "Dimensions (mm)": "W470 x L560 x H200",
+      "Notes": null
+    },
+    "action": "insert",
+    "productCode": "EAMAMCL045116DAWDLU",
+    "productId": "a5144a55-3845-80ea-ad45-61491aa93abf",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "american_standard_dec2026_pricing.xlsx",
+    "sheet": "Basin Ceramics",
+    "row": 46,
+    "brandId": "4e3acf32-1e47-4d38-a6bb-417addd52ac0",
+    "companyCode": "CL04741-6DACTLU",
+    "name": "Studio Undercount Lavatory WT",
+    "newPrice": 9250,
+    "details": {
+      "Category": "Basin Area",
+      "Sub Category": "Under Counter",
+      "Series / Collection": "Studio",
+      "Dimensions (mm)": "W385 x L540 x H210",
+      "Notes": null
+    },
+    "action": "insert",
+    "productCode": "EAMAMCL047416DACTLU",
+    "productId": "f8a27b0c-7d38-8d45-addc-e8a407a956d1",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "american_standard_dec2026_pricing.xlsx",
+    "sheet": "Basin Ceramics",
+    "row": 49,
+    "brandId": "4e3acf32-1e47-4d38-a6bb-417addd52ac0",
+    "companyCode": "CL22161I-1MA00",
+    "name": "Cadet Under Counter Basin 550mm",
+    "newPrice": 4900,
+    "details": {
+      "Category": "Basin Area",
+      "Sub Category": "Under Counter",
+      "Series / Collection": "Cadet",
+      "Dimensions (mm)": "W535 x L435 x H210",
+      "Notes": null
+    },
+    "action": "insert",
+    "productCode": "EAMAMCL22161I1MA00",
+    "productId": "12d7e209-c6f9-8c9e-ab0c-b5ec4ab3f451",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "american_standard_dec2026_pricing.xlsx",
+    "sheet": "Basin Ceramics",
+    "row": 52,
+    "brandId": "4e3acf32-1e47-4d38-a6bb-417addd52ac0",
+    "companyCode": "CL05071-6DACTLWW",
+    "name": "Acacia E Wall Hung Basin WT",
+    "newPrice": 15000,
+    "details": {
+      "Category": "Basin Area",
+      "Sub Category": "Wall Hung",
+      "Series / Collection": "Acacia E",
+      "Dimensions (mm)": "W400 x L600 x H170",
+      "Notes": null
+    },
+    "action": "insert",
+    "productCode": "EAMAMCL050716DACTLWW",
+    "productId": "c2dfecb5-0823-8f56-a5a7-6b1bccfa8b54",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "american_standard_dec2026_pricing.xlsx",
+    "sheet": "Basin Ceramics",
+    "row": 54,
+    "brandId": "4e3acf32-1e47-4d38-a6bb-417addd52ac0",
+    "companyCode": "CL05531-6DACTLW",
+    "name": "Concept D-Shape Wall Hung 55cm Basin WT",
+    "newPrice": 11200,
+    "details": {
+      "Category": "Basin Area",
+      "Sub Category": "Wall Hung",
+      "Series / Collection": "Concept D",
+      "Dimensions (mm)": "W460 x L550 x H180",
+      "Notes": null
+    },
+    "action": "insert",
+    "productCode": "EAMAMCL055316DACTLW",
+    "productId": "26fa61e3-dfbd-8c49-ae24-af512930d780",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "american_standard_dec2026_pricing.xlsx",
+    "sheet": "Basin Ceramics",
+    "row": 56,
+    "brandId": "4e3acf32-1e47-4d38-a6bb-417addd52ac0",
+    "companyCode": "CL09551-6DACTLW",
+    "name": "Active W/H Lavatory WT",
+    "newPrice": 10350,
+    "details": {
+      "Category": "Basin Area",
+      "Sub Category": "Wall Hung",
+      "Series / Collection": "Active",
+      "Dimensions (mm)": "W480 x L535 x H116",
+      "Notes": null
+    },
+    "action": "insert",
+    "productCode": "EAMAMCL095516DACTLW",
+    "productId": "7ca7279a-6bca-8737-a5c4-ec5634a58c85",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "american_standard_dec2026_pricing.xlsx",
+    "sheet": "Basin Ceramics",
+    "row": 57,
+    "brandId": "4e3acf32-1e47-4d38-a6bb-417addd52ac0",
+    "companyCode": "CL05521-6DACTLW",
+    "name": "Concept Sphere Wall Hung Basin WT",
+    "newPrice": 9550,
+    "details": {
+      "Category": "Basin Area",
+      "Sub Category": "Wall Hung",
+      "Series / Collection": "Concept Sphere",
+      "Dimensions (mm)": "W455 x L550 x H150",
+      "Notes": null
+    },
+    "action": "insert",
+    "productCode": "EAMAMCL055216DACTLW",
+    "productId": "10d99a1b-96f3-89ee-a7d7-1138618f88f2",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "american_standard_dec2026_pricing.xlsx",
+    "sheet": "Basin Ceramics",
+    "row": 58,
+    "brandId": "4e3acf32-1e47-4d38-a6bb-417addd52ac0",
+    "companyCode": "CL09531-6DACTLW",
+    "name": "Neo Modern W/H Basin 55cm WT",
+    "newPrice": 9250,
+    "details": {
+      "Category": "Basin Area",
+      "Sub Category": "Wall Hung",
+      "Series / Collection": "Neo Modern",
+      "Dimensions (mm)": "L553 x W450 x H460",
+      "Notes": null
+    },
+    "action": "insert",
+    "productCode": "EAMAMCL095316DACTLW",
+    "productId": "795b8b30-baf8-87f7-a6ca-56d5eb7887e5",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "american_standard_dec2026_pricing.xlsx",
+    "sheet": "Basin Ceramics",
+    "row": 61,
+    "brandId": "4e3acf32-1e47-4d38-a6bb-417addd52ac0",
+    "companyCode": "CL09451-6DAWDLW",
+    "name": "New Codie-R 1th Round Small W/H Lava WT",
+    "newPrice": 5600,
+    "details": {
+      "Category": "Basin Area",
+      "Sub Category": "Wall Hung",
+      "Series / Collection": "New Codie",
+      "Dimensions (mm)": "L495 x W350 x H189",
+      "Notes": null
+    },
+    "action": "insert",
+    "productCode": "EAMAMCL094516DAWDLW",
+    "productId": "3470cb2a-3b97-8066-a53c-034a960eadf6",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "american_standard_dec2026_pricing.xlsx",
+    "sheet": "Basin Ceramics",
+    "row": 69,
+    "brandId": "4e3acf32-1e47-4d38-a6bb-417addd52ac0",
+    "companyCode": "CL900P11-1MA00",
+    "name": "Universal Full Pedestal",
+    "newPrice": 4000,
+    "details": {
+      "Category": "Basin Area",
+      "Sub Category": "Full Pedestal",
+      "Series / Collection": "Winston",
+      "Dimensions (mm)": "L553 x W450 x H860",
+      "Notes": "Pedestals do not come along with the basins"
+    },
+    "action": "insert",
+    "productCode": "EAMAMCL900P111MA00",
+    "productId": "752f62cb-e838-8b33-a74a-9027a8bb80de",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "american_standard_dec2026_pricing.xlsx",
+    "sheet": "Pro & Commercial",
+    "row": 4,
+    "brandId": "4e3acf32-1e47-4d38-a6bb-417addd52ac0",
+    "companyCode": "CL6701U-6DACTUS",
+    "name": "Sensor Urinal",
+    "newPrice": 28500,
+    "details": {
+      "Category": "Pro & Commercial",
+      "Sub Category": "Urinals",
+      "Series / Collection": "Commercial",
+      "Dimensions (mm)": null,
+      "Notes": null
+    },
+    "action": "insert",
+    "productCode": "EAMAMCL6701U6DACTUS",
+    "productId": "524f9811-0319-8919-a3cb-a0004a3930d6",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "american_standard_dec2026_pricing.xlsx",
+    "sheet": "Pro & Commercial",
+    "row": 5,
+    "brandId": "4e3acf32-1e47-4d38-a6bb-417addd52ac0",
+    "companyCode": "CCAS6410-3200410F0",
+    "name": "Washbrook Urinal",
+    "newPrice": 15500,
+    "details": {
+      "Category": "Pro & Commercial",
+      "Sub Category": "Urinals",
+      "Series / Collection": "Commercial",
+      "Dimensions (mm)": null,
+      "Notes": null
+    },
+    "action": "insert",
+    "productCode": "EAMAMCCAS64103200410F0",
+    "productId": "483efb78-78ed-8afe-a694-eea78f90bedf",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "american_standard_dec2026_pricing.xlsx",
+    "sheet": "Pro & Commercial",
+    "row": 6,
+    "brandId": "4e3acf32-1e47-4d38-a6bb-417addd52ac0",
+    "companyCode": "CN521F00000117",
+    "name": "FF1-CN521F00000117 Escutcheon",
+    "newPrice": 100,
+    "details": {
+      "Category": "Pro & Commercial",
+      "Sub Category": "Urinals / Commercial",
+      "Series / Collection": "Escutcheon MRP ` 100",
+      "Dimensions (mm)": null,
+      "Notes": null
+    },
+    "action": "insert",
+    "productCode": "EAMAMCN521F00000117",
+    "productId": "e8883b09-61e3-87ba-ac92-24d910bd10a4",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "american_standard_dec2026_pricing.xlsx",
+    "sheet": "Pro & Commercial",
+    "row": 7,
+    "brandId": "4e3acf32-1e47-4d38-a6bb-417addd52ac0",
+    "companyCode": "CN521G00000065",
+    "name": "Packing for Urinal (For Dia 32)",
+    "newPrice": 56,
+    "details": {
+      "Category": "Pro & Commercial",
+      "Sub Category": "Urinals / Commercial",
+      "Series / Collection": "FF1-CN521G00000065",
+      "Dimensions (mm)": null,
+      "Notes": null
+    },
+    "action": "insert",
+    "productCode": "EAMAMCN521G00000065",
+    "productId": "c1a46a93-1ead-830c-a776-8646fdf17277",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "american_standard_dec2026_pricing.xlsx",
+    "sheet": "Kitchen Area",
+    "row": 5,
+    "brandId": "4e3acf32-1e47-4d38-a6bb-417addd52ac0",
+    "companyCode": "FFAS1708-5015L0BF0",
+    "name": "Signature Kitchen Mixer with Pull-out",
+    "newPrice": 22500,
+    "details": {
+      "Category": "Kitchen Area",
+      "Sub Category": "Kitchen Mixers",
+      "Series / Collection": "Signature",
+      "Dimensions (mm)": null,
+      "Notes": null
+    },
+    "action": "insert",
+    "productCode": "EAMAMFFAS17085015L0BF0",
+    "productId": "e391d757-f124-8f7f-a831-5b80f70768c4",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "american_standard_dec2026_pricing.xlsx",
+    "sheet": "Kitchen Area",
+    "row": 6,
+    "brandId": "4e3acf32-1e47-4d38-a6bb-417addd52ac0",
+    "companyCode": "FFAS1308-501500BF0",
+    "name": "Acacia E Kitchen Mixer",
+    "newPrice": 18500,
+    "details": {
+      "Category": "Kitchen Area",
+      "Sub Category": "Kitchen Mixers",
+      "Series / Collection": "Acacia E",
+      "Dimensions (mm)": null,
+      "Notes": null
+    },
+    "action": "insert",
+    "productCode": "EAMAMFFAS1308501500BF0",
+    "productId": "76d729ee-c383-8ac0-a8b6-e3f03c57e6ef",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "american_standard_dec2026_pricing.xlsx",
+    "sheet": "Kitchen Area",
+    "row": 7,
+    "brandId": "4e3acf32-1e47-4d38-a6bb-417addd52ac0",
+    "companyCode": "FFAS0908-501500BF0",
+    "name": "Milano Kitchen Mixer",
+    "newPrice": 16500,
+    "details": {
+      "Category": "Kitchen Area",
+      "Sub Category": "Kitchen Mixers",
+      "Series / Collection": "Milano",
+      "Dimensions (mm)": null,
+      "Notes": null
+    },
+    "action": "insert",
+    "productCode": "EAMAMFFAS0908501500BF0",
+    "productId": "59464b0d-e866-8868-a963-534b8752cab0",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "american_standard_dec2026_pricing.xlsx",
+    "sheet": "Kitchen Area",
+    "row": 8,
+    "brandId": "4e3acf32-1e47-4d38-a6bb-417addd52ac0",
+    "companyCode": "FFAS0708-501500BA0",
+    "name": "Neo Modern Kitchen Mixer",
+    "newPrice": 12500,
+    "details": {
+      "Category": "Kitchen Area",
+      "Sub Category": "Kitchen Mixers",
+      "Series / Collection": "Neo Modern",
+      "Dimensions (mm)": null,
+      "Notes": null
+    },
+    "action": "insert",
+    "productCode": "EAMAMFFAS0708501500BA0",
+    "productId": "95c10f6a-9b52-85c0-a744-0bad36c3c3ad",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "american_standard_dec2026_pricing.xlsx",
+    "sheet": "Kitchen Area",
+    "row": 9,
+    "brandId": "4e3acf32-1e47-4d38-a6bb-417addd52ac0",
+    "companyCode": "FFAS0308-501500BA0",
+    "name": "Cygnet Kitchen Mixer",
+    "newPrice": 14500,
+    "details": {
+      "Category": "Kitchen Area",
+      "Sub Category": "Kitchen Mixers",
+      "Series / Collection": "Cygnet",
+      "Dimensions (mm)": null,
+      "Notes": null
+    },
+    "action": "insert",
+    "productCode": "EAMAMFFAS0308501500BA0",
+    "productId": "c9746100-b496-851a-a2af-22541da73115",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "american_standard_dec2026_pricing.xlsx",
+    "sheet": "Kitchen Area",
+    "row": 10,
+    "brandId": "4e3acf32-1e47-4d38-a6bb-417addd52ac0",
+    "companyCode": "FFASB208-501500BF0",
+    "name": "Codie / Simplica Kitchen Mixer",
+    "newPrice": 11500,
+    "details": {
+      "Category": "Kitchen Area",
+      "Sub Category": "Kitchen Mixers",
+      "Series / Collection": "Codie",
+      "Dimensions (mm)": null,
+      "Notes": null
+    },
+    "action": "insert",
+    "productCode": "EAMAMFFASB208501500BF0",
+    "productId": "a8924ba5-b913-809d-a7c8-cdb14d7584d0",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  },
+  {
+    "source": "american_standard_dec2026_pricing.xlsx",
+    "sheet": "Kitchen Area",
+    "row": 11,
+    "brandId": "4e3acf32-1e47-4d38-a6bb-417addd52ac0",
+    "companyCode": "FFAST808-501500BF0",
+    "name": "EasyFLO Kitchen Faucet",
+    "newPrice": 9500,
+    "details": {
+      "Category": "Kitchen Area",
+      "Sub Category": "Kitchen Mixers",
+      "Series / Collection": "Easy flo",
+      "Dimensions (mm)": null,
+      "Notes": null
+    },
+    "action": "insert",
+    "productCode": "EAMAMFFAST808501500BF0",
+    "productId": "63e88edf-9478-84ef-ae26-f66c83a6c9e3",
+    "parentId": "f7940b5e-8d97-43be-b37b-0fd6b56e431a"
+  }
+]

@@ -207,8 +207,8 @@ function oneEditApart(a, b) {
   return a.slice(i + (a.length === b.length ? 1 : 0)) === b.slice(i + 1);
 }
 
-async function seed(queryInterface, { dryRun = false } = {}) {
-  const rows = JSON.parse(await fs.readFile(payloadPath, 'utf8'));
+async function seed(queryInterface, { dryRun = false, rows } = {}) {
+  rows ??= JSON.parse(await fs.readFile(payloadPath, 'utf8'));
   const sequelize = queryInterface.sequelize;
   return sequelize.transaction(async (transaction) => {
     const options = { transaction };
@@ -318,4 +318,7 @@ async function seed(queryInterface, { dryRun = false } = {}) {
   });
 }
 
-module.exports = { workbookRows, planRows, payloadPath, seed };
+module.exports = {
+  workbookRows, planRows, payloadPath, seed, codeAliases, currentPrice,
+  exact, folded, indexProducts, candidatesFor, grohe, american, premium, extras,
+};
