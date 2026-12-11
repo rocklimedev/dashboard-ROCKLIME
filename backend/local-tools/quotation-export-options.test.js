@@ -222,6 +222,18 @@ test('hidden columns render safely and preserve totals and room page labels', as
   };
   const opts = { company: DEFAULTS.company, settings: DEFAULTS.quotation, cover: false };
   const normal = await renderQuotationPdf(data, opts);
+  const { getDocument } =
+    await import('../../frontend-v2/node_modules/pdfjs-dist/legacy/build/pdf.mjs');
+  const pdf = await getDocument({ data: new Uint8Array(normal.buffer), useSystemFonts: true }).promise;
+  try {
+    const summaryPage = normal.pageLabels.indexOf('Quotation summary') + 1;
+    const { items } = await (await pdf.getPage(summaryPage)).getTextContent();
+    const summary = items.map((item) => item.str).join(' ').replace(/\s+/g, '');
+    assert.match(summary, /grandtotal/i);
+    assert.doesNotMatch(summary, /discount|yousave/i);
+  } finally {
+    await pdf.destroy();
+  }
   for (const hidden of [
     ['mrp'],
     ['discount', 'price', 'total'],

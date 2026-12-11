@@ -1109,6 +1109,7 @@ async function renderQuotationPdf(
   pageLabel = template ? 'Quotation summary' : `${documentLabel} summary`;
   // Reserve space for the overview bar at the bottom of the final summary page.
   const summaryBottom = bottom - 62;
+  const showSummaryDiscount = documentLabel === 'Order' && !hidden.has('discount');
   // ---------------- summary ----------------
   y = sectionTitle(newPage(), {
     title: `${documentLabel} summary`,
@@ -1123,7 +1124,9 @@ async function renderQuotationPdf(
       { label: 'Net amount', x: M + 425, w: 90.28, align: 'right' },
     ]
       .map((c, index) => ({ ...c, index }))
-      .filter((c) => !hidden.has([null, 'qty', 'mrp', 'discount', 'total'][c.index]));
+      .filter((c) =>
+        c.index === 3 ? showSummaryDiscount : !hidden.has([null, 'qty', 'mrp', null, 'total'][c.index]),
+      );
     let summaryX = M;
     const available = sc.reduce((sum, c) => sum + c.w, 0);
     for (const c of sc) {
@@ -1144,13 +1147,13 @@ async function renderQuotationPdf(
     for (const g of groups) {
       if (y + 24 > summaryBottom) y = newPage();
       const vals = [g.name, String(g.items), whole(g.mrp), `−${whole(g.discount)}`, whole(g.net)];
-      sc.forEach((c, i) =>
+      sc.forEach((c) =>
         text(doc, vals[c.index], c.x + (c.align === 'left' ? 4 : 0), y + 8, {
           size: 9,
           width: c.w - 4,
           align: c.align,
-          color: i === 3 ? MUTED : INK,
-          bold: i === 4,
+          color: c.index === 3 ? MUTED : INK,
+          bold: c.index === 4,
           lineBreak: false,
           ellipsis: true,
         }),
@@ -1167,7 +1170,7 @@ async function renderQuotationPdf(
     const avg = totals.mrpValue ? Math.round((totals.lineDiscount / totals.mrpValue) * 100) : 0;
     const lines = [
       ...(!hidden.has('mrp') ? [['Total MRP value', whole(totals.mrpValue)]] : []),
-      ...(!hidden.has('discount') && totals.lineDiscount
+      ...(showSummaryDiscount && totals.lineDiscount
         ? [[`Discount (${avg}% average)`, `−${whole(totals.lineDiscount)}`, { color: RED }]]
         : []),
       ...(totals.freight ? [['Freight / installation', whole(totals.freight)]] : []),
@@ -1175,7 +1178,7 @@ async function renderQuotationPdf(
         row.name,
         whole(row.amount),
       ]),
-      ...(Number(quotation.additionalDiscount)
+      ...(documentLabel === 'Order' && Number(quotation.additionalDiscount)
         ? [
             [
               'Additional discount',
@@ -1184,7 +1187,7 @@ async function renderQuotationPdf(
           ]
         : []),
       ...(quotation.flatPrice != null ? [['Flat goods price', whole(totals.goodsValue)]] : []),
-      ...(!hidden.has('discount') && totals.extraDiscountAmount
+      ...(showSummaryDiscount && totals.extraDiscountAmount
         ? [['Extra discount', `−${whole(totals.extraDiscountAmount)}`, { color: RED }]]
         : []),
       ...(totals.taxableRoundingAdjustment
@@ -1322,7 +1325,7 @@ async function renderQuotationPdf(
     text(doc, words, bx - 60, y, { size: 7.5, color: MUTED, width: 296, align: 'right' });
     y += heightOf(doc, words, 296, { size: 7.5 }) + 6;
     const saved = totals.lineDiscount + totals.extraDiscountAmount;
-    if (saved > 0 && !hidden.has('discount') && !hidden.has('mrp')) {
+    if (saved > 0 && showSummaryDiscount && !hidden.has('mrp')) {
       text(doc, `You saved ${whole(saved)} on the MRP of ${whole(totals.mrpValue)}`, bx - 60, y, {
         size: 8,
         bold: true,
