@@ -5,11 +5,11 @@ import { useAuth } from '../context/AuthContext';
 
 import useCan, { useRoles } from '../utils/useCan';
 import { useGetSettingsQuery } from '../api/settingsApi';
-import { appForPath, configuredApps } from '../apps/registry';
+import { dashboardPaths, appForPath, configuredApps, routeRestricted } from '../apps/registry';
 import { ADMIN_ROLES, DEVELOPER_ROLE } from '../apps/registry';
 import AccessDenied from '../concepts/Error/AccessDenied';
 
-const PrivateRoute = ({ requiredPermission, requiredAppPermission, children }) => {
+const PrivateRoute = ({ requiredPermission, requiredAppPermission, routePath, children }) => {
   const { auth, authChecked, isLoadingPermissions } = useAuth();
   const can = useCan();
   const roles = useRoles();
@@ -53,9 +53,29 @@ const PrivateRoute = ({ requiredPermission, requiredAppPermission, children }) =
       </div>
     );
   }
-  const item = app?.items?.find(({ to }) => to === location.pathname + location.search) ||
-    app?.items?.find(({ to }) => to === location.pathname);
+  if (routeRestricted(settings?.data?.apps, roles, routePath || location.pathname, location.search))
+    return <AccessDenied />;
+
+  const sectionKey = { inventory: 'inventory', purchase_orders: 'purchase' }[
+    requiredAppPermission?.module
+  ];
+  const item =
+    app?.items?.find(({ to }) => to === location.pathname + location.search) ||
+    app?.items?.find(({ to }) => to === location.pathname) ||
+    app?.items?.find(
+      ({ activePrefix }) => activePrefix && location.pathname.startsWith(activePrefix),
+    ) ||
+    (sectionKey && app?.items?.find(({ settingsKey }) => settingsKey === sectionKey));
   if (app?.locked || item?.locked) return <AccessDenied />;
+
+  // Stock-only staff can open the merged dashboard without product analytics.
+  if (
+    routePath === dashboardPaths.catalogue &&
+    app?.key === 'catalogue' &&
+    !app.stockLocked &&
+    can('inventory', 'view')
+  )
+    return children || <Outlet />;
 
   // Every inside route needs app view access, even if its page action is granted.
   if (requiredAppPermission && !can(requiredAppPermission.module, 'view')) {

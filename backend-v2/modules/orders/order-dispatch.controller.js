@@ -13,6 +13,8 @@ const { Quotation, Order, Customer, OrderDispatch, OrderActivity } = require('..
 const ADMIN_USER_ID = process.env.ADMIN_USER_ID || null;
 const stock = require('../stock/stock.service');
 
+const deliveryStatus = require('./delivery-status');
+
 const sendErrorResponse = (res, status, message, details = null) => {
   const response = { message };
   if (details) response.details = details;
@@ -183,21 +185,15 @@ exports.createDispatch = async (req, res) => {
 
     const priorDispatches = await OrderDispatch.findAll({
       where: { orderId: order.id },
-      attributes: ['items'],
+      attributes: ['items', 'status'],
       transaction: t,
     });
 
     priorDispatches.push(
       ...(await require('./quotation-dispatch.controller').creditedDispatches(order, t)),
     );
-    const alreadyDispatchedMap = {};
-
-    for (const d of priorDispatches) {
-      for (const it of d.items || []) {
-        alreadyDispatchedMap[it.productId] =
-          (alreadyDispatchedMap[it.productId] || 0) + Number(it.quantity);
-      }
-    }
+    const { remainingLines, orderProductSelection, asList } = require('./dispatch-document');
+    const pending = remainingLines(orderProducts, priorDispatches);
 
     // -------------------------------------------------------
     // VALIDATE DISPATCH ITEMS
@@ -221,31 +217,8 @@ exports.createDispatch = async (req, res) => {
       }
       mergedItems.set(productId, (mergedItems.get(productId) || 0) + quantity);
     }
-    for (const [productId, quantity] of mergedItems) {
-      const qty = quantity;
-      const orderedLine = orderProducts.find((p) => (p.productId || p.id) === productId);
-
-      if (!orderedLine) {
-        await t.rollback();
-
-        return sendErrorResponse(res, 400, `Product ${productId} is not part of this order`);
-      }
-
-      const orderedQty = Number(orderedLine.quantity) || 0;
-      const alreadyDispatched = alreadyDispatchedMap[productId] || 0;
-
-      const remaining = orderedQty - alreadyDispatched;
-
-      if (qty > remaining) {
-        await t.rollback();
-
-        return sendErrorResponse(
-          res,
-          400,
-          `Cannot dispatch ${qty} of "${orderedLine.name}". Only ${remaining} remaining (ordered ${orderedQty}, already dispatched ${alreadyDispatched}).`,
-        );
-      }
-
+    for (const { line: orderedLine, quantity: qty } of orderProductSelection(pending, mergedItems)) {
+      const productId = orderedLine.productId;
       const unitPrice = Number(orderedLine.price) || 0;
 
       dispatchItems.push({
@@ -273,11 +246,10 @@ exports.createDispatch = async (req, res) => {
     if (order.quotationId) {
       const source = await Quotation.findByPk(order.quotationId, { transaction: t });
       const { quotationHistory } = require('./quotation-dispatch.controller');
-      const { asList, remainingLines, selectDispatchItems } = require('./dispatch-document');
-      const quotedIds = new Set(asList(source?.products).map((p) => p.productId));
-      const quotedItems = dispatchItems.filter((p) => quotedIds.has(p.productId));
-      if (source && quotedItems.length)
-        selectDispatchItems(
+      const quotedIds = new Set(asList(source?.products).map((p) => p.productId || p.id));
+      const quotedItems = new Map([...mergedItems].filter(([id]) => quotedIds.has(id)));
+      if (source && quotedItems.size)
+        orderProductSelection(
           remainingLines(source.products, await quotationHistory(source.quotationId, t)),
           quotedItems,
         );
@@ -328,23 +300,9 @@ exports.createDispatch = async (req, res) => {
     // CALCULATE NEW STATUS
     // -------------------------------------------------------
 
-    const combinedDispatchedMap = {
-      ...alreadyDispatchedMap,
-    };
-
-    for (const it of dispatchItems) {
-      combinedDispatchedMap[it.productId] =
-        (combinedDispatchedMap[it.productId] || 0) + it.quantity;
-    }
-
-    const totalOrderedQty = orderProducts.reduce((s, p) => s + (Number(p.quantity) || 0), 0);
-
-    const totalDispatchedQtyAfter = Object.values(combinedDispatchedMap).reduce((s, v) => s + v, 0);
-
     const oldStatus = order.status;
-
-    const newStatus =
-      totalDispatchedQtyAfter >= totalOrderedQty ? 'DISPATCHED' : 'PARTIALLY_DISPATCHED';
+    const remainingBefore = pending.reduce((sum, line) => sum + line.remaining, 0);
+    const newStatus = totalQuantity === remainingBefore ? 'DISPATCHED' : 'PARTIALLY_DISPATCHED';
 
     // -------------------------------------------------------
     // MIRROR LATEST DOCS ONTO THE ORDER
@@ -473,7 +431,7 @@ exports.createDispatch = async (req, res) => {
       await t.rollback();
     } catch (_) {}
 
-    return sendErrorResponse(res, err.status || 500, 'Failed to create dispatch', err.message);
+    return sendErrorResponse(res, err.status || 500, err.status === 400 ? err.message : 'Failed to create dispatch', err.message);
   }
 };
 // ─────────────────────────────────────────────────────────────
@@ -1882,11 +1840,7 @@ exports.markDispatchDelivered = async (req, res) => {
         );
         const live = own.concat(credited).filter((d) => d.status !== 'RETURNED');
         const needs = await stock.orderNeeds(linked);
-        const complete =
-          needs.length &&
-          needs.every((n) => n.needed === 0) &&
-          live.every((d) => d.status === 'DELIVERED');
-        await linked.update({ status: complete ? 'DELIVERED' : 'PARTIALLY_DELIVERED' });
+        await linked.update({ status: deliveryStatus(needs, live) });
       }
       return res.json({ message: 'Marked delivered', dispatch });
     }
@@ -1895,13 +1849,10 @@ exports.markDispatchDelivered = async (req, res) => {
     all.push(...(await require('./quotation-dispatch.controller').creditedDispatches(order)));
     const live = all.filter((d) => d.status !== 'RETURNED');
     const needs = await stock.orderNeeds(order);
-    const fullyDispatched = needs.length > 0 && needs.every((n) => n.needed === 0);
-    const allDelivered = live.length > 0 && live.every((d) => d.status === 'DELIVERED');
     const oldStatus = order.status;
-    let next = oldStatus;
-    if (allDelivered && fullyDispatched) next = 'DELIVERED';
-    else if (['DISPATCHED', 'PARTIALLY_DISPATCHED', 'PARTIALLY_DELIVERED'].includes(oldStatus))
-      next = 'PARTIALLY_DELIVERED';
+    const next = ['DISPATCHED', 'PARTIALLY_DISPATCHED', 'PARTIALLY_DELIVERED'].includes(oldStatus)
+      ? deliveryStatus(needs, live)
+      : oldStatus;
     if (next !== oldStatus) {
       order.status = next;
       await order.save();
@@ -1940,6 +1891,22 @@ exports.pickList = async (req, res) => {
     return res.send(buffer);
   } catch (err) {
     return sendErrorResponse(res, err.status || 500, err.message || 'Could not make the pick list');
+  }
+};
+
+exports.dispatchList = async (req, res) => {
+  try {
+    const order = await Order.findByPk(req.params.id);
+    if (!order) return sendErrorResponse(res, 404, 'Order not found');
+    const { buildDispatchList } = require('./dispatch-list');
+    const buffer = await buildDispatchList(order);
+    res.type('application/pdf');
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Content-Disposition', 'attachment; filename="DispatchList.pdf"');
+    return res.send(buffer);
+  } catch (err) {
+    console.error('dispatchList', err);
+    return sendErrorResponse(res, 500, 'Could not generate the dispatch list');
   }
 };
 

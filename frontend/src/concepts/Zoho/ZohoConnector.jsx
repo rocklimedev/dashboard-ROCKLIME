@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Alert, Button, Card, Col, Descriptions, Modal, Row, Select, Space, Switch, Tag, Typography } from 'antd';
 import { toast } from 'sonner';
-import { ApiOutlined, CloudSyncOutlined } from '@ant-design/icons';
+import { ApiOutlined, CloudSyncOutlined } from '../../components/Common/AppIcons.js';
 import { useDispatch } from 'react-redux';
 import {
   useGetZohoStatusQuery,

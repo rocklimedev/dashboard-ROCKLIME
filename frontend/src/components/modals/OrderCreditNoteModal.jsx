@@ -4,7 +4,7 @@ import './OrderCreditNoteModal.styles.css';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Upload, Button, InputNumber, Table, Typography, Divider, Alert, Tag } from 'antd';
 import { toast } from 'sonner';
-import { UploadOutlined, FileTextOutlined, RollbackOutlined } from '@ant-design/icons';
+import { UploadOutlined, FileTextOutlined, RollbackOutlined } from '../Common/AppIcons.js';
 
 import {
   useCreateCreditNoteMutation,

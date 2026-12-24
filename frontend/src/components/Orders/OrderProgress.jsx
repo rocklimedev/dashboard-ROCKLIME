@@ -25,7 +25,7 @@ function nextNeeds(order, { remainingQty, due }) {
   if (s === 'DRAFT') return ['Confirm the order (set it to Preparing) to reserve stock.'];
   if (['PREPARING', 'CHECKING', 'INVOICE'].includes(s) && remainingQty > 0)
     out.push(`${remainingQty} item(s) still to dispatch.`);
-  if (['PARTIALLY_DISPATCHED'].includes(s) && remainingQty > 0)
+  if (['PARTIALLY_DISPATCHED', 'PARTIALLY_DELIVERED'].includes(s) && remainingQty > 0)
     out.push(`${remainingQty} item(s) still to dispatch.`);
   if (['DISPATCHED', 'PARTIALLY_DELIVERED'].includes(s))
     out.push('Mark each dispatch delivered once the customer receives it.');

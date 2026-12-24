@@ -2,7 +2,7 @@ import './OrderStockPanel.styles.css';
 import { useState } from 'react';
 import { Alert, Button, Card, Progress, Space, Table, Tag, Tooltip, Typography } from 'antd';
 import { toast } from 'sonner';
-import { InboxOutlined, ReloadOutlined } from '@ant-design/icons';
+import { InboxOutlined, ReloadOutlined } from '../Common/AppIcons.js';
 import { useGetOrderStockQuery, useResyncOrderStockMutation } from '../../api/stockApi';
 import ProductStockDrawer from './ProductStockDrawer';
 import { fmtQty } from './stockLabels';

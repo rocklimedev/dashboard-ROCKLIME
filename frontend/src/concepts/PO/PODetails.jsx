@@ -12,7 +12,7 @@ import {
   FileExcelOutlined,
   EditOutlined,
   WhatsAppOutlined,
-} from '@ant-design/icons';
+} from '../../components/Common/AppIcons.js';
 import dayjs from 'dayjs';
 import { Helmet } from 'react-helmet';
 import { useGetPurchaseOrderByIdQuery } from '../../api/poApi';

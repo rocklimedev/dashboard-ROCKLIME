@@ -1,6 +1,6 @@
 import './DocumentExportOptions.styles.css';
 import { Button, Checkbox, Divider, Dropdown, Typography } from 'antd';
-import { SettingOutlined, ArrowUpOutlined, ArrowDownOutlined } from '@ant-design/icons';
+import { SettingOutlined, ArrowUpOutlined, ArrowDownOutlined } from '../Common/AppIcons.js';
 const { Text } = Typography;
 export default function DocumentExportOptions({
   exportOptions,

@@ -1,3 +1,4 @@
+import { recordProps } from './recordProps.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import test from 'node:test';
@@ -15,7 +16,7 @@ const toastUrl = moduleUrl(
   'export const errors=[];export const toast={error:(value)=>errors.push(value)};',
 );
 const iconUrl = moduleUrl(
-  'export const SearchOutlined="search-icon",DownloadOutlined="download-icon";',
+  'export const MoreOutlined="more", SearchOutlined="search-icon",DownloadOutlined="download-icon";',
 );
 const xlsxUrl = moduleUrl(
   'export const calls=[];export const utils={book_new:()=>({}),json_to_sheet:(rows)=>rows,book_append_sheet:()=>{}};export function writeFile(book,name){if(name==="fail.xlsx")throw Error("failure");calls.push(name);}',
@@ -34,7 +35,7 @@ const compile = async (name, extra = {}) => {
   const aliases = {
     antd: antUrl,
     sonner: toastUrl,
-    '@ant-design/icons': iconUrl,
+    './AppIcons.js': iconUrl,
     xlsx: xlsxUrl,
     jspdf: pdfUrl,
     'jspdf-autotable': tableUrl,
@@ -183,4 +184,63 @@ test('failed exports show an actionable error instead of rejecting the event han
     key: 'excel',
   });
   assert.deepEqual((await import(toastUrl)).errors, ['Export failed. Please try again.']);
+});
+
+const { default: RecordActions } = await import(await compile('./RecordActions.jsx'));
+
+test('record actions ignore unavailable entries and dividers when choosing a control', () => {
+  const divider = { type: 'divider' };
+  const calls = [];
+  const action = { key: 'edit', label: 'Edit', icon: 'edit' };
+  assert.equal(RecordActions({ items: [false, divider] }), null);
+  const button = RecordActions({
+    items: [false, divider, action],
+    onClick: ({ key }) => calls.push(key),
+  });
+  assert.equal(button.type, 'button');
+  button.props.onClick({});
+  assert.deepEqual(calls, ['edit']);
+  const link = { key: 'source', label: 'Source' };
+  assert.equal(RecordActions({ items: [link] }), 'Source');
+  assert.equal(RecordActions({ items: [action, divider, link] }).type, 'dropdown');
+  const danger = RecordActions({
+    items: [{ ...action, danger: true, onClick: () => calls.push('delete') }],
+  });
+  assert.equal(danger.props.danger, true);
+  danger.props.onClick({});
+  assert.deepEqual(calls, ['edit', 'delete']);
+});
+
+test('records open from ordinary clicks and keyboard, leaving nested controls and portals alone', () => {
+  let count = 0;
+  const props = recordProps(() => count++);
+  const row = { contains: (target) => !target.portal };
+  const click = (control, portal = false) =>
+    props.onClick({
+      currentTarget: row,
+      target: { portal, closest: (selector) => control && selector.includes(control) },
+    });
+  const old = globalThis.window;
+  try {
+    globalThis.window = { getSelection: () => '' };
+    click(null);
+    click('button');
+    click('input');
+    click('[data-record-control]');
+    click(null, true);
+    globalThis.window.getSelection = () => 'selected text';
+    click(null);
+  } finally {
+    if (old === undefined) delete globalThis.window;
+    else globalThis.window = old;
+  }
+  assert.equal(count, 1);
+  const key = (target, key) =>
+    props.onKeyDown({ target, currentTarget: row, key, preventDefault() {} });
+  key({}, 'Enter');
+  key(row, 'Tab');
+  key(row, 'Enter');
+  key(row, ' ');
+  assert.equal(count, 3);
+  assert.deepEqual(recordProps(null), {});
 });

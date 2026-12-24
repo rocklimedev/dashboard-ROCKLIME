@@ -1,25 +1,15 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import {
-  Alert,
-  Button,
-  Card,
-  Empty,
-  Input,
-  Segmented,
-  Space,
-  Table,
-  Tabs,
-  Tag,
-  Typography,
-} from 'antd';
-import { ArrowLeftOutlined, SearchOutlined } from '@ant-design/icons';
+import { Alert, Button, Empty, Segmented, Space, Table, Tabs, Tag, Typography } from 'antd';
+import { ArrowLeftOutlined } from '../../components/Common/AppIcons.js';
 import { Helmet } from 'react-helmet';
 import { useGetQuotationByIdQuery } from '../../api/quotationApi';
 import Loader from '../../components/Common/Loader';
 import { quotationSheets } from '../../components/Quotation/hooks/quotationWorkbook';
 import { isOptional } from '../../utils/quotationMath';
-import './QuotationOverview.styles.css';
+import PageHeader from '../../components/Common/PageHeader';
+import ListToolbar from '../../components/Common/ListToolbar';
+import ListPagination from '../../components/Common/ListPagination';
 
 const asList = (value) => {
   try {
@@ -37,6 +27,7 @@ export default function QuotationOverview() {
   const [mode, setMode] = useState('room');
   const [selected, setSelected] = useState('all');
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const register = useMemo(() => {
     try {
       const products = asList(quotation?.products || quotation?.items);
@@ -88,6 +79,8 @@ export default function QuotationOverview() {
         .includes(query),
     ),
   );
+  const current = Math.min(page, Math.ceil(filtered.length / pageSize) || 1);
+  const start = (current - 1) * pageSize;
   const columns = [
     {
       title: 'Product',
@@ -122,54 +115,75 @@ export default function QuotationOverview() {
   return (
     <div className="page-wrapper">
       <div className="content">
-        <div className="quotation-overview">
-          <Helmet>
-            <title>Quotation overview</title>
-          </Helmet>
-          <div className="quotation-overview__header">
-            <div>
-              <Typography.Text type="secondary">QUOTATION OVERVIEW</Typography.Text>
-              <Typography.Title level={2}>
-                {quotation?.reference_number || 'Quotation'}
-              </Typography.Title>
-              <Typography.Text type="secondary">
-                Find products and their assigned rooms and floors.
-              </Typography.Text>
-            </div>
-            <Link to={`/quotation/${id}`}>
-              <Button icon={<ArrowLeftOutlined />}>Quotation details</Button>
+        <Helmet>
+          <title>Quotation overview</title>
+        </Helmet>
+        <PageHeader
+          title={
+            quotation?.reference_number
+              ? 'Quotation overview · ' + quotation.reference_number
+              : 'Quotation overview'
+          }
+          subtitle={
+            active
+              ? 'Quantities reflect the selected location.'
+              : 'Total quantities by product across all rooms and floors.'
+          }
+          extra={
+            <Link
+              className="btn btn-outline-secondary d-inline-flex align-items-center gap-2"
+              to={`/quotation/${id}`}
+            >
+              <ArrowLeftOutlined />
+              Quotation details
             </Link>
-          </div>
-          {isLoading ? (
-            <Loader />
-          ) : error ? (
-            <Alert
-              type="error"
-              showIcon
-              message="Could not load quotation"
-              action={<Button onClick={refetch}>Retry</Button>}
+          }
+        />
+        {isLoading ? (
+          <Loader />
+        ) : error ? (
+          <Alert
+            type="error"
+            showIcon
+            message="Could not load quotation"
+            action={<Button onClick={refetch}>Retry</Button>}
+          />
+        ) : register.error ? (
+          <Alert
+            type="error"
+            showIcon
+            message="Could not build location overview"
+            description={register.error}
+          />
+        ) : (
+          <div className="card-body">
+            <Tabs
+              activeKey={active?.id || 'all'}
+              onChange={(value) => {
+                setSelected(value);
+                setPage(1);
+              }}
+              items={[
+                { key: 'all', label: 'All products' },
+                ...groups.map((group) => ({
+                  key: group.id,
+                  label: group.label.replace(/^(Room|Floor) · /, ''),
+                })),
+              ]}
             />
-          ) : register.error ? (
-            <Alert
-              type="error"
-              showIcon
-              message="Could not build location overview"
-              description={register.error}
-            />
-          ) : (
-            <Card>
-              <div className="quotation-overview__controls">
-                <Input
-                  aria-label="Search quotation products, codes, rooms or floors"
-                  placeholder="Search products, codes, rooms or floors…"
-                  prefix={<SearchOutlined />}
-                  allowClear
-                  value={search}
-                  onChange={(event) => {
-                    setSearch(event.target.value);
-                    setPage(1);
-                  }}
-                />
+
+            <ListToolbar
+              exportTitle="Quotation products"
+              search={{
+                placeholder: 'Search products, codes, rooms or floors',
+                allowClear: true,
+                value: search,
+                onChange: (event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                },
+              }}
+              actions={
                 <Segmented
                   aria-label="Group by location"
                   options={[
@@ -183,52 +197,38 @@ export default function QuotationOverview() {
                     setPage(1);
                   }}
                 />
-              </div>
-              <Tabs
-                activeKey={active?.id || 'all'}
-                onChange={(value) => {
-                  setSelected(value);
-                  setPage(1);
-                }}
-                items={[
-                  { key: 'all', label: 'All products' },
-                  ...groups.map((group) => ({
-                    key: group.id,
-                    label: group.label.replace(/^(Room|Floor) · /, ''),
-                  })),
-                ]}
-              />
-              <Typography.Paragraph type="secondary">
-                {filtered.length} of {rows.length} {active ? 'product allocations' : 'products'} ·{' '}
-                {active
-                  ? 'Quantities reflect the selected location.'
-                  : 'Each quotation product is shown once with its total quantity.'}{' '}
-                Optional products are marked separately.
-              </Typography.Paragraph>
-              <Table
-                columns={columns}
-                dataSource={filtered}
-                scroll={{ x: 950 }}
-                pagination={{
-                  current: page,
-                  onChange: setPage,
-                  pageSize: 20,
-                  showSizeChanger: false,
-                  hideOnSinglePage: true,
-                }}
-                locale={{
-                  emptyText: (
-                    <Empty
-                      description={
-                        query ? 'No products match your search' : 'No products in this quotation'
-                      }
-                    />
-                  ),
-                }}
-              />
-            </Card>
-          )}
-        </div>
+              }
+            />
+            <Table
+              className="erp-list-table"
+              columns={columns}
+              dataSource={filtered.slice(start, start + pageSize)}
+              size="middle"
+              scroll={{ x: 950 }}
+              pagination={false}
+              locale={{
+                emptyText: (
+                  <Empty
+                    description={
+                      query ? 'No products match your search' : 'No products in this quotation'
+                    }
+                  />
+                ),
+              }}
+            />
+            <ListPagination
+              itemLabel={active ? 'product allocations' : 'products'}
+              current={current}
+              pageSize={pageSize}
+              total={filtered.length}
+              showSizeChanger
+              onChange={(next, size) => {
+                setPage(next);
+                setPageSize(size);
+              }}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

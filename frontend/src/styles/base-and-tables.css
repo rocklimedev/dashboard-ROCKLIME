@@ -272,3 +272,95 @@ body {
 .pagination button:hover:not(:disabled) {
   background-color: var(--fv2-color-f0f0f0);
 }
+
+/* Apply to the Ant Table wrapper or directly to a native list table. */
+.erp-list-table {
+  --list-rule: var(--fv2-color-e2e8f0, #e2e8f0);
+  --list-heading: var(--fv2-color-f8fafc, #f8fafc);
+  --list-hover: var(--fv2-color-f1f5f9, #f1f5f9);
+  --list-padding: 11px 14px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.erp-list-table.ant-table-wrapper .ant-table-container,
+table.table.erp-list-table {
+  border: 1px solid var(--list-rule);
+  border-radius: 10px;
+  background: var(--fv2-color-fff, white);
+}
+
+table.table.erp-list-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  --bs-table-hover-bg: var(--list-hover);
+  --bs-table-hover-color: inherit;
+}
+
+.erp-list-table.ant-table-wrapper .ant-table-container .ant-table-content,
+.erp-list-table.ant-table-wrapper .ant-table-container .ant-table-body {
+  overscroll-behavior-inline: contain;
+}
+
+.erp-list-table.ant-table-wrapper .ant-table-container .ant-table-thead > tr > .ant-table-cell,
+table.table.erp-list-table > thead > tr > th {
+  background: var(--list-heading);
+  color: var(--fv2-color-475569, #475569);
+  font-size: var(--fv2-font-13px, 13px);
+  font-weight: 600;
+  line-height: 1.4;
+  padding: var(--list-padding);
+  vertical-align: middle;
+  border-bottom: 1px solid var(--list-rule);
+}
+
+.erp-list-table.ant-table-wrapper .ant-table-thead > tr > th.ant-table-column-sort,
+.erp-list-table.ant-table-wrapper .ant-table-thead > tr > th.ant-table-column-has-sorters:hover {
+  background: var(--list-hover);
+}
+
+.erp-list-table.ant-table-wrapper .ant-table-tbody > tr.ant-table-row > .ant-table-cell,
+table.table.erp-list-table > tbody > tr > :is(th, td) {
+  font-size: var(--fv2-font-14px, 14px);
+  line-height: 1.5;
+  vertical-align: middle;
+  padding: var(--list-padding);
+  border-bottom: 1px solid var(--list-rule);
+}
+
+.erp-list-table.ant-table-wrapper .ant-table-tbody > tr.ant-table-row:last-child > .ant-table-cell,
+table.table.erp-list-table > tbody > tr:last-child > :is(th, td) {
+  border-bottom: 0;
+}
+
+.erp-list-table.ant-table-wrapper .ant-table-tbody > tr.ant-table-row:not(.ant-table-row-selected) > td.ant-table-cell-row-hover,
+table.table.erp-list-table.table-hover > tbody > tr:hover > * {
+  background-color: var(--list-hover);
+}
+
+table.table.erp-list-table > thead > tr:first-child > th:first-child {
+  border-start-start-radius: 9px;
+}
+
+table.table.erp-list-table > thead > tr:first-child > th:last-child {
+  border-start-end-radius: 9px;
+}
+
+.erp-list-table.ant-table-wrapper .ant-table-pagination {
+  margin: 16px 0 0;
+  row-gap: 8px;
+}
+
+@media (max-width: 767px) {
+  .erp-list-table {
+    --list-padding: 9px 10px;
+  }
+}
+
+[data-open-record] {
+  cursor: pointer;
+}
+[data-open-record]:focus-visible {
+  outline: 2px solid var(--fv2-color-e31e24, #e31e24);
+  outline-offset: -2px;
+}

@@ -3,7 +3,7 @@ import './ForgotPassword.styles.css';
 import React, { useState, useEffect } from 'react';
 import { useForgotPasswordMutation } from '../../api/authApi';
 import logo from '../../assets/img/logo.png';
-import { MailOutlined } from '@ant-design/icons';
+import { MailOutlined } from '../../components/Common/AppIcons.js';
 import { toast } from 'sonner';
 
 const ForgotPassword = () => {

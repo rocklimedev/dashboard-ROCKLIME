@@ -1,3 +1,4 @@
+const { operationalReferences, readable } = require('./productReferenceSources');
 const { Op } = require('sequelize');
 
 function parseItems(value) {
@@ -12,7 +13,9 @@ function parseItems(value) {
 }
 
 function makeReference(type, doc, items, productId, { includeEmpty = false } = {}) {
-  const lines = parseItems(items).filter((p) => String(p?.productId) === productId);
+  const lines = parseItems(items).filter(
+    (p) => String(p?.productId || p?.id || p?.product_id) === productId,
+  );
   if (!lines.length && !includeEmpty) return null;
   const id = type === 'quotation' ? doc.quotationId : doc.id;
   const paths = {
@@ -25,16 +28,19 @@ function makeReference(type, doc, items, productId, { includeEmpty = false } = {
     key: `${type}:${id}`,
     type,
     id,
-    number: doc.reference_number || doc.orderNo || doc.poNumber || doc.fgsNumber || id,
+    number:
+      [doc.reference_number, doc.orderNo, doc.poNumber, doc.fgsNumber]
+        .map(readable)
+        .find(Boolean) || '',
     date: doc.quotation_date || doc.orderDate || doc.createdAt,
     status: doc.status || '—',
-    party: doc.customer?.name || doc.vendor?.vendorName || '—',
+    party: readable(doc.customer?.name || doc.vendor?.vendorName),
     href: `/${paths[type]}/${encodeURIComponent(id)}`,
     quantity: lines.length
       ? lines.reduce((sum, p) => sum + (Number(p.quantity ?? p.qty) || 0), 0)
       : null,
     lines: lines.map((p) => ({
-      name: p.name || p.productName,
+      name: readable(p.name || p.productName),
       quantity: Number(p.quantity ?? p.qty) || 0,
       price: p.unitPrice ?? p.price ?? p.sellingPrice ?? null,
       discount: p.discount ?? 0,
@@ -113,7 +119,7 @@ async function loadReferences(deps, productId, groups) {
       if (!records?.length) return [];
       const ids = records.map((record) => record.id);
       const [itemDocs, documents] = await Promise.all([
-        source.items.find({ [source.itemId]: { $in: ids }, 'items.productId': productId }).lean(),
+        source.items.find({ [source.itemId]: { $in: ids } }).lean(),
         source.model.findAll({
           where: { [source.id]: { [Op.in]: ids } },
           include: source.snapshot
@@ -121,40 +127,69 @@ async function loadReferences(deps, productId, groups) {
             : [{ model: Vendor, as: 'vendor', attributes: ['vendorName'] }],
         }),
       ]);
-      const byId = new Map(itemDocs.map((d) => [String(d[source.itemId]), d.items]));
-      return documents.map((record) => {
+
+      const byId = new Map();
+      for (const item of itemDocs) {
+        const id = String(item[source.itemId]);
+        if (!byId.has(id)) byId.set(id, []);
+        byId.get(id).push(...parseItems(item.items));
+      }
+      const references = [];
+      const historical = new Map();
+      for (const record of documents) {
         const doc = record.toJSON();
-        const snapshot = parseItems(doc.products);
         const id = String(doc[source.id]);
-        const reference = makeReference(
-          source.type,
-          doc,
-          source.snapshot && snapshot.length ? snapshot : byId.get(id),
-          productId,
-          { includeEmpty: true },
-        );
-        return [`${source.category}:${id}`, reference];
-      });
+        const snapshot = parseItems(doc.products);
+        const current =
+          makeReference(source.type, doc, snapshot, productId) ||
+          makeReference(source.type, doc, byId.get(id), productId);
+        if (current) references.push(current);
+        else if (source.type === 'quotation') {
+          const related = [...snapshot, ...(byId.get(id) || [])].some(
+            (line) => line?.parentProductId === productId || line?.isOptionFor === productId,
+          );
+          if (related)
+            references.push({
+              ...makeReference(source.type, doc, [], productId, { includeEmpty: true }),
+              detail: 'Parent of an option',
+            });
+          else historical.set(id, doc);
+        }
+      }
+      if (historical.size && deps.QuotationVersion) {
+        const versions = await deps.QuotationVersion.find({
+          quotationId: { $in: [...historical.keys()] },
+          $or: [
+            'quotationItems.productId',
+            'quotationData.products.productId',
+            'quotationData.products.id',
+          ].map((key) => ({ [key]: productId })),
+        })
+          .sort({ version: -1 })
+          .lean();
+        for (const version of versions) {
+          const doc = historical.get(version.quotationId);
+          if (!doc) continue;
+          const ref =
+            makeReference('quotation', doc, version.quotationItems, productId) ||
+            makeReference('quotation', doc, version.quotationData?.products, productId);
+          if (ref) {
+            references.push({
+              ...ref,
+              detail: 'Previous version ' + version.version,
+              date: version.updatedAt || ref.date,
+            });
+            historical.delete(version.quotationId);
+          }
+        }
+      }
+      return references.filter((r) => r.number);
     }),
   );
-  const details = new Map(results.flat());
-  const types = new Map(sources.map(({ category, type }) => [category, type]));
-  return groups
-    .flatMap(({ category, label, records }) =>
-      records.map((record) => {
-        const key = `${category}:${record.id}`;
-        return {
-          key,
-          id: record.id,
-          type: types.get(category) || category,
-          number: record.label,
-          lines: [],
-          ...details.get(key),
-          typeLabel: label,
-        };
-      }),
-    )
-    .sort((a, b) => (new Date(b.date).getTime() || 0) - (new Date(a.date).getTime() || 0));
+  const operational = await operationalReferences(deps, productId, groupsByCategory);
+  return [...results.flat(), ...operational].sort(
+    (a, b) => (new Date(b.date).getTime() || 0) - (new Date(a.date).getTime() || 0),
+  );
 }
 
 module.exports = { parseItems, makeReference, loadReferences };

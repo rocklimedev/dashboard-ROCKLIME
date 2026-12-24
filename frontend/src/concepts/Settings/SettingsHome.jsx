@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import PageHeader from '../../components/Common/PageHeader';
 import useApps from '../../apps/useApps';
 
-
 export default function SettingsHome() {
   const sections = useApps().find((app) => app.key === 'settings')?.items || [];
   return (

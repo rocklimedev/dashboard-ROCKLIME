@@ -53,7 +53,7 @@ const Product = () => {
         slug: bpc.slug,
         image,
         alt: `${bpc.name} products`,
-        url: `/category-selector/${bpc.id}`,
+        url: `/catalogue/${bpc.id}`,
       };
     });
   }, [bpcList]);

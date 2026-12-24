@@ -18,28 +18,6 @@
   justify-content: center;
 }
 
-:is(#fv2-style-priority, .fv2-productdetails-bee6010100) {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-}
-
-:is(#fv2-style-priority, .fv2-productdetails-8ab571a07a) {
-  border-color: var(--fv2-color-1890ff);
-  color: var(--fv2-color-1890ff);
-}
-
-:is(#fv2-style-priority, .fv2-productdetails-14567f87dd) {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin: 8px 0 12px;
-}
-
-:is(#fv2-style-priority, .fv2-productdetails-5a2f72b20c) {
-  background-color: var(--fv2-color-e31e24);
-}
-
 :is(#fv2-style-priority, .fv2-productdetails-d8feae884f) {
   width: 100%;
   height: 80px;

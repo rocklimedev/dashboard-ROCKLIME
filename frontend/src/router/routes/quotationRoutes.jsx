@@ -1,6 +1,6 @@
 import { lazy } from 'react';
 // src/routes/quotationRoutes.js
-import { FaTags } from 'react-icons/fa';
+import { FaTags } from '../../components/Common/AppIcons.js';
 const AddQuotation = lazy(() => import('../../concepts/Quotation/AddQuntation'));
 const NewQuotationsDetails = lazy(() => import('../../concepts/Quotation/NewQuotationDetails'));
 const QuotationOverview = lazy(() => import('../../concepts/Quotation/QuotationOverview'));

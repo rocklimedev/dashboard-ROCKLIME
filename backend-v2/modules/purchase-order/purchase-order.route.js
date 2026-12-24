@@ -58,13 +58,15 @@ router.post('/:id/share', async (req, res) => {
 });
 
 // The purchase order PDF (Chhabra Marble format)
-router.get('/:id/pdf', async (req, res) => {
+router.get(['/:id/pdf', '/:id/receipts/:receiptId/pdf'], async (req, res) => {
   try {
-    const { buildPoPdf } = require('./po-pdf');
-    const { buffer, filename } = await buildPoPdf(
-      req.params.id,
-      req.query.exportOptions ? JSON.parse(req.query.exportOptions) : {},
-    );
+    const { buildPoPdf, buildGrnPdf } = require('./po-pdf');
+    const { buffer, filename } = req.params.receiptId
+      ? await buildGrnPdf(req.params.id, req.params.receiptId)
+      : await buildPoPdf(
+          req.params.id,
+          req.query.exportOptions ? JSON.parse(req.query.exportOptions) : {},
+        );
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader(
       'Content-Disposition',

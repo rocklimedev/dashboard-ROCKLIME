@@ -18,11 +18,12 @@ const DataTable = ({ title, columns, dataSource, isLoading, error, rowKey }) => 
         />
       ) : (
         <Table
+          scroll={{ x: 'max-content' }}
           columns={columns}
           dataSource={dataSource || []}
           rowKey={rowKey}
           pagination={{ pageSize: 5 }}
-          className="profile-table"
+          className="erp-list-table profile-table"
         />
       )}
     </div>

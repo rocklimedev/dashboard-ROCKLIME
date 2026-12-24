@@ -1,6 +1,6 @@
 import { lazy } from 'react';
 // src/routes/errorRoutes.js
-import { FaExclamationCircle } from 'react-icons/fa';
+import { FaExclamationCircle } from '../../components/Common/AppIcons.js';
 const NoAccess = lazy(() => import('../../concepts/Error/NoAccess'));
 const Error404 = lazy(() => import('../../concepts/Error/Error404'));
 import AccessDenied from '../../concepts/Error/AccessDenied';

@@ -1,6 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rows, chatId, chatName, preview, unread, initials } from './cliqHelpers.js';
+import {
+  cliqViewer,
+  isOutgoing,
+  rows,
+  chatId,
+  chatName,
+  preview,
+  unread,
+  initials,
+} from './cliqHelpers.js';
 
 test('Cliq drawer reads real API lists and conversation metadata', () => {
   const chat = {
@@ -19,4 +28,14 @@ test('Cliq drawer reads real API lists and conversation metadata', () => {
   assert.equal(unread(chat), 2);
   assert.equal(initials(chatName(chat)), 'RW');
   assert.deepEqual(rows(undefined, 'chats'), []);
+});
+
+test('message direction uses the connected identity, never a display name', () => {
+  const me = cliqViewer([{ id: '27', email_id: 'Me@example.org' }], 'me@example.org');
+  assert.equal(isOutgoing({ sender: { id: 27 } }, me), true);
+  assert.equal(isOutgoing({ sender: { id: 28, name: 'Me' } }, me), false);
+  assert.equal(isOutgoing({ is_mine: false, sender_id: 27 }, me), false);
+  assert.equal(isOutgoing({ from: { email: 'ME@example.org' } }, me), true);
+  assert.equal(isOutgoing({}, cliqViewer([])), false);
+  assert.equal(isOutgoing({ is_self: true }, cliqViewer([])), true);
 });

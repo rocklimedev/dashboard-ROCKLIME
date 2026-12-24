@@ -6,6 +6,7 @@ const router = express.Router();
 router.use(auth);
 
 const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN', 'DEVELOPER'];
+router.use('/document-types', require('../documents/types.route')(ADMIN_ROLES));
 const { mutatePreset } = require('./quotation-presets');
 
 router.get('/quotation-discount-presets', async (req, res, next) => {

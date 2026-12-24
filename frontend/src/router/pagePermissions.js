@@ -1,11 +1,13 @@
 import { APPS } from '../apps/registry';
 
 // Specific routes take priority over the app's general view permission.
+const purchasePath = /^\/(?:purchase-manager|po|cart\/purchase-order)(?:\/|$)/;
 const MODULE_PATHS = [
+  [purchasePath, 'purchase_orders'],
   [/^\/customers?(?:\/|$)/, 'customers'],
   [/^\/roles-permission\/permissions\//, 'permissions'],
-  [/^\/inventory\/(?:products|import|onboard-new-brand)(?:\/|$)/, 'products'],
-  [/^\/orders\/(?:gate-passes|delivery-challans)(?:\/|$)/, 'orders'],
+  [/^\/inventory\/(?:products|pricing|import|onboard-new-brand)(?:\/|$)/, 'products'],
+  [/^\/orders\/(?:gate-passes|credit-notes|delivery-challans)(?:\/|$)/, 'orders'],
   [/^\/fgs(?:\/|$)/, 'field_guided_sheets'],
   [/^\/(?:dispatch|disptach)(?:\/|$)|^\/orders\/dispatch/, 'orders'],
   [/^\/product\/[^/]+\/inventory$|^\/inventory/, 'inventory'],
@@ -14,7 +16,7 @@ const MODULE_PATHS = [
   [/^\/(?:user|users|u)(?:\/|$)/, 'users'],
   [/^\/meta(?:\/|$)/, 'brands'],
   [/^\/categories-keywords(?:\/|$)/, 'categories'],
-  [/^\/store(?:\/|$)|^\/category-selector|^\/bulk-import$/, 'products'],
+  [/^\/store(?:\/|$)|^\/catalogue(?:\/|$)|^\/bulk-import$/, 'products'],
 ];
 
 function owningApp(path) {
@@ -29,6 +31,14 @@ function owningApp(path) {
 }
 
 export function appPermission(path) {
+  if (path === '/inventory/receive' || purchasePath.test(path) || /^\/fgs(?:\/|$)/.test(path))
+    return { module: 'purchase_orders', action: 'view' };
+  if (
+    /^\/inventory(?:\/(?:list|counts|stock-entry|stock-register|stock-workspace)(?:\/|$)|$)/.test(
+      path,
+    )
+  )
+    return { module: 'inventory', action: 'view' };
   if (path === '/accounts') return { module: 'orders', action: 'view' };
   if (/^\/customers?(?:\/|$)/.test(path)) return null;
   const app = owningApp(path);
@@ -40,7 +50,7 @@ export function pagePermission(path) {
   if (/^\/u\/[^/]+(?:\/settings)?$/.test(path)) return null;
   const app = owningApp(path);
   const item = app?.items.find((entry) => !entry.to.includes('?') && entry.to === path);
-  if (app?.developerOnly) return { developerOnly: true };
+  if (app?.developerOnly || item?.developerOnly) return { developerOnly: true };
   if (['/settings/apps', '/roles-permission/apps'].includes(path)) return { adminOnly: true };
   if (item?.adminOnly) return { adminOnly: true };
   const module =
@@ -48,7 +58,10 @@ export function pagePermission(path) {
   if (!module) return null;
   const action = /(?:^|\/)edit(?:\/|$)/.test(path)
     ? 'edit'
-    : /(?:^|\/)add(?:\/|$)/.test(path) || path.startsWith('/cart/') || path === '/orders/gate-passes/new'
+    : /(?:^|\/)add(?:\/|$)/.test(path) ||
+        path.startsWith('/cart/') ||
+        path === '/orders/gate-passes/new' ||
+        path === '/orders/credit-notes/new'
       ? 'write'
       : item?.action || app?.action || 'view';
   return { module, action };

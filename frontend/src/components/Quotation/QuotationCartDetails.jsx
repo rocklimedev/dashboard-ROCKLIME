@@ -1,5 +1,6 @@
+import FlatPriceInput from './FlatPriceInput';
 import './QuotationCartDetails.styles.css';
-import { Button, Collapse, Input, InputNumber, Space, Typography } from 'antd';
+import { Button, Collapse, Input, InputNumber, Select, Space, Typography } from 'antd';
 
 export default function QuotationCartDetails({ data, onChange, items, setItems }) {
   const charges = data.miscellaneousChargeItems || [];
@@ -50,6 +51,26 @@ export default function QuotationCartDetails({ data, onChange, items, setItems }
                   value={data.signatureImage || ''}
                   onChange={(event) => onChange('signatureImage', event.target.value)}
                 />
+              </label>
+              <label>
+                Extra discount
+                <Space.Compact>
+                  <InputNumber
+                    min={0}
+                    aria-label="Quotation extra discount"
+                    value={data.discountAmount || 0}
+                    onChange={(value) => onChange('discountAmount', value ?? 0)}
+                  />
+                  <Select
+                    aria-label="Quotation discount unit"
+                    value={data.discountType || 'fixed'}
+                    options={[
+                      { value: 'fixed', label: 'INR' },
+                      { value: 'percent', label: '%' },
+                    ]}
+                    onChange={(v) => onChange('discountType', v)}
+                  />
+                </Space.Compact>
               </label>
               <Space wrap>
                 <label>
@@ -123,7 +144,7 @@ export default function QuotationCartDetails({ data, onChange, items, setItems }
                   </label>
                   <label>
                     Flat unit price{' '}
-                    <InputNumber
+                    <FlatPriceInput productId={item.productId}
                       min={0}
                       placeholder="No override"
                       value={item.flatPrice ?? null}

@@ -3,7 +3,11 @@ import ModalShell from '../../components/Common/ModalShell';
 import './AddPurchaseOrder.styles.css';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeftOutlined, DeleteOutlined, SearchOutlined } from '@ant-design/icons';
+import {
+  ArrowLeftOutlined,
+  DeleteOutlined,
+  SearchOutlined,
+} from '../../components/Common/AppIcons.js';
 import { Form, Input, Select, Button, Alert, Table, Typography, InputNumber } from 'antd';
 import { toast } from 'sonner';
 import { debounce } from 'lodash';

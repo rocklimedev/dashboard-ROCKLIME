@@ -10,6 +10,7 @@ router.use(auth);
 // "products" permission by HTTP method; stock changes need "inventory" edit.
 router.use(
   guardModule('products', [
+    { path: /^\/pricing\//i, action: 'edit' },
     { path: /^\/inventory-bulk\//, skip: true }, // checks its own permissions
     { method: 'POST', path: /^\/by-ids$/, action: 'view' },
     {
@@ -22,6 +23,7 @@ router.use(
     { method: 'GET', path: /^\/[^/]+\/history$/, module: 'inventory', action: 'view' },
   ]),
 );
+router.use('/pricing', requireDeveloper, require('./pricing.route'));
 router.use('/onboard-brand', require('./brandOnboarding.route'));
 router.use('/inventory-bulk', require('./inventory-bulk.route'));
 

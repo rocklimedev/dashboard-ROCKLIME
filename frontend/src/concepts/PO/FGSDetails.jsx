@@ -7,7 +7,7 @@ import logo from '../../assets/img/logo.png';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import ExcelJS from 'exceljs';
-import { LeftOutlined, PrinterOutlined } from '@ant-design/icons';
+import { LeftOutlined, PrinterOutlined } from '../../components/Common/AppIcons.js';
 import { Helmet } from 'react-helmet';
 import '../../components/Orders/fgs.css'; // You can reuse po.css or create a copy named fgs.css
 import noimage from '../../assets/img/noimg.jpg';

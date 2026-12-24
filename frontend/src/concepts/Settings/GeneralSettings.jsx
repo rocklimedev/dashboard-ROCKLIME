@@ -7,7 +7,12 @@ import { useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { Button, Typography, Space, Tag } from 'antd';
 import { toast } from 'sonner';
-import { MailOutlined, UserDeleteOutlined, EditOutlined } from '@ant-design/icons';
+import {
+  MailOutlined,
+  UserDeleteOutlined,
+  EditOutlined,
+  EyeOutlined,
+} from '../../components/Common/AppIcons.js';
 import { useDeleteUserMutation, useGetProfileQuery } from '../../api/userApi';
 import {
   useResendVerificationEmailMutation,
@@ -18,7 +23,6 @@ import { Link } from 'react-router-dom';
 import PageHeader from '../../components/Common/PageHeader';
 import ChangePasswordModal from '../../components/modals/ChangePasswordModal';
 import './settingsWrapper.css';
-import { EyeOutlined } from '@ant-design/icons';
 const { Title, Text } = Typography;
 
 const GeneralSettings = () => {

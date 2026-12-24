@@ -50,4 +50,4 @@ function productCompanyCode(product, definitions = []) {
   }
   return '';
 }
-module.exports = { productCompanyCode };
+module.exports = { productCompanyCode, COMPANY_CODE_ID };

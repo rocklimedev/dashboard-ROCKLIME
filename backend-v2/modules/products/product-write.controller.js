@@ -1,3 +1,4 @@
+const { normalizeFlatPrice } = require('./flatPrice');
 const {
   sequelize,
   stock,
@@ -62,6 +63,7 @@ exports.createProduct = async (req, res) => {
     // 1. Prepare base product data
     // ────────────────────────────────────────────────
     const productData = {
+      savedFlatPrice: restFields.savedFlatPrice ?? null,
       name: name?.trim() || 'Unnamed Product',
       quantity: parseInt(quantity, 10) || 0,
       images: imageUrls.length > 0 ? imageUrls : [],
@@ -373,6 +375,7 @@ exports.updateProduct = async (req, res) => {
     const isMaster = isMasterInput === 'true' || isMasterInput === true;
 
     let updateData = {
+      savedFlatPrice: restFields.savedFlatPrice,
       name: name?.trim() || product.name,
       product_code: product_code?.trim() || product.product_code,
       images: currentImages,
@@ -702,10 +705,13 @@ exports.batchCreateProducts = async (req, res) => {
       }
 
       try {
+        const savedFlatPrice = normalizeFlatPrice(p.savedFlatPrice ?? p.flatPrice ?? null);
+        if (savedFlatPrice === undefined) throw new Error('Invalid flat price');
         const product = await Product.create(
           {
             name: p.name.trim(),
             product_code: p.product_code.trim(),
+            savedFlatPrice,
             quantity: parseInt(p.quantity) || 0,
             price: parseFloat(p.price) || 0,
             categoryId,
@@ -758,5 +764,19 @@ exports.batchCreateProducts = async (req, res) => {
   } catch (err) {
     await t.rollback();
     return res.status(500).json({ message: err.message });
+  }
+};
+
+exports.saveFlatPrice = async (req, res, next) => {
+  const savedFlatPrice = normalizeFlatPrice(req.body?.savedFlatPrice);
+  if (savedFlatPrice === undefined)
+    return res.status(400).json({ message: 'Invalid flat price' });
+  try {
+    const product = await Product.findByPk(req.params.productId);
+    if (!product) return res.status(404).json({ message: 'Product not found' });
+    await product.update({ savedFlatPrice }, { fields: ['savedFlatPrice'] });
+    return res.json({ productId: product.productId, savedFlatPrice });
+  } catch (error) {
+    return next(error);
   }
 };

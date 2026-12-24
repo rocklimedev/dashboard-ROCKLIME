@@ -1,6 +1,6 @@
 import { lazy } from 'react';
 // src/routes/userRoutes.js
-import { FaUser, FaIdCard, FaUserCircle } from 'react-icons/fa';
+import { FaUser, FaIdCard, FaUserCircle } from '../../components/Common/AppIcons.js';
 import PersonalRoute from '../PersonalRoute';
 const NewAddUser = lazy(() => import('../../concepts/User/NewAddUser'));
 const UserPage = lazy(() => import('../../concepts/User/UserPage'));

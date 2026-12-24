@@ -15,7 +15,15 @@ const OnboardNewBrandWorkspace = lazy(
 );
 const InventoryWrapper = lazy(() => import('../../concepts/Products/InventoryWrapper'));
 
+const UpdatePricing = lazy(() => import('../../concepts/Products/UpdatePricing'));
+
 export const productRoutes = [
+  {
+    path: '/inventory/pricing',
+    name: 'Update pricing',
+    isSidebarActive: false,
+    element: <UpdatePricing />,
+  },
   {
     path: '/inventory/products',
     name: 'Inventory',

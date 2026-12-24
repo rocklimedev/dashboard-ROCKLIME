@@ -3,7 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { Op } = require('sequelize');
 const { allocatedItems } = require('../modules/orders/dispatch-document');
-const source = fs.readFileSync(require.resolve('../modules/stock/stock.service'), 'utf8');
+const source = fs.readFileSync(require.resolve('../modules/stock/stock.service'), 'utf8')
+  .replace(/\r\n/g, '\n');
 const fn = (name) => {
   const begin = source.indexOf('async function ' + name + '(');
   const end = source.indexOf('\n}\n', begin) + 2;

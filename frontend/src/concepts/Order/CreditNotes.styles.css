@@ -1,0 +1,28 @@
+.content.cn-stack {
+  align-content: start;
+}
+.cn-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.cn-stack .cn-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.cn-stack .cn-bar h3,
+.cn-stack .cn-bar h4 {
+  margin: 0 0 4px;
+}
+.cn-stack .cn-bar + .ant-table-wrapper {
+  margin-top: 18px;
+}
+.cn-stack .cn-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 0 16px;
+  margin-top: 20px;
+}

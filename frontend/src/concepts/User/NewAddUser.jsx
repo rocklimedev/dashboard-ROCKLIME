@@ -17,7 +17,7 @@ import {
   ClearOutlined,
   InfoCircleOutlined,
   HomeOutlined,
-} from '@ant-design/icons';
+} from '../../components/Common/AppIcons.js';
 
 const { Option } = Select;
 

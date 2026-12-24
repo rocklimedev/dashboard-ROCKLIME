@@ -15,7 +15,7 @@ import {
   PictureOutlined,
   PlusCircleOutlined,
   InboxOutlined,
-} from '@ant-design/icons';
+} from '../../components/Common/AppIcons.js';
 
 import { useGetAllCategoriesQuery } from '../../api/categoryApi';
 import { useGetAllBrandsQuery } from '../../api/brandsApi';
@@ -165,6 +165,7 @@ const CreateProduct = ({ initialData, isBulkMode = false, onUpdate }) => {
 
     form.setFieldsValue({
       name: initialData.name || '',
+      savedFlatPrice: initialData.savedFlatPrice ?? null,
       product_code: initialData.product_code || '',
       description: initialData.description || '',
       quantity: initialData.quantity || 0,
@@ -222,6 +223,7 @@ const CreateProduct = ({ initialData, isBulkMode = false, onUpdate }) => {
 
     const formValues = {
       name: existingProduct.name || '',
+      savedFlatPrice: existingProduct.savedFlatPrice ?? null,
       product_code: existingProduct.product_code || '',
       quantity: existingProduct.quantity || 0,
       isFeatured: existingProduct.isFeatured ? 'true' : 'false',
@@ -503,6 +505,8 @@ const CreateProduct = ({ initialData, isBulkMode = false, onUpdate }) => {
       }
     });
 
+    if (form.isFieldTouched('savedFlatPrice') || !isEditMode)
+      formData.append('savedFlatPrice', values.savedFlatPrice ?? '');
     formData.append('quantity', Number(values.quantity) || 0);
     formData.append('isFeatured', values.isFeatured === 'true');
 
@@ -595,6 +599,12 @@ const CreateProduct = ({ initialData, isBulkMode = false, onUpdate }) => {
                 addonAfter="₹"
                 placeholder="Enter selling price"
               />
+            </Form.Item>
+          </Col>
+
+          <Col xs={24} md={12}>
+            <Form.Item name="savedFlatPrice" label="Flat price / unit">
+              <InputNumber min={0} max={9999999999.99} precision={2} addonAfter="₹" placeholder="Optional" />
             </Form.Item>
           </Col>
 

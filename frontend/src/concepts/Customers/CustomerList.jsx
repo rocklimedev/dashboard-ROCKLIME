@@ -1,12 +1,13 @@
+import useCan from '../../utils/useCan';
+import { recordProps } from '../../components/Common/recordProps';
 import ListToolbar from '../../components/Common/ListToolbar';
 import ListPagination from '../../components/Common/ListPagination';
 import './CustomerList.styles.css';
 import React, { useState, useEffect } from 'react';
 import { useGetCustomersQuery, useDeleteCustomerMutation } from '../../api/customerApi';
 import Avatar from 'react-avatar';
-import { BiTrash } from 'react-icons/bi';
-import { EyeOutlined, EditOutlined, MoreOutlined } from '@ant-design/icons';
-import { Button, Dropdown, Menu, Segmented, Space, Tag } from 'antd';
+import { BiTrash, EditOutlined } from '../../components/Common/AppIcons.js';
+import { Button, Segmented, Space, Tag } from 'antd';
 import { toast } from 'sonner';
 import DeleteModal from '../../components/Common/DeleteModal';
 import PageHeader from '../../components/Common/PageHeader';
@@ -16,6 +17,8 @@ import { useNavigate } from 'react-router-dom';
 import PermissionGate from '../../context/PermissionGate';
 
 const CustomerList = () => {
+  const can = useCan();
+  const canView = can('customers', 'view');
   const navigate = useNavigate();
 
   // State
@@ -243,7 +246,7 @@ const CustomerList = () => {
                 <p className="text-muted">No customers found.</p>
               </div>
             ) : (
-              <table className="table table-hover align-middle">
+              <table className="erp-list-table table table-hover align-middle">
                 <thead className="table-light">
                   <tr>
                     <th>Customer</th>
@@ -254,13 +257,25 @@ const CustomerList = () => {
                       Business Value
                     </th>
                     <th>Owes</th>
-                    <th>Last order</th>
+
                     <th className="text-end">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredCustomers.map((c) => (
-                    <tr key={c.customerId}>
+                    <tr
+                      key={c.customerId}
+                      {...recordProps(
+                        canView
+                          ? () =>
+                              window.open(
+                                '/customer/' + c.customerId,
+                                '_blank',
+                                'noopener,noreferrer',
+                              )
+                          : null,
+                      )}
+                    >
                       <td>
                         <div className="d-flex align-items-center gap-3">
                           <Avatar
@@ -337,17 +352,6 @@ const CustomerList = () => {
                           <small className="text-muted">—</small>
                         )}
                       </td>
-                      <td>
-                        <small className="text-muted">
-                          {c.lastOrder
-                            ? new Date(c.lastOrder).toLocaleDateString('en-IN', {
-                                day: 'numeric',
-                                month: 'short',
-                                year: 'numeric',
-                              })
-                            : '—'}
-                        </small>
-                      </td>
 
                       <td className="text-end">
                         <div className="d-flex justify-content-end gap-2">
@@ -359,39 +363,16 @@ const CustomerList = () => {
                             />
                           </PermissionGate>
 
-                          <PermissionGate api="view|delete" module="customers">
-                            <Dropdown
-                              trigger={['click']}
-                              overlay={
-                                <Menu>
-                                  <PermissionGate api="view" module="customers">
-                                    <Menu.Item key="view">
-                                      <a
-                                        href={`/customer/${c.customerId}`}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                      >
-                                        <EyeOutlined className="me-2" />
-                                        View
-                                      </a>
-                                    </Menu.Item>
-                                  </PermissionGate>
-
-                                  <PermissionGate api="delete" module="customers">
-                                    <Menu.Item
-                                      key="delete"
-                                      danger
-                                      onClick={() => handleDelete(c.customerId)}
-                                    >
-                                      <BiTrash className="me-2" />
-                                      Delete
-                                    </Menu.Item>
-                                  </PermissionGate>
-                                </Menu>
-                              }
-                            >
-                              <Button size="small" type="text" icon={<MoreOutlined />} />
-                            </Dropdown>
+                          <PermissionGate api="delete" module="customers">
+                            <Button
+                              type="text"
+                              size="small"
+                              danger
+                              title="Delete"
+                              aria-label="Delete customer"
+                              icon={<BiTrash />}
+                              onClick={() => handleDelete(c.customerId)}
+                            />
                           </PermissionGate>
                         </div>
                       </td>

@@ -145,3 +145,39 @@ test('saved Reports entries display Command Center without changing locks or cus
     [{ key: 'reports', name: 'Sales review' }],
   );
 });
+
+test('Catalogue controls stock APIs while older inventory locks remain stock-only', async () => {
+  const user = { roles: ['SALES'] };
+  const stockPaths = ['/api/stock/warehouses', '/api/order/123/stock'];
+  registry = [{ key: 'catalogue', lockedRoles: ['SALES'] }];
+  for (const originalUrl of [...stockPaths, '/api/products']) {
+    assert.equal((await checkAppLock({ originalUrl }, user)).key, 'catalogue');
+  }
+  registry = [{ key: 'inventory', enabled: false }];
+  for (const originalUrl of stockPaths) {
+    assert.equal((await checkAppLock({ originalUrl }, user)).key, 'inventory');
+  }
+  assert.equal(await checkAppLock({ originalUrl: '/api/products' }, user), undefined);
+  registry = [];
+});
+
+test('Orders lock covers purchasing, vendor quotes and the purchase cart while vendor settings stay separate', async () => {
+  const user = { roles: ['STAFF'] };
+  registry = [{ key: 'orders', lockedRoles: ['STAFF'] }];
+  for (const originalUrl of ['/api/purchase-orders/123', '/api/fgs/456', '/api/carts/workspace']) {
+    const lock = await checkAppLock({ originalUrl, body: { documentType: 'purchase-order' } }, user);
+    assert.equal(lock.key, 'orders');
+  }
+  assert.equal(await checkAppLock({ originalUrl: '/api/vendors' }, user), undefined);
+  registry = [];
+});
+
+test('page restrictions can be saved or cleared independently of app entries', () => {
+  const rule = { path: '/order/:id', lockedRoles: ['SALES'] };
+  for (const routeRestrictions of [[], [rule], [{ ...rule, path: '/inventory/list?tab=movements' }]]) {
+    assert.doesNotThrow(() => validateConfiguration('apps', {routeRestrictions}));
+  }
+  for (const routeRestrictions of [[rule, rule], [{...rule, path: '//other'}], [{...rule, lockedRoles: null}]]) {
+    assert.throws(() => validateConfiguration('apps', {routeRestrictions}), {status: 400});
+  }
+});

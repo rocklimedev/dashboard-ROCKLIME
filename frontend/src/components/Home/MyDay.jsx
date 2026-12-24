@@ -20,7 +20,7 @@ import {
   InboxOutlined,
   ClockCircleOutlined,
   WarningOutlined,
-} from '@ant-design/icons';
+} from '../Common/AppIcons.js';
 import dayjs from 'dayjs';
 import { useState } from 'react';
 import { useGetMyDayQuery } from '../../api/dashboardApi';

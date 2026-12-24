@@ -1,0 +1,618 @@
+.page-wrapper .content.quote-editor {
+  padding-block: 14px 20px;
+  color: #203249;
+  container-type: inline-size;
+  --quote-border: #dfe5ed;
+  --quote-muted: #607188;
+}
+.quote-top,
+.quote-tools,
+.quote-rooms,
+.quote-footer,
+.quote-values,
+.quote-line-details {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.quote-top,
+.quote-tools,
+.quote-footer,
+.quote-line-details {
+  flex-wrap: wrap;
+}
+.quote-top,
+.quote-tools {
+  margin-bottom: 10px;
+}
+.quote-top .quote-customer {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.quote-top > .ant-select:first-child {
+  width: 146px;
+}
+.quote-tools .ant-input-affix-wrapper {
+  flex: 1 1 240px;
+}
+.quote-tools .ant-select {
+  width: 165px;
+}
+.quote-rooms {
+  overflow-x: auto;
+  padding-bottom: 9px;
+  scrollbar-width: thin;
+}
+.quote-rooms button {
+  border: 1px solid var(--quote-border);
+  border-radius: 20px;
+  background: white;
+  color: #425369;
+  font-size: 13px;
+  padding: 5px 12px;
+  white-space: nowrap;
+}
+.quote-rooms button[aria-pressed='true'] {
+  background: #233a56;
+  border-color: #233a56;
+  color: white;
+}
+.quote-rooms b {
+  font-variant-numeric: tabular-nums;
+  margin-left: 3px;
+}
+.quote-rooms b:empty {
+  display: none;
+}
+
+.quote-sheet {
+  min-height: clamp(230px, calc(100dvh - 360px), 860px);
+  font-size: 13px;
+}
+.quote-line {
+  margin-bottom: 10px;
+  border: 1px solid var(--quote-border);
+  border-radius: 14px;
+  background: white;
+  box-shadow: 0 2px 4px #20324906;
+  font-variant-numeric: tabular-nums;
+}
+.quote-line:hover,
+.quote-line:focus-within {
+  border-color: #b5c6d8;
+}
+.quote-line.is-dragging {
+  position: relative;
+  z-index: 8;
+  box-shadow: 0 6px 20px #12365425;
+}
+.quote-sheet .fv2-cart-option-group-wrapper {
+  margin: 0 0 0 28px;
+  border: 0;
+  padding: 0;
+  opacity: 1;
+}
+.quote-line.is-optional {
+  background: #fffcf6;
+  border-color: #ecd6ac;
+}
+.quote-card,
+.quote-heading,
+.quote-actions,
+.quote-stepper,
+.quote-off,
+.quote-links {
+  display: flex;
+  align-items: center;
+}
+.quote-card {
+  position: relative;
+  padding: 12px 16px 12px 30px;
+  gap: 16px;
+}
+.quote-grip,
+.quote-photo,
+.quote-product {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+.quote-grip {
+  position: absolute;
+  left: 3px;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 48px;
+  width: 24px;
+  color: #8796a9;
+  font-size: 18px;
+  touch-action: none;
+  cursor: grab;
+}
+.quote-photo {
+  width: 82px;
+  height: 82px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: #f2f5f9;
+  border-radius: 10px;
+  color: #8796a9;
+  font-size: 26px;
+  overflow: hidden;
+}
+.quote-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  min-width: 0;
+  min-height: 0;
+}
+.quote-body {
+  flex: 1;
+  min-width: 0;
+}
+.quote-heading {
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.quote-product {
+  min-width: 0;
+  text-align: left;
+}
+.quote-product strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 1.35;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.quote-product small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--quote-muted);
+  font-size: 12px;
+}
+.quote-price {
+  text-align: right;
+}
+.quote-price small {
+  color: #99600c;
+  font-weight: 600;
+  font-size: 12px;
+}
+.quote-net {
+  display: block;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+.quote-actions {
+  margin-top: 8px;
+  gap: 8px 18px;
+  flex-wrap: wrap;
+}
+.quote-unit {
+  color: #415774;
+  font-weight: 500;
+}
+.quote-stepper {
+  border: 1px solid #d8e0ea;
+  border-radius: 20px;
+  background: #f7f9fc;
+}
+.quote-stepper .ant-btn {
+  border-radius: 50%;
+  width: 32px;
+  height: 30px;
+}
+.quote-stepper .ant-input-number {
+  width: 48px;
+}
+.quote-stepper input {
+  text-align: center;
+  padding-inline: 0;
+  font-weight: 600;
+}
+.quote-off {
+  gap: 7px;
+  color: var(--quote-muted);
+  font-size: 12px;
+}
+.quote-discount {
+  width: 123px;
+}
+.quote-discount .ant-input-number {
+  flex: 1;
+  min-width: 0;
+}
+.quote-discount .ant-select {
+  width: 58px;
+}
+.quote-links {
+  margin-left: auto;
+  gap: 4px;
+}
+.quote-links .ant-btn:not(.ant-btn-dangerous) {
+  color: #52677e;
+  padding-inline: 6px;
+}
+.quote-line-details {
+  border-radius: 0 0 14px 14px;
+}
+.quote-section summary {
+  margin-bottom: 8px;
+  border-radius: 10px;
+}
+.quote-line-details {
+  padding: 10px 14px 14px;
+  background: #f6f8fb;
+  gap: 12px;
+}
+.quote-line-details > * {
+  max-width: 100%;
+}
+.quote-section summary {
+  cursor: pointer;
+  padding: 11px 16px;
+  background: #eef5ff;
+  font-weight: 600;
+}
+.quote-section summary strong {
+  float: right;
+}
+.quote-section p {
+  padding: 12px;
+  margin: 0;
+}
+.quote-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  border: 1px solid var(--quote-border);
+  background: white;
+  box-shadow: 0 -4px 16px #1d32460d;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-top: 10px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.quote-values {
+  gap: 16px;
+  color: var(--quote-muted);
+}
+.quote-values b {
+  color: #203249;
+  font-weight: 600;
+}
+.quote-footer .quote-total {
+  margin-left: auto;
+  background: #edf3fb;
+  color: #183d6b;
+  font-weight: 650;
+  font-size: 16px;
+}
+@container (max-width:970px) {
+  .quote-values {
+    display: none;
+  }
+}
+@container (max-width:760px) {
+  .quote-actions {
+    gap: 8px;
+  }
+  .quote-off > span {
+    display: none;
+  }
+  .quote-card {
+    padding-right: 10px;
+    gap: 10px;
+  }
+  .quote-photo {
+    height: 68px;
+    width: 68px;
+  }
+}
+@container (max-width:650px) {
+  .quote-sheet .fv2-cart-option-group-wrapper {
+    margin-left: 10px;
+  }
+  .quote-card {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    padding: 12px 10px 10px 24px;
+  }
+  .quote-grip {
+    top: 44px;
+    left: 0;
+  }
+  .quote-body {
+    display: contents;
+  }
+  .quote-heading {
+    flex: 1;
+    min-width: 0;
+    display: block;
+  }
+  .quote-price {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .quote-net {
+    font-size: 16px;
+    overflow-wrap: anywhere;
+  }
+  .quote-product {
+    width: 100%;
+  }
+  .quote-actions {
+    flex: 1 0 100%;
+    margin: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 6px;
+  }
+  .quote-stepper {
+    grid-area: 1 / 1;
+    justify-self: start;
+  }
+  .quote-off {
+    grid-area: 1 / 2;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+  .quote-discount {
+    max-width: 100%;
+  }
+  .quote-unit {
+    grid-area: 2 / 1;
+  }
+  .quote-links {
+    grid-area: 2 / 2;
+  }
+  .quote-top .quote-customer {
+    flex-basis: 100%;
+  }
+  .quote-footer {
+    padding: 9px;
+    gap: 6px;
+  }
+  .quote-footer .quote-total {
+    font-size: 14px;
+    padding-inline: 8px;
+  }
+  .quote-line-details .ant-select {
+    max-width: 100%;
+  }
+}
+
+.quote-drawer fieldset {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+.quote-drawer .ant-drawer-body {
+  padding: 16px;
+}
+.quote-footer > .ant-select {
+  width: 150px;
+}
+@container (max-width:650px) {
+  .quote-tools .ant-select {
+    width: 125px;
+  }
+  .quote-top .ant-btn,
+  .quote-tools .ant-btn {
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 575px) {
+  .quote-drawer .ant-drawer-body {
+    padding: 10px;
+  }
+  .quote-drawer .ant-card-body,
+  .quote-drawer .ant-collapse-content-box {
+    padding: 10px !important;
+  }
+}
+
+@container (max-width:340px) {
+  .quote-card {
+    padding-inline: 20px 8px;
+  }
+  .quote-actions {
+    margin-left: -10px;
+    flex-basis: calc(100% + 10px);
+  }
+  .quote-stepper .ant-input-number {
+    width: 38px;
+  }
+  .quote-links {
+    gap: 0;
+  }
+  .quote-discount {
+    width: 112px;
+  }
+}
+
+.quote-catalog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 65vh;
+  overflow: auto;
+}
+.quote-result,
+.quote-line-pricing,
+.quote-line-pricing label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.quote-result {
+  border-top: 1px solid #e4e8ef;
+  padding-top: 10px;
+}
+.quote-result img {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+}
+.quote-result div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.quote-result small {
+  display: block;
+  color: #53667b;
+}
+.quote-line-pricing {
+  flex-wrap: wrap;
+  width: 100%;
+  font-size: 12px;
+}
+.quote-line-pricing label {
+  margin: 0;
+  gap: 6px;
+}
+.quote-move-room {
+  width: 210px;
+}
+
+.quote-review-field {
+  display: block;
+  font-weight: 500;
+  margin-bottom: 10px;
+}
+.quote-review-field input {
+  margin-top: 4px;
+}
+
+.quote-allocation {
+  display: grid;
+  gap: 8px;
+  padding: 12px 16px;
+  background: #f4f8fc;
+  border-top: 1px solid #e0e7ef;
+  border-radius: 0 0 14px 14px;
+}
+.qa-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.qa-row:empty {
+  display: none;
+}
+.qa-row > span {
+  overflow-wrap: anywhere;
+}
+.qa-row .quote-stepper,
+.qa-row > .ant-btn-link {
+  margin-left: auto;
+}
+.qa-row .quote-stepper {
+  background: white;
+}
+.qa-row > .ant-select {
+  width: min(320px, 100%);
+}
+.qa-create > .ant-input,
+.qa-create > .ant-select {
+  min-width: 0;
+  flex: 1 1 135px;
+  max-width: 240px;
+}
+.quote-allocation small {
+  color: #53667b;
+  font-size: 12px;
+}
+.quote-links {
+  flex-wrap: wrap;
+}
+@container (max-width:650px) {
+  .quote-actions .quote-links {
+    justify-content: flex-end;
+  }
+  .quote-actions .quote-links > .ant-btn:not(.ant-btn-dangerous) {
+    gap: 3px;
+    padding-inline: 4px;
+  }
+  .quote-actions .quote-links .ant-btn .anticon {
+    font-size: 14px;
+  }
+}
+
+.quote-editor .qs-section {
+  overflow-x: auto;
+  border-radius: 14px;
+  border-color: var(--quote-border);
+  background: white;
+  box-shadow: 0 2px 4px #20324906;
+}
+.quote-editor .qs-section-header,
+.quote-editor .qs-table thead th {
+  background: #f6f8fb;
+  color: var(--quote-muted);
+}
+.quote-editor .qs-table th,
+.quote-editor .qs-table td {
+  border-right: none;
+  padding: 10px 8px;
+}
+.quote-editor .qs-room-tabs > .ant-tabs-nav .ant-tabs-tab {
+  border: 1px solid var(--quote-border);
+  background: white;
+  border-radius: 20px;
+  padding: 5px 12px;
+}
+.quote-editor .qs-room-tabs > .ant-tabs-nav .ant-tabs-tab-active {
+  background: #233a56;
+}
+.quote-editor .qs-room-tabs .ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: white;
+}
+.quote-editor .qs-room-tabs .ant-tabs-ink-bar {
+  display: none;
+}
+
+.purchase-rate {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+.purchase-rate .ant-input-number {
+  width: 96px;
+  max-width: 100%;
+}
+.purchase-rate ~ .quote-off .quote-discount {
+  width: 146px;
+}
+.purchase-rate ~ .quote-off .ant-select {
+  width: 76px;
+}
+@container (max-width: 420px) {
+  .quote-actions:has(.purchase-rate) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .purchase-rate ~ .quote-links {
+    margin-left: 0;
+  }
+}

@@ -1,4 +1,6 @@
 const { apiLimiter, burstLimiter } = require('../middleware/rateLimit');
+const { businessActivity } = require('../middleware/businessActivity');
+const logActivity = require('../utils/activityLogger');
 
 const routes = {
   operations: require('../modules/operations/operations.route'),
@@ -29,6 +31,7 @@ const routes = {
   cachedPermission: require('../modules/rbac/cached-permission.route'),
   activity: require('../modules/engagement/activity.route'),
   dashboard: require('../modules/dashboard/dashboard.route'),
+  analytics: require('../modules/analytics/analytics.route'),
   stock: require('../modules/stock/stock.route'),
   settings: require('../modules/settings/settings.route'),
   public: require('../modules/public/public.route'),
@@ -43,6 +46,7 @@ const routes = {
 
 function registerRoutes(app) {
   app.use('/api', apiLimiter);
+  app.use('/api', businessActivity(logActivity));
   app.use('/api/carts', burstLimiter);
   app.use('/api/order', burstLimiter);
   app.use('/api/quotation', burstLimiter);
@@ -74,6 +78,7 @@ function registerRoutes(app) {
   app.use('/api/activity', routes.activity);
   app.use('/api/operations', routes.operations);
   app.use('/api/dashboard', routes.dashboard);
+  app.use('/api/analytics', routes.analytics);
   app.use('/api/stock', routes.stock);
   app.use('/api/settings', routes.settings);
   app.use('/api/payments', routes.payments);

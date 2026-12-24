@@ -32,7 +32,7 @@ router.get(
 );
 router.get(
   '/ops/receivable',
-  send(async () => ({ data: await ops.receivable() })),
+  send(async (req) => ({ data: await ops.receivable(req.query.includeCompleted === 'true') })),
 );
 router.post('/ops/entry', async (req, res) => {
   try {
@@ -55,6 +55,7 @@ router.get('/reorder', async (req, res) => {
     res.status(500).json({ message: err.message || 'Could not work out reorder suggestions' });
   }
 });
+router.get('/ledger/documents', c.ledgerDocuments);
 router.get('/ledger', c.ledger);
 router.get(
   '/register',

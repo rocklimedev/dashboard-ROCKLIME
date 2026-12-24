@@ -2,7 +2,7 @@ import ModalShell from '../Common/ModalShell';
 // components/Brand/BrandFormModal.jsx
 import React, { useState, useEffect, useRef } from 'react';
 import { Button, Form, Image, Input, Select, Space, Upload } from 'antd';
-import { UploadOutlined } from '@ant-design/icons';
+import { UploadOutlined } from '../Common/AppIcons.js';
 import { toast } from 'sonner';
 import {
   useCreateBrandMutation,

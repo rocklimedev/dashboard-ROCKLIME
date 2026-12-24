@@ -6,10 +6,10 @@ import './NewQuotationDetails.styles.css';
 // Quotation page: status and follow-ups at the top, then the quotation itself,
 // shown as the same PDF the customer receives (the Chhabra Marble format).
 import { useCallback, useEffect, useRef, useMemo, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Button, Space, Typography, Alert, Select, Tag, Checkbox, Table, Tabs } from 'antd';
 import { toast } from 'sonner';
-import { ArrowLeftOutlined, FileExcelFilled, SettingOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, FileExcelFilled, SettingOutlined } from '../../components/Common/AppIcons.js';
 import { Helmet } from 'react-helmet';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
@@ -37,7 +37,6 @@ import {
 import QuotationPdfActions from '../../components/Quotation/QuotationPdfActions';
 import QuotationPdfFrame from '../../components/Quotation/QuotationPdfFrame';
 import { QuotationPipelineBar } from '../../components/Quotation/QuotationPipeline';
-import { orderStateFromQuotation } from '../../components/Quotation/convertToOrder';
 import useCan from '../../utils/useCan';
 
 dayjs.extend(relativeTime);
@@ -60,6 +59,9 @@ export default function NewQuotationsDetails() {
   const documentExportFilename = useDocumentExportFilename();
   const { id } = useParams();
   const navigate = useNavigate();
+  const { state: listState } = useLocation();
+  const listType = listState?.quotationList;
+  const listPath = ['sanitary', 'tiles'].includes(listType) ? `/quotations/${listType}` : '/quotations/list';
   const can = useCan();
   const [dispatchOpen, setDispatchOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -537,7 +539,7 @@ export default function NewQuotationsDetails() {
                   Excel
                 </Button>
                 <Button onClick={() => navigate(`/quotation/${id}/overview`)}>Overview</Button>
-                <Button onClick={() => navigate('/quotations/list')} icon={<ArrowLeftOutlined />}>
+                <Button onClick={() => navigate(listPath)} icon={<ArrowLeftOutlined />}>
                   Back
                 </Button>
               </Space>
@@ -549,6 +551,7 @@ export default function NewQuotationsDetails() {
               quotation={quotation}
               onDispatch={
                 !fullyDispatched &&
+                !['LOST', 'EXPIRED'].includes(quotation.status) &&
                 can('quotations', 'write') &&
                 can('orders', 'view') &&
                 can('orders', 'write')
@@ -557,17 +560,8 @@ export default function NewQuotationsDetails() {
               }
               dispatchDisabled={version !== 'current' || dispatchLoading}
               canEdit={can('quotations', 'edit')}
-              canConvert={
-                !fullyDispatched &&
-                !linkedOrder &&
-                !dispatchLoading &&
-                can('orders', 'view') &&
-                can('orders', 'write')
-              }
-              onConvert={() =>
-                navigate('/order/add', { state: orderStateFromQuotation(quotation) })
-              }
-              onEdit={() => navigate(`/quotation/${id}/edit`, { state: { quotation } })}
+              canConvert={false}
+              onEdit={() => navigate(`/quotation/${id}/edit`, { state: { quotation, quotationList: listType } })}
               onRecreate={
                 can('quotations', 'write')
                   ? () => navigate(`/cart/quotation?recreate=${encodeURIComponent(id)}`)

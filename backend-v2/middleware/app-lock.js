@@ -71,7 +71,10 @@ async function checkAppLock(req, user) {
   if (!appKey || (user.roles || []).some((r) => ADMIN.includes(r))) return null;
   const { entries } = await getSetting('apps');
   const apps = normalizeAppEntries(entries || []);
+  // Vendor administration remains in Settings, outside the Orders workspace.
+  const parent = segment === 'vendors' ? null :
+    { accounts: 'reports', inventory: 'catalogue', purchase: 'orders' }[appKey];
   return lockedApp(apps, user, APP_MODULES[appKey], appKey) ||
-    (appKey === 'accounts' ? lockedApp(apps, user, APP_MODULES.reports, 'reports') : undefined);
+    (parent ? lockedApp(apps, user, APP_MODULES[parent], parent) : undefined);
 }
 module.exports = { checkAppLock, lockedApp, APP_MODULES };

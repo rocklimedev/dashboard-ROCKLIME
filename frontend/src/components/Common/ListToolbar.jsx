@@ -1,5 +1,5 @@
 import { Button, DatePicker, Input, Select } from 'antd';
-import { SearchOutlined } from '@ant-design/icons';
+import { SearchOutlined } from './AppIcons.js';
 import ListExportActions from './ListExportActions';
 import './ListControls.css';
 

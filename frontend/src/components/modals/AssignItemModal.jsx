@@ -4,7 +4,7 @@ import './AssignItemModal.styles.css';
 import React, { useState, useEffect } from 'react';
 import { Select, Space, Typography, InputNumber, Button, Tag, Divider } from 'antd';
 import { toast } from 'sonner';
-import { PlusOutlined, DeleteOutlined } from '@ant-design/icons';
+import { PlusOutlined, DeleteOutlined } from '../Common/AppIcons.js';
 
 const { Text } = Typography;
 const { Option } = Select;

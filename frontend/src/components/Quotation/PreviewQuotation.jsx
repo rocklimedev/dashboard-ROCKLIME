@@ -3,7 +3,7 @@ import './PreviewQuotation.styles.css';
 // src/components/Quotation/PreviewQuotation.jsx
 import React, { useRef, useMemo } from 'react';
 import { Button, Typography, Tag } from 'antd';
-import { FilePdfFilled, CloseOutlined } from '@ant-design/icons';
+import { FilePdfFilled, CloseOutlined } from '../Common/AppIcons.js';
 
 import logo from '../../assets/img/logo-quotation.png';
 import coverImage from '../../assets/img/quotation_first_page.jpeg';

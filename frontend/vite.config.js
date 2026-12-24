@@ -6,6 +6,8 @@ const API_ORIGIN = 'https://cm-sanitary-api.cmtradingco.com';
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Prepare the photo cropper before the lazy Profile route first opens.
+  optimizeDeps: { include: ['react-easy-crop'] },
   plugins: [
     react(),
     VitePWA({

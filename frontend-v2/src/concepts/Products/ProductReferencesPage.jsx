@@ -25,7 +25,14 @@ const money = (value) =>
   value == null
     ? '—'
     : `₹${Number(value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const date = (value) => (value ? new Date(value).toLocaleDateString('en-IN') : '—');
+const date = (value) =>
+  value && !Number.isNaN(Date.parse(value))
+    ? new Date(value).toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      })
+    : '—';
 
 export default function ProductReferencesPage() {
   const { productId } = useParams();
@@ -38,15 +45,20 @@ export default function ProductReferencesPage() {
     error: productError,
   } = useGetProductByIdQuery(productId);
   const { currentData: data, isFetching, error, refetch } = useGetProductReferencesQuery(productId);
-  const references = data?.references || [];
-  const typeLabels = { ...labels };
+  const references = (data?.references || []).filter(
+    (r) => r.href && r.number && !/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/i.test(r.number),
+  );
+  const typeLabels = {};
   for (const reference of references) {
-    typeLabels[reference.type] ||= reference.typeLabel || reference.type;
+    typeLabels[reference.type] ||= labels[reference.type] || reference.typeLabel || reference.type;
   }
+  const activeTab = typeLabels[tab] ? tab : 'all';
   const rows = references.filter(
     (r) =>
-      (tab === 'all' || r.type === tab) &&
-      `${r.number} ${r.party} ${r.status}`.toLowerCase().includes(search.trim().toLowerCase()),
+      (activeTab === 'all' || r.type === activeTab) &&
+      `${r.number} ${r.detail || ''} ${typeLabels[r.type]} ${r.party} ${r.status}`
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()),
   );
   const counts = Object.fromEntries(
     Object.keys(typeLabels).map((key) => [key, references.filter((r) => r.type === key).length]),
@@ -152,7 +164,7 @@ export default function ProductReferencesPage() {
           <Input
             className="fv2-productreferencespage-c224b12cf1"
             prefix={<SearchOutlined />}
-            placeholder="Search record number, customer/vendor, or status"
+            placeholder="Search by record, type, customer, vendor, warehouse or status"
             allowClear
             value={search}
 
@@ -162,7 +174,7 @@ export default function ProductReferencesPage() {
             }}
           />
           <Tabs
-            activeKey={tab}
+            activeKey={activeTab}
             onChange={(key) => {
               setTab(key);
               setPage(1);
@@ -188,19 +200,53 @@ export default function ProductReferencesPage() {
               showTotal: (total) => `${total} references`,
             }}
             locale={{
-              emptyText: error ? 'References unavailable' : 'No references found for this product',
+              emptyText: error ? 'References unavailable' : 'No matching source records',
             }}
             columns={[
               {
-                title: 'Record',
-                render: (_, r) => (r.href ? <Link to={r.href}>{r.number}</Link> : r.number),
+                title: 'Source record',
+                render: (_, r) => (
+                  <div>
+                    <Link to={r.href}>{r.number}</Link>
+                    {r.detail && (
+                      <div>
+                        <Typography.Text type="secondary">{r.detail}</Typography.Text>
+                      </div>
+                    )}
+                  </div>
+                ),
               },
-              { title: 'Type', render: (_, r) => typeLabels[r.type] },
+              { title: 'Type', hidden: activeTab !== 'all', render: (_, r) => typeLabels[r.type] },
               { title: 'Date', dataIndex: 'date', render: date },
-              { title: 'Customer / vendor', dataIndex: 'party', render: (value) => value ?? '—' },
-              { title: 'Status', dataIndex: 'status', render: (value) => (value ? <Tag>{value}</Tag> : '—') },
-              { title: 'Product quantity', dataIndex: 'quantity', render: (value) => value ?? '—' },
-            ]}
+              {
+                title: ['quotation', 'order'].includes(activeTab)
+                  ? 'Customer'
+                  : ['fgs', 'po'].includes(activeTab)
+                    ? 'Vendor'
+                    : activeTab === 'all'
+                      ? 'Customer / vendor / warehouse'
+                      : 'Warehouse',
+                hidden: !rows.some((r) => r.party && r.party !== '—'),
+                dataIndex: 'party',
+                render: (value) => value || '—',
+              },
+              {
+                title: 'Status',
+                hidden: !rows.some((r) => r.status && r.status !== '—'),
+                dataIndex: 'status',
+                render: (value) => (value ? <Tag>{value}</Tag> : '—'),
+              },
+              {
+                title:
+                  activeTab === 'InventoryHistory'
+                    ? 'Stock change'
+                    : activeTab === 'StockCountLine'
+                      ? 'Counted'
+                      : 'Quantity',
+                dataIndex: 'quantity',
+                render: (value, r) => value ?? (r.type === 'StockCountLine' ? 'Pending' : '—'),
+              },
+            ].filter((column) => !column.hidden)}
             expandable={{
               rowExpandable: (r) => r.lines.length > 0,
               expandedRowRender: (r) => (

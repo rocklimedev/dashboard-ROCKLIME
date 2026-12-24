@@ -333,11 +333,13 @@ async function readOrderStock(orderId) {
     (a, r) => ({ ...a, [r.productId]: (a[r.productId] || 0) + Number(r.quantity) }),
     {},
   );
-  const holds = stock.HOLDING_STATUSES.includes(order.status);
+  const expired = order.status === 'ONHOLD' &&
+    Date.now() - new Date(order.updatedAt).getTime() > stock.ONHOLD_DAYS * 864e5;
+  const holds = stock.HOLDING_STATUSES.includes(order.status) && !expired;
   const products = needs.length
     ? await Product.findAll({
         where: { productId: needs.map((n) => n.productId) },
-        attributes: ['productId', 'name', 'quantity', 'meta'],
+        attributes: ['productId', 'name', 'product_code', 'quantity', 'meta'],
       })
     : [];
   const pmap = Object.fromEntries(products.map((p) => [p.productId, p]));
@@ -370,6 +372,7 @@ async function readOrderStock(orderId) {
     lines: needs.map((n) => ({
       ...n,
       name: pmap[n.productId]?.name,
+      productCode: pmap[n.productId]?.product_code || null,
       companyCode: productCompanyCode(pmap[n.productId]) || null,
       reserved: reserved[n.productId] || 0,
       dispatchableNow: (reserved[n.productId] || 0) + (freeByProduct.get(n.productId) || 0),
@@ -404,7 +407,8 @@ exports.resyncOrder = async (req, res) => {
 // GET /api/stock/backorders — confirmed order lines still waiting for stock
 exports.backorders = async (req, res) => {
   try {
-    const { Order, Customer } = m();
+    const { Order, Customer, StockBalance } = m();
+    const includeReserved = req.query.includeReserved === '1';
     const orders = await Order.findAll({
       where: { status: { [Op.in]: stock.HOLDING_STATUSES } },
       attributes: ['id', 'orderNo', 'status', 'priority', 'createdAt', 'dueDate'],
@@ -414,7 +418,7 @@ exports.backorders = async (req, res) => {
     const out = [];
     for (const o of orders) {
       const s = await readOrderStock(o.id);
-      for (const l of s.lines.filter((x) => x.backordered > 0)) {
+      for (const l of s.lines.filter((x) => x.backordered > 0 || (includeReserved && x.reserved > 0))) {
         out.push({
           orderId: o.id,
           orderNo: o.orderNo,
@@ -425,6 +429,21 @@ exports.backorders = async (req, res) => {
           ...l,
         });
       }
+    }
+    if (includeReserved && out.length) {
+      const totals = new Map(out.map(({ productId }) => [productId, { onHand: 0, reserved: 0 }]));
+      const balances = await StockBalance.findAll({
+        where: { productId: [...totals.keys()] },
+        attributes: ['productId', 'onHand', 'reserved'],
+      });
+      for (const balance of balances) {
+        const total = totals.get(balance.productId);
+        total.onHand += Number(balance.onHand);
+        total.reserved += Number(balance.reserved);
+      }
+      for (const row of out) row.productTotals = totals.get(row.productId);
+      const rank = { high: 0, medium: 1, low: 2 };
+      out.sort((a, b) => (rank[a.priority] ?? 1) - (rank[b.priority] ?? 1));
     }
     res.json({ data: out });
   } catch (err) {
@@ -452,9 +471,10 @@ exports.adjust = inTx(async (req, t) => {
     { productId, warehouseId, change, reason, userId: req.user.userId },
     { t },
   );
-  if (Number(change) > 0)
-    await stock.allocateBackorders([productId], { t, userId: req.user.userId });
-  return { message: 'Stock adjusted', balance: r.balance };
+  const reservations = Number(change) > 0
+    ? await stock.reserveIncoming([{ productId, quantity: Number(change) }], { t, userId: req.user.userId })
+    : [];
+  return { message: 'Stock adjusted', reservations, balance: r.balance };
 });
 
 // POST /api/stock/transfer { productId, fromWarehouseId, toWarehouseId, quantity, reason? }
@@ -622,7 +642,8 @@ exports.getCount = async (req, res) => {
         where: draft && !count.scopeProductIds ? {} : {
           productId: draft ? productIds : [...recorded.keys()],
         },
-        attributes: ['productId', 'name', 'product_code', 'meta'],
+        attributes: ['productId', 'name', 'product_code', 'meta', 'brandId'],
+        include: [{ association: 'brand', attributes: ['brandName'], required: false }],
         raw: true,
       }),
       ProductMeta.findAll({ attributes: ['id', 'slug', 'title'], raw: true }),
@@ -652,6 +673,8 @@ exports.getCount = async (req, res) => {
             countedQty: saved?.countedQty ?? null,
             currentQty,
             name: pm[productId]?.name,
+            brandId: pm[productId]?.brandId ?? null,
+            brandName: pm[productId]?.['brand.brandName'] ?? null,
             product_code: pm[productId]?.product_code,
             companyCode: productCompanyCode(pm[productId], definitions) || null,
             variance: saved ? saved.countedQty - saved.systemQty : null,
@@ -733,17 +756,37 @@ exports.approveCount = inTx(async (req, t) => {
     { status: 'APPROVED', activeWarehouseId: null, approvedBy: req.user.userId, approvedAt: new Date() },
     { transaction: t },
   );
-  await stock.allocateBackorders(
-    lines.map((l) => l.productId),
+  const reservations = await stock.reserveIncoming(
+    lines.map((l) => ({ productId: l.productId, quantity: Number(l.countedQty) - Number(l.systemQty) })),
     { t, userId: req.user.userId },
   );
-  return { message: `Count approved: ${changed} product(s) changed`, changed };
+  return { message: `Count approved: ${changed} product(s) changed`, changed, reservations };
 });
+
+// Document choices must cover the full ledger, not just the visible page.
+exports.ledgerDocuments = async (req, res) => {
+  try {
+    const { StockLedger } = m();
+    const where = { refNo: { [Op.ne]: '' } };
+    if (req.query.warehouseId) where.warehouseId = req.query.warehouseId;
+    const rows = await StockLedger.findAll({
+      attributes: ['refNo'],
+      where,
+      group: ['refNo'],
+      order: [['refNo', 'ASC']],
+      raw: true,
+    });
+    res.json({ data: rows.map((row) => row.refNo) });
+  } catch (err) {
+    fail(res, err);
+  }
+};
 
 // GET /api/stock/ledger?productId=&movement=&from=&to=&page=&limit=
 exports.ledger = async (req, res) => {
   try {
-    const { StockLedger } = m();
+    const { StockLedger, Product, ProductMeta, User, Warehouse } = m();
+    const definitions = await ProductMeta.findAll({ attributes: ['id', 'slug', 'title'], raw: true });
     const where = {};
     if (req.query.productId) where.productId = req.query.productId;
     if (req.query.warehouseId) where.warehouseId = req.query.warehouseId;
@@ -753,15 +796,19 @@ exports.ledger = async (req, res) => {
       where.refId = req.query.countId;
       where.refType = { [Op.in]: ['STOCK_ENTRY', 'COUNT'] };
     }
-    if (req.query.refNo) where.refNo = { [Op.like]: `%${req.query.refNo}%` };
-    if (req.query.search && !req.query.productId) {
-      const q = `%${String(req.query.search).trim()}%`;
-      const hits = await m().Product.findAll({
-        where: { [Op.or]: [{ name: { [Op.like]: q } }, { product_code: { [Op.like]: q } }] },
-        attributes: ['productId'],
-        limit: 500,
-      });
-      where.productId = hits.map((h) => h.productId);
+    if (req.query.documentNo) where.refNo = String(req.query.documentNo);
+    else if (req.query.refNo) where.refNo = { [Op.like]: `%${req.query.refNo}%` };
+    const search = String(req.query.search || '').trim().toLowerCase();
+    if (search && !req.query.productId) {
+      const { sequelize } = m();
+      const candidates = await sequelize.query(
+        'SELECT productId, name, meta FROM products WHERE name LIKE :q OR CAST(meta AS CHAR) LIKE :q',
+        { replacements: { q: '%' + search + '%' }, type: QueryTypes.SELECT },
+      );
+      where.productId = candidates
+        .filter((p) => p.name?.toLowerCase().includes(search) ||
+          productCompanyCode(p, definitions).toLowerCase().includes(search))
+        .map((p) => p.productId);
     }
     if (req.query.from || req.query.to) {
       where.createdAt = {};
@@ -776,14 +823,13 @@ exports.ledger = async (req, res) => {
       limit,
       offset: (page - 1) * limit,
     });
-    const { Product, User, Warehouse } = m();
     const pids = [...new Set(rows.map((r) => r.productId))];
     const uids = [...new Set(rows.map((r) => r.userId).filter(Boolean))];
     const [products, users, whs] = await Promise.all([
       pids.length
         ? Product.findAll({
             where: { productId: pids },
-            attributes: ['productId', 'name', 'product_code'],
+            attributes: ['productId', 'name', 'product_code', 'meta'],
           })
         : [],
       uids.length
@@ -799,6 +845,7 @@ exports.ledger = async (req, res) => {
         ...r.toJSON(),
         productName: pm[r.productId]?.name || null,
         productCode: pm[r.productId]?.product_code || null,
+        companyCode: productCompanyCode(pm[r.productId], definitions) || null,
         user: um[r.userId] || null,
         warehouse: wm[r.warehouseId] || null,
       })),

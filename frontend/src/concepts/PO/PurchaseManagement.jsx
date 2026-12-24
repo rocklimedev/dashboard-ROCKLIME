@@ -1,3 +1,4 @@
+import showReservations from '../../components/Stock/showReservations';
 import ListToolbar from '../../components/Common/ListToolbar';
 import ListPagination from '../../components/Common/ListPagination';
 import Loader from '../../components/Common/Loader';
@@ -226,7 +227,8 @@ const PurchaseManagement = () => {
 
   const handlePOStatusChange = async (poId, newStatus) => {
     try {
-      await updatePurchaseOrderStatus({ id: poId, status: newStatus }).unwrap();
+      const result = await updatePurchaseOrderStatus({ id: poId, status: newStatus }).unwrap();
+      showReservations(result);
       toast.success('Status updated');
     } catch (err) {
       toast.error(err.data?.message || 'Failed to update status');
@@ -339,7 +341,7 @@ const PurchaseManagement = () => {
     return (
       <>
         <div className="table-responsive">
-          <table className="table table-hover">
+          <table className="erp-list-table table table-hover">
             <thead>
               <tr>
                 <th>S.No.</th>

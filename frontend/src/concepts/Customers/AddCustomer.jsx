@@ -12,7 +12,7 @@ import {
 import { useGetVendorsQuery } from '../../api/vendorApi';
 import { toast } from 'sonner';
 import { Form, Input, InputNumber, Select, Button, Tabs, Row, Col, Alert } from 'antd';
-import { LeftOutlined } from '@ant-design/icons';
+import { LeftOutlined } from '../../components/Common/AppIcons.js';
 
 const { TabPane } = Tabs;
 const { Option } = Select;

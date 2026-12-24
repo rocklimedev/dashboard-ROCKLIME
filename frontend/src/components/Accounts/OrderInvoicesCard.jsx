@@ -1,7 +1,8 @@
+import { recordProps } from '../../components/Common/recordProps';
 import ModalShell from '../Common/ModalShell';
 import './OrderInvoicesCard.styles.css';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Alert,
   Button,
@@ -16,7 +17,7 @@ import {
   Typography,
 } from 'antd';
 import { toast } from 'sonner';
-import { FileDoneOutlined, FilePdfOutlined, PlusOutlined } from '@ant-design/icons';
+import { FileDoneOutlined, FilePdfOutlined, PlusOutlined } from '../Common/AppIcons.js';
 import dayjs from 'dayjs';
 import {
   useCreateInvoiceMutation,
@@ -32,6 +33,7 @@ const inr = (n) =>
 
 /** Order page → GST invoices made for this order, what is still to bill, and "Make invoice". */
 export default function OrderInvoicesCard({ orderId }) {
+  const navigate = useNavigate();
   const can = useCan();
   const { data, isFetching } = useGetOrderInvoicesQuery(orderId, { skip: !orderId });
   const [preview, { isLoading: previewing }] = usePreviewInvoiceMutation();
@@ -105,6 +107,9 @@ export default function OrderInvoicesCard({ orderId }) {
         />
       ) : (
         <Table
+          onRow={(record) => recordProps(() => navigate('/order/invoices/' + record.id))}
+          className="erp-list-table"
+          scroll={{ x: 'max-content' }}
           size="small"
           rowKey="id"
           pagination={false}
@@ -202,6 +207,8 @@ export default function OrderInvoicesCard({ orderId }) {
               <Descriptions.Item label="Number">Given when you confirm</Descriptions.Item>
             </Descriptions>
             <Table
+              className="erp-list-table"
+              scroll={{ x: 'max-content' }}
               size="small"
               rowKey="productId"
               pagination={false}

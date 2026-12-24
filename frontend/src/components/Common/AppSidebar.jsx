@@ -3,7 +3,7 @@ import './AppSidebar.styles.css';
 import { useEffect } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { ChevronsLeft } from 'react-feather';
-import { ArrowLeftOutlined, UserOutlined, SettingOutlined, ApiOutlined } from '@ant-design/icons';
+import { UserOutlined, SettingOutlined, ApiOutlined } from './AppIcons.js';
 import { useAuth } from '../../context/AuthContext';
 import logo from '../../assets/img/logo.png';
 import logo_small from '../../assets/img/fav_icon.png';
@@ -18,13 +18,8 @@ const readLast = () => {
   }
 };
 
-/**
- * The sidebar of the app you are in: its name and its menu, nothing else.
- * "All apps" goes back to the apps home; the header's app switcher jumps
- * straight to another app. Pages shared by two apps (an order opened from
- * Operations) keep the app you came from.
- */
-export default function AppSidebar({ isSidebarOpen, toggleSidebar }) {
+/** Shared pages keep the sidebar of the app they were opened from. */
+export default function AppSidebar({ isSidebarOpen, toggleSidebar, mobile }) {
   const location = useLocation();
   const { auth } = useAuth();
   const personal = location.pathname.startsWith('/u/');
@@ -60,7 +55,9 @@ export default function AppSidebar({ isSidebarOpen, toggleSidebar }) {
   }, [currentKey, personal]);
 
   const here = `${location.pathname}${location.search}`;
-  const items = current?.items || [];
+  const visibleItems = current?.items || [];
+  const dashboard = visibleItems.find((item) => item.dashboard);
+  const items = visibleItems.filter((item) => item !== dashboard);
   const itemActive = ({ to, activePrefix }) => {
     if (activePrefix && location.pathname.startsWith(activePrefix)) return true;
     if (to.includes('?')) return here === to;
@@ -73,6 +70,7 @@ export default function AppSidebar({ isSidebarOpen, toggleSidebar }) {
     <div
       className={`sidebar cm-app-sidebar d-flex flex-column ${isSidebarOpen ? 'active' : ''}`}
       id="sidebar"
+      inert={mobile && !isSidebarOpen}
     >
       <div className={`sidebar-logo ${isSidebarOpen ? 'active' : ''}`}>
         <NavLink to="/" className="logo logo-normal">
@@ -84,25 +82,28 @@ export default function AppSidebar({ isSidebarOpen, toggleSidebar }) {
         <NavLink to="/" className="logo logo-white">
           <img src={logo} alt="Chhabra Marble" />
         </NavLink>
-        <a
+        <button
+          type="button"
           id="toggle_btn"
-          href="#"
-          aria-label="Collapse menu"
-          onClick={(e) => {
-            e.preventDefault();
-            toggleSidebar(!isSidebarOpen);
-          }}
+          className={isSidebarOpen ? '' : 'active'}
+          aria-label={isSidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+          aria-controls="sidebar-menu"
+          aria-expanded={isSidebarOpen}
+          onClick={() => toggleSidebar(!isSidebarOpen)}
         >
           <ChevronsLeft size={16} />
-        </a>
+        </button>
       </div>
 
       <div className="sidebar-inner slimscroll flex-grow-1 fv2-appsidebar-933b13b3fc">
-        <Link to="/" className="cm-app-sidebar__back" title="All apps">
-          <ArrowLeftOutlined /> <span>All apps</span>
-        </Link>
         {current && (
-          <Link to={current.home} className="cm-app-sidebar__app">
+          <Link
+            to={dashboard?.to || current.home}
+            className="cm-app-sidebar__app"
+            aria-label={current.name}
+            title={dashboard ? current.name + ' dashboard' : undefined}
+            aria-current={dashboard?.to === location.pathname ? 'page' : undefined}
+          >
             <span className="cm-app-sidebar__icon" style={{ background: 'transparent' }}>
               {current.icon}
             </span>
@@ -117,6 +118,7 @@ export default function AppSidebar({ isSidebarOpen, toggleSidebar }) {
                 <Link
                   to={it.to}
                   className={itemActive(it) ? 'active' : ''}
+                  aria-label={it.label}
                   title={!isSidebarOpen ? it.label : undefined}
                 >
                   {it.icon}

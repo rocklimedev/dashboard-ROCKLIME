@@ -42,11 +42,6 @@
   flex-wrap: wrap;
 }
 
-/* Tabs */
-.inv-tabs {
-  margin-bottom: 20px;
-}
-
 /* Section headings */
 .inv-section {
   margin-bottom: 24px;
@@ -633,11 +628,7 @@
   gap: 16px;
 }
 
-/* All stock: secondary navigation and filter tiles */
-.inv-subnav {
-  margin-bottom: 14px;
-  overflow-x: auto;
-}
+/* All stock filters */
 .inv-live-search {
   width: min(360px, 100%);
 }

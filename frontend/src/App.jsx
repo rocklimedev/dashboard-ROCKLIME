@@ -20,16 +20,12 @@ function App() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const { md = false, lg = false } = Grid.useBreakpoint();
-  const [sidebarState, setSidebarState] = useState({ md, open: md });
-  // Reset the manual toggle only when crossing the mobile breakpoint.
-  // Adjusting state during render avoids an effect showing the previous layout first.
-  if (sidebarState.md !== md) {
-    setSidebarState({ md, open: md });
-  }
-  const isSidebarOpen = sidebarState.md === md ? sidebarState.open : md;
-  const isTablet = md && !lg;
-  const [layoutMode] = useState('vertical');
+  const { lg: desktop = false } = Grid.useBreakpoint();
+  const [desktopOpen, setDesktopOpen] = useState(true);
+  const [mobileMenuKey, setMobileMenuKey] = useState(null);
+  const mobileOpen = !desktop && mobileMenuKey === location.key;
+  if (mobileMenuKey !== null && !mobileOpen) setMobileMenuKey(null);
+  const isSidebarOpen = desktop ? desktopOpen : mobileOpen;
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const MAINTENANCE_MODE = false;
 
@@ -53,20 +49,20 @@ function App() {
   // The apps home (first screen after login) has no app sidebar.
   const isHome = HOME_PATHS.includes(location.pathname);
 
-  // Toggle sidebar
-  const toggleSidebar = (open) => setSidebarState({ md, open });
+  const hasSidebar = !isAuthPage && !isHome;
+  const toggleSidebar = (open) => {
+    if (desktop) setDesktopOpen(open);
+    else setMobileMenuKey(open ? location.key : null);
+  };
 
-  // Close sidebar when clicking outside (tablet range)
   useEffect(() => {
-    if (!isSidebarOpen || !isTablet) return;
-    const handleClickOutside = (e) => {
-      if (!e.target.closest('#sidebar') && !e.target.closest('#toggle_btn')) {
-        setSidebarState({ md, open: false });
-      }
+    if (!mobileOpen) return;
+    const dismiss = (event) => {
+      if (event.key === 'Escape') setMobileMenuKey(null);
     };
-    document.addEventListener('click', handleClickOutside);
-    return () => document.removeEventListener('click', handleClickOutside);
-  }, [isSidebarOpen, isTablet, md]);
+    document.addEventListener('keydown', dismiss);
+    return () => document.removeEventListener('keydown', dismiss);
+  }, [mobileOpen]);
 
   // ────── PROFILE FETCH ──────
   const {
@@ -177,28 +173,24 @@ function App() {
       <Loader loading={isProfileLoading} fullscreen />
       <PwaManager />
       <div
-        className={`main-wrapper cm-shell ${isHome ? 'cm-shell--home' : ''} ${isSidebarOpen && !isHome ? 'slide-nav' : ''}`}
+        className={`main-wrapper cm-shell ${isHome ? 'cm-shell--home' : ''} ${hasSidebar && desktop && !desktopOpen ? 'mini-sidebar' : ''} ${hasSidebar && mobileOpen ? 'slide-nav' : ''}`}
       >
         {!isAuthPage && (
-          <Header
-            home={isHome}
-            isSidebarOpen={isSidebarOpen}
-            toggleSidebar={() => toggleSidebar(!isSidebarOpen)}
-          />
+          <Header home={isHome} isSidebarOpen={isSidebarOpen} toggleSidebar={toggleSidebar} />
         )}
-        {!isAuthPage && !isHome && (
+        {hasSidebar && (
           <AppSidebar
             isSidebarOpen={isSidebarOpen}
-            toggleSidebar={() => toggleSidebar(!isSidebarOpen)}
-            layoutMode={layoutMode}
+            toggleSidebar={toggleSidebar}
+            mobile={!desktop}
           />
         )}
-        <RouteErrorBoundary area="This area" hasSidebar={!isAuthPage && !isHome}>
-          <Router hasSidebar={!isAuthPage && !isHome} />
+        <RouteErrorBoundary area="This area" hasSidebar={hasSidebar}>
+          <Router hasSidebar={hasSidebar} />
         </RouteErrorBoundary>
 
-        {isSidebarOpen && !isHome && (
-          <div className="sidebar-overlay active" onClick={() => toggleSidebar(false)} />
+        {hasSidebar && mobileOpen && (
+          <div className="sidebar-overlay opened" onClick={() => toggleSidebar(false)} />
         )}
       </div>
     </>

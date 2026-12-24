@@ -11,7 +11,7 @@ import {
   FileTextOutlined,
   DownOutlined,
   ShoppingCartOutlined,
-} from '@ant-design/icons';
+} from './AppIcons.js';
 
 // Cart & User APIs
 import { useAddProductToCartMutation } from '../../api/cartApi';

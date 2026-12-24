@@ -1,7 +1,7 @@
 import './CommentRow.styles.css';
 import React from 'react';
 import { Typography, Button } from 'antd';
-import { DeleteOutlined } from '@ant-design/icons';
+import { DeleteOutlined } from '../Common/AppIcons.js';
 
 const { Text } = Typography;
 

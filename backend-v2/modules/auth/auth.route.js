@@ -2,6 +2,8 @@ const express = require('express');
 const {
   register,
   login,
+  startZohoLogin,
+  zohoLogin,
   logout,
   forgotPassword,
   resetPassword,
@@ -24,6 +26,8 @@ router.get('/validate-reset-token/:token', validateResetToken);
 router.get('/verify-account/:token', verifyAccount); // <-- token comes as param
 router.post('/register', register);
 router.post('/login', loginLimiter, login);
+router.post('/login/zoho/start', loginLimiter, startZohoLogin);
+router.post('/login/zoho', loginLimiter, zohoLogin);
 router.post('/logout', logout);
 router.post('/forgot-password', loginLimiter, forgotPassword);
 router.post('/reset-password', resetPassword);

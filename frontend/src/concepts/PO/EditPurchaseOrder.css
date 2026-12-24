@@ -1,0 +1,48 @@
+.po-edit-header,
+.po-edit-result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.po-edit-header {
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.po-edit-heading {
+  flex: 1 1 240px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.po-edit-heading h3.ant-typography {
+  margin: 0 0 4px;
+  letter-spacing: -0.02em;
+}
+.po-edit-result {
+  justify-content: space-between;
+}
+.po-edit-result span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.po-edit-search {
+  width: 100%;
+  margin-bottom: 14px;
+}
+.po-edit .ant-card {
+  box-shadow: 0 2px 5px #10182805;
+}
+.po-edit .ant-table,
+.po-edit .ant-card {
+  font-variant-numeric: tabular-nums;
+}
+.po-edit > .ant-row {
+  row-gap: 16px;
+}
+@media (max-width: 600px) {
+  .po-edit .ant-card .ant-card-body {
+    padding: 14px;
+  }
+  .po-edit .ant-card-body > .ant-row {
+    row-gap: 12px;
+  }
+}

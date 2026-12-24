@@ -2,9 +2,9 @@ import Loader from '../Common/Loader';
 import ModalShell from '../Common/ModalShell';
 import './QuotationProductModal.styles.css';
 import React, { useMemo } from 'react';
-import { Table, Image, Empty, Typography, Card, Tag, Divider, Alert, Collapse } from 'antd';
-import { ExclamationCircleOutlined, HomeOutlined, ApartmentOutlined } from '@ant-design/icons';
-import { useGetQuotationByIdQuery } from '../../api/quotationApi';
+import { Table, Image, Empty, Typography, Card, Divider, Alert, Collapse } from 'antd';
+import { ExclamationCircleOutlined, HomeOutlined, ApartmentOutlined } from '../Common/AppIcons.js';
+import { useGetDispatchDetailsQuery, useGetQuotationByIdQuery } from '../../api/quotationApi';
 
 const { Text, Title } = Typography;
 const { Panel } = Collapse;
@@ -34,6 +34,122 @@ const safeNum = (val, fallback = 0) => {
   const num = Number(val);
   return Number.isFinite(num) ? num : fallback;
 };
+
+const productColumns = [
+  {
+    title: '#',
+    width: 60,
+    align: 'center',
+    render: (_, __, index) => index + 1,
+  },
+  {
+    title: 'Image',
+    width: 90,
+    align: 'center',
+    render: (_, record) => {
+      const url = record.imageUrl;
+      return url ? (
+        <Image
+          className="fv2-quotationproductmodal-3e0f72bcaf"
+          src={url}
+          width={56}
+          height={56}
+
+          preview={{ mask: 'View' }}
+          fallback="https://via.placeholder.com/56?text=No+Img"
+        />
+      ) : (
+        <div className="fv2-quotationproductmodal-225d492e40">No Img</div>
+      );
+    },
+  },
+  {
+    title: 'Product',
+    dataIndex: 'name',
+    render: (name, record) => (
+      <div>
+        <Text strong>{name || 'Unnamed'}</Text>
+        {record.productCode && (
+          <Text className="fv2-quotationproductmodal-2e48c98497" type="secondary">
+            {record.productCode}
+          </Text>
+        )}
+        {record.companyCode && record.companyCode !== record.productCode && (
+          <Text className="fv2-quotationproductmodal-e6b7fa1a4c" type="secondary">
+            ({record.companyCode})
+          </Text>
+        )}
+      </div>
+    ),
+  },
+  {
+    title: 'Qty',
+    width: 80,
+    align: 'center',
+    dataIndex: 'quantity',
+    render: (val) => Number(val ?? 1),
+  },
+];
+
+export function DispatchProductModal({ dispatch, onHide }) {
+  const { currentData, isError } = useGetDispatchDetailsQuery(dispatch.id);
+  const doc = currentData?.document;
+  const rows = dispatch.items.map((item, index) => {
+    const saved = doc?.items?.[index];
+    const detail =
+      saved?.productId === item.productId
+        ? saved
+        : doc?.items?.find((line) => line.productId === item.productId);
+    const info = doc?.productInfo?.[item.productId];
+    return {
+      key: index,
+      name: item.name || detail?.name,
+      productCode: item.productCode || detail?.productCode,
+      companyCode: item.companyCode || detail?.companyCode || info?.companyCode,
+      imageUrl: item.imageUrl || detail?.imageUrl || info?.image,
+      quantity: item.quantity ?? item.qty ?? detail?.quantity ?? 0,
+    };
+  });
+  const reference = dispatch.orderId ? dispatch.orderNo : dispatch.quotationRef || dispatch.orderNo;
+  return (
+    <ModalShell
+      open
+      onCancel={onHide}
+      footer={null}
+      width={900}
+      centered
+      title={
+        <div>
+          <Title className="fv2-quotationproductmodal-29d886754e" level={4}>
+            Dispatch #{dispatch.dispatchNumber}
+          </Title>
+          <Text type="secondary">
+            {reference && (dispatch.orderId ? 'Order ' : 'Quotation ') + reference + ' · '}
+            {rows.length} {rows.length === 1 ? 'item' : 'items'}
+          </Text>
+        </div>
+      }
+    >
+      <div className="fv2-quotationproductmodal-3d2c821450">
+        {isError && (
+          <Alert
+            showIcon
+            type="warning"
+            message="Some product images and codes could not be loaded."
+          />
+        )}
+        <Table
+          columns={productColumns}
+          dataSource={rows}
+          pagination={false}
+          bordered
+          size="middle"
+          scroll={{ x: 560 }}
+        />
+      </div>
+    </ModalShell>
+  );
+}
 
 const QuotationProductModal = ({ show, onHide, quotationId, customerName }) => {
   const {
@@ -117,59 +233,7 @@ const QuotationProductModal = ({ show, onHide, quotationId, customerName }) => {
   }, [allItems]);
 
   const commonColumns = [
-    {
-      title: '#',
-      width: 60,
-      align: 'center',
-      render: (_, __, index) => index + 1,
-    },
-    {
-      title: 'Image',
-      width: 90,
-      align: 'center',
-      render: (_, record) => {
-        const url = record.imageUrl;
-        return url ? (
-          <Image
-            className="fv2-quotationproductmodal-3e0f72bcaf"
-            src={url}
-            width={56}
-            height={56}
-
-            preview={{ mask: 'View' }}
-            fallback="https://via.placeholder.com/56?text=No+Img"
-          />
-        ) : (
-          <div className="fv2-quotationproductmodal-225d492e40">No Img</div>
-        );
-      },
-    },
-    {
-      title: 'Product',
-      dataIndex: 'name',
-      render: (name, record) => (
-        <div>
-          <Text strong>{name || 'Unnamed'}</Text>
-          {record.productCode && (
-            <Text className="fv2-quotationproductmodal-2e48c98497" type="secondary">
-              {record.productCode}
-            </Text>
-          )}
-          {record.companyCode && record.companyCode !== record.productCode && (
-            <Text className="fv2-quotationproductmodal-e6b7fa1a4c" type="secondary">
-              ({record.companyCode})
-            </Text>
-          )}
-        </div>
-      ),
-    },
-    {
-      title: 'Qty',
-      width: 80,
-      align: 'center',
-      dataIndex: 'quantity',
-      render: (val) => Number(val || 1),
-    },
+    ...productColumns,
     {
       title: 'Price',
       width: 110,

@@ -15,7 +15,12 @@ import {
   Row,
   Col,
 } from 'antd';
-import { EyeOutlined, SearchOutlined, ReloadOutlined, FilterOutlined } from '@ant-design/icons';
+import {
+  EyeOutlined,
+  SearchOutlined,
+  ReloadOutlined,
+  FilterOutlined,
+} from '../../components/Common/AppIcons.js';
 
 import { useGetAllActivitiesQuery } from '../../api/activityApi';
 import ActivityLogDetailModal from '../../components/modals/ActivityLogDetailModal';
@@ -51,9 +56,9 @@ const actionColors = {
 /* -------------------- HELPERS -------------------- */
 
 const getActionType = (action = '') => {
-  if (action.includes('CREATE') || action.includes('CLONE')) return 'CREATE';
-  if (action.includes('UPDATE') || action.includes('STATUS')) return 'UPDATE';
-  if (action.includes('DELETE')) return 'DELETE';
+  if (/CREATE|CLONE|ADDED|GENERATED|RECEIVED|UPLOADED/.test(action)) return 'CREATE';
+  if (/DELETE|REMOVED|CANCEL/.test(action)) return 'DELETE';
+  if (/UPDATE|STATUS|CHANGED|APPROVED|ASSIGNED|DELIVERED|TRANSFERRED|ADJUSTED|LINKED|RESTORED/.test(action)) return 'UPDATE';
   return 'OTHER';
 };
 
@@ -71,7 +76,8 @@ const normalizeLogs = (activities = []) =>
       }),
       userName: log.user?.name || 'System',
       userEmail: log.user?.email,
-      module: `${log.contextTag}/${log.subContext}`,
+      subContext: log.metadata?.recordType || log.subContext,
+      module: `${log.contextTag}/${log.metadata?.recordType || log.subContext}`,
       actionType: getActionType(log.action),
     };
   });
@@ -142,7 +148,7 @@ const ActivityLogsPage = () => {
   const { data, isLoading } = useGetAllActivitiesQuery({
     page: currentPage,
     limit: 20,
-  });
+  }, { refetchOnMountOrArgChange: true });
 
   const normalizedActivities = useMemo(() => normalizeLogs(data?.activities || []), [data]);
 
@@ -439,6 +445,8 @@ const ActivityLogsPage = () => {
               </Empty>
             ) : (
               <Table
+                className="erp-list-table"
+                scroll={{ x: 'max-content' }}
                 columns={tableColumns}
                 dataSource={filteredLogs}
                 rowKey="id"

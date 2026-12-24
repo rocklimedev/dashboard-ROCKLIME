@@ -3,7 +3,7 @@ import './MarkDeliveredModal.styles.css';
 import { useState } from 'react';
 import { DatePicker, Form, Input, Upload, Button } from 'antd';
 import { toast } from 'sonner';
-import { UploadOutlined } from '@ant-design/icons';
+import { UploadOutlined } from '../Common/AppIcons.js';
 import dayjs from 'dayjs';
 import { useMarkDispatchDeliveredMutation } from '../../api/orderApi';
 

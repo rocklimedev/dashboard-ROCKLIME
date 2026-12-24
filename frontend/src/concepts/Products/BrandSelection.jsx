@@ -66,7 +66,7 @@ const BrandSelection = () => {
 
   const breadcrumbItems = [
     { label: 'Home', url: '/' },
-    { label: 'Categories', url: '/category-selector' },
+    { label: 'Categories', url: '/catalogue' },
     { label: bpc?.name || 'Category' },
   ];
 

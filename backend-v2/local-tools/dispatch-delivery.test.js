@@ -37,6 +37,7 @@ function fixture() {
     update: async (values) => Object.assign(order, values),
   };
   const dependencies = {
+    deliveryStatus: require('../modules/orders/delivery-status'),
     exports: {},
     OrderDispatch: { findOne: async () => dispatch, findAll: async () => [] },
     Order: { findByPk: async () => order },

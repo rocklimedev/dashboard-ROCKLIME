@@ -1,3 +1,14 @@
+.ant-drawer.cliq-widget .ant-drawer-content-wrapper {
+  top: auto;
+  bottom: 16px;
+  right: 16px;
+  height: min(570px, 100dvh - 32px);
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--fv2-color-e5e7eb);
+  box-shadow: 0 10px 40px rgb(15 23 42 / 18%);
+}
+
 .cliq-drawer {
   color: var(--fv2-color-333333);
 }
@@ -177,19 +188,35 @@
 }
 .cliq-conversation-head strong {
   flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .cliq-messages {
   flex: 1;
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--fv2-color-fafafa);
   padding: 12px;
 }
 .cliq-message {
+  width: fit-content;
+  max-width: 83%;
+  overflow-wrap: anywhere;
   border: 1px solid var(--fv2-color-e5e7eb);
-  border-radius: 10px;
+  border-radius: 14px 14px 14px 4px;
   background: white;
   margin-bottom: 10px;
-  padding: 10px;
+  padding: 7px 12px;
+}
+.cliq-message.is-mine {
+  margin-left: auto;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--fv2-color-fbeaea);
+  border-color: transparent;
+}
+.cliq-message.is-mine strong {
+  display: none;
 }
 .cliq-message strong {
   font-size: var(--fv2-font-11px);
@@ -201,14 +228,25 @@
   margin: 4px 0;
 }
 .cliq-message time {
+  display: block;
+  text-align: right;
   font-size: var(--fv2-font-10px);
   color: var(--fv2-color-666666);
 }
 .cliq-compose {
   display: flex;
+  align-items: flex-end;
   gap: 8px;
   padding: 10px;
   border-top: 1px solid var(--fv2-color-e5e7eb);
+}
+.cliq-compose textarea.ant-input {
+  border-radius: 16px;
+  padding-inline: 12px;
+}
+.cliq-compose .ant-btn {
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 .cliq-more {
   display: block;

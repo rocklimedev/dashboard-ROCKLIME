@@ -6,7 +6,7 @@ import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alert, Button, Card, Input, Result, Select, Space, Steps, Table, Tabs, Typography, Upload } from 'antd';
 import { toast } from 'sonner';
-import { ArrowLeftOutlined, FileExcelOutlined, UploadOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, FileExcelOutlined, UploadOutlined } from '../../components/Common/AppIcons.js';
 import * as XLSX from 'xlsx';
 import { useGetAllBrandsQuery } from '../../api/brandsApi';
 import { useGetAllProductMetaQuery } from '../../api/productMetaApi';

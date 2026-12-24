@@ -1,3 +1,4 @@
+import RecordActions from '../../components/Common/RecordActions';
 import ModalShell from '../Common/ModalShell';
 import './QuotationPipeline.styles.css';
 // Quotation pipeline UI: status tag, status actions, lost reasons and the
@@ -7,7 +8,6 @@ import { useState } from 'react';
 import {
   Button,
   DatePicker,
-  Dropdown,
   Empty,
   Form,
   Input,
@@ -27,8 +27,7 @@ import {
   PhoneOutlined,
   SendOutlined,
   SwapOutlined,
-  MoreOutlined,
-} from '@ant-design/icons';
+} from '../Common/AppIcons.js';
 import dayjs from 'dayjs';
 import {
   useAddQuotationFollowUpMutation,
@@ -258,67 +257,59 @@ export function QuotationStatusActions({
   return (
     <>
       {dropdown ? (
-        <Dropdown
-          trigger={['click']}
-          menu={{
-            items: [
-              canConvert &&
-                open &&
-                onConvert && {
-                  key: 'convert',
-                  label: 'Convert to order',
-                  icon: <CheckCircleOutlined />,
-                  onClick: onConvert,
-                },
-              canEdit &&
-                open && {
-                  key: 'log-follow-up',
-                  label: 'Log follow-up',
-                  icon: <PhoneOutlined />,
-                  onClick: () => setFuOpen(true),
-                },
-              canEdit &&
-                status === 'DRAFT' && {
-                  key: 'sent',
-                  label: 'Mark sent',
-                  icon: <SendOutlined />,
-                  disabled: isLoading,
-                  onClick: () => move('SENT', 'Marked sent'),
-                },
-              canEdit &&
-                status === 'SENT' && {
-                  key: 'negotiation',
-                  label: 'In negotiation',
-                  icon: <SwapOutlined />,
-                  disabled: isLoading,
-                  onClick: () => move('NEGOTIATION', 'Moved to negotiation'),
-                },
-              canEdit &&
-                (open || status === 'EXPIRED') && {
-                  key: 'lost',
-                  label: 'Mark lost',
-                  icon: <CloseCircleOutlined />,
-                  danger: true,
-                  onClick: () => setLostOpen(true),
-                },
-              canEdit &&
-                status === 'LOST' && {
-                  key: 'reopen',
-                  label: 'Reopen',
-                  icon: <MessageOutlined />,
-                  disabled: isLoading,
-                  onClick: () => move('NEGOTIATION', 'Reopened'),
-                },
-              ...extraActions,
-            ].filter(Boolean),
-          }}
-        >
-          <Button
-            icon={<MoreOutlined />}
-            aria-label="Quotation actions"
-            title="Quotation actions"
-          />
-        </Dropdown>
+        <RecordActions
+          label="Quotation actions"
+          items={[
+            canConvert &&
+              open &&
+              onConvert && {
+                key: 'convert',
+                label: 'Convert to order',
+                icon: <CheckCircleOutlined />,
+                onClick: onConvert,
+              },
+            canEdit &&
+              open && {
+                key: 'log-follow-up',
+                label: 'Log follow-up',
+                icon: <PhoneOutlined />,
+                onClick: () => setFuOpen(true),
+              },
+            canEdit &&
+              status === 'DRAFT' && {
+                key: 'sent',
+                label: 'Mark sent',
+                icon: <SendOutlined />,
+                disabled: isLoading,
+                onClick: () => move('SENT', 'Marked sent'),
+              },
+            canEdit &&
+              status === 'SENT' && {
+                key: 'negotiation',
+                label: 'In negotiation',
+                icon: <SwapOutlined />,
+                disabled: isLoading,
+                onClick: () => move('NEGOTIATION', 'Moved to negotiation'),
+              },
+            canEdit &&
+              (open || status === 'EXPIRED') && {
+                key: 'lost',
+                label: 'Mark lost',
+                icon: <CloseCircleOutlined />,
+                danger: true,
+                onClick: () => setLostOpen(true),
+              },
+            canEdit &&
+              status === 'LOST' && {
+                key: 'reopen',
+                label: 'Reopen',
+                icon: <MessageOutlined />,
+                disabled: isLoading,
+                onClick: () => move('NEGOTIATION', 'Reopened'),
+              },
+            ...extraActions,
+          ].filter(Boolean)}
+        />
       ) : (
         <Space wrap size={8}>
           {canConvert && open && onConvert && (

@@ -54,6 +54,163 @@
 :is(#fv2-style-priority, .fv2-stockpage-aa5edc0173) {
   margin-bottom: 0;
 }
-.inv-count-movements {
-  margin-top: 24px;
+
+.count-book,
+.count-directory {
+  --sheet-green: #146749;
+  --sheet-line: #d4dfdb;
+  --sheet-head: #edf3f0;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+
+.count-book {
+  border: 1px solid var(--sheet-line);
+  border-top: 3px solid var(--sheet-green);
+  border-radius: 6px;
+  background: var(--inv-surface);
+}
+
+.count-book .inv-count-summary {
+  border: 0;
+  padding: 10px 16px;
+  margin: 0;
+}
+
+.count-book .inv-count-summary__title {
+  flex-wrap: wrap;
+}
+
+.count-book .inv-progress {
+  height: 5px;
+  margin: 10px 0 6px;
+}
+
+.count-book .inv-progress > span {
+  background: var(--sheet-green);
+}
+
+.count-book .inv-count-summary__stats {
+  font-size: 13px;
+  gap: 4px 20px;
+}
+
+.count-book .inv-count-filters,
+.count-sheet > .ant-space {
+  display: flex;
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--inv-soft);
+  border-block: 1px solid var(--sheet-line);
+  justify-content: flex-start;
+  margin: 0 !important;
+}
+
+.count-book .inv-count-filters > .ant-btn {
+  margin-inline-start: auto;
+}
+
+:is(.count-book, .count-directory) .ant-table-wrapper .ant-table-cell,
+.count-directory .ant-table-cell {
+  border-color: var(--sheet-line);
+  padding: 5px 10px;
+  font-size: 13px;
+  border-radius: 0;
+}
+
+:is(.count-book, .count-directory) .ant-table-thead > tr > th.ant-table-cell,
+:is(.count-book, .count-directory) .ant-table-tbody > tr > td.count-index {
+  background: var(--sheet-head) !important;
+  color: #354c42;
+  font-weight: 600;
+}
+
+.count-heading > span {
+  display: block;
+  text-align: center;
+  font-size: 11px;
+  color: var(--sheet-green);
+  background: #dce9e2;
+  margin: -5px -10px 4px;
+  border-bottom: 1px solid var(--sheet-line);
+}
+
+.count-book .count-cell {
+  width: 100%;
+  border: 1px solid #a8cebc;
+  border-radius: 2px;
+  background: #f5fcf8;
+}
+
+.count-book .count-cell input {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.count-book .count-cell:focus-within {
+  outline: 2px solid var(--sheet-green);
+  background: white;
+  box-shadow: none;
+}
+
+.count-book .ant-table-pagination.ant-pagination {
+  margin: 8px 12px;
+}
+
+.count-tabs {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  align-items: stretch;
+  padding-inline: 8px;
+  background: var(--sheet-head);
+  border-top: 1px solid var(--sheet-line);
+}
+
+.count-tabs button {
+  font: inherit;
+  font-size: 13px;
+  color: #40584e;
+  border: 0;
+  border-right: 1px solid var(--sheet-line);
+  border-bottom: 3px solid transparent;
+  padding: 10px 16px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.count-tabs button:hover {
+  background: #dce9e2;
+}
+
+.count-tabs button[aria-pressed='true'] {
+  background: white;
+  color: var(--sheet-green);
+  border-bottom-color: currentColor;
+  font-weight: 600;
+}
+
+.count-tabs span {
+  align-self: center;
+  margin-inline: auto 10px;
+  color: #40584e;
+  font-size: 12px;
+}
+
+@media (max-width: 680px) {
+  .count-tabs span {
+    display: none;
+  }
+
+  .count-tabs button {
+    flex: auto;
+    padding: 10px 6px;
+  }
+
+  .count-sheet .ant-space-item,
+  .count-sheet .ant-input-affix-wrapper,
+  .count-sheet .ant-select {
+    max-width: 100%;
+  }
 }

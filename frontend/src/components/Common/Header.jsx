@@ -10,14 +10,15 @@ import { Dropdown, Button, Menu, Badge, Input } from 'antd';
 import { toast } from 'sonner';
 import {
   BellOutlined,
+  MenuOutlined,
+  CloseOutlined,
   ShoppingCartOutlined,
-  AppstoreOutlined,
   LogoutOutlined,
   UserOutlined,
   SettingOutlined,
   SearchOutlined,
   CommentOutlined,
-} from '@ant-design/icons';
+} from './AppIcons.js';
 import SearchOverlay from './SearchOverlay';
 import Avatar from 'react-avatar';
 import { useLogoutMutation } from '../../api/authApi';
@@ -79,12 +80,15 @@ const Header = ({ toggleSidebar, isSidebarOpen, home = false }) => {
   );
 
   // Debounce search input
-  const debouncedSetQuery = useCallback(
-    debounce((value) => {
-      setDebouncedQuery(value.trim());
-    }, 300),
+  const debouncedSetQuery = useMemo(
+    () =>
+      debounce((value) => {
+        setDebouncedQuery(value.trim());
+        setShowSearchOverlay(!!value.trim());
+      }, 300),
     [],
   );
+  useEffect(() => () => debouncedSetQuery.cancel(), [debouncedSetQuery]);
 
   // Auto-focus mobile search
   useEffect(() => {
@@ -93,17 +97,13 @@ const Header = ({ toggleSidebar, isSidebarOpen, home = false }) => {
     }
   }, [mobileSearchOpen]);
 
-  // Show overlay when there's a debounced query
-  useEffect(() => {
-    setShowSearchOverlay(!!debouncedQuery.trim());
-  }, [debouncedQuery]);
-
   // Click outside handler
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (searchRef.current && !searchRef.current.contains(e.target)) {
         setShowSearchOverlay(false);
         setMobileSearchOpen(false);
+        debouncedSetQuery.cancel();
         setSearchQuery('');
         setDebouncedQuery('');
       }
@@ -114,23 +114,21 @@ const Header = ({ toggleSidebar, isSidebarOpen, home = false }) => {
     }
 
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [mobileSearchOpen, showSearchOverlay]);
+  }, [mobileSearchOpen, showSearchOverlay, debouncedSetQuery]);
 
   // === NEW: Handle Enter Key Press ===
   const handleSearchSubmit = (e) => {
     if (e.key === 'Enter' && searchQuery.trim()) {
       const query = searchQuery.trim();
 
+      debouncedSetQuery.cancel();
+      setDebouncedQuery(query);
       // Close overlays
       setShowSearchOverlay(false);
       setMobileSearchOpen(false);
 
       // Navigate to search page with query
       navigate(`/search?q=${encodeURIComponent(query)}`);
-
-      // Optional: Clear the search input after navigation
-      // setSearchQuery("");
-      // setDebouncedQuery("");
     }
   };
 
@@ -173,13 +171,7 @@ const Header = ({ toggleSidebar, isSidebarOpen, home = false }) => {
           </div>
         </Menu.Item>
         <Menu.Divider />
-        <Menu.Item
-          key="profile"
-          onClick={() => navigate(`/u/${userId}`)}
-          icon={<UserOutlined className="me-2" />}
-        >
-          Profile
-        </Menu.Item>
+
         <Menu.Item
           key="settings"
           onClick={() => navigate(`/u/${userId}/settings`)}
@@ -212,19 +204,20 @@ const Header = ({ toggleSidebar, isSidebarOpen, home = false }) => {
                 <img src={logoImg} alt="Chhabra Marble" />
               </Link>
             )}
-            <a
-              style={home ? { display: 'none' } : undefined}
-              className="mobile_btn me-3 d-lg-none"
-              onClick={() => toggleSidebar(!isSidebarOpen)}
-            >
-              <span className="bar-icon">
-                <span></span>
-                <span></span>
-                <span></span>
-              </span>
-            </a>
+            {!home && (
+              <Button
+                type="text"
+                className="d-lg-none me-1"
+                aria-controls="sidebar"
+                aria-expanded={isSidebarOpen}
+                aria-label={isSidebarOpen ? 'Close menu' : 'Open menu'}
+                icon={isSidebarOpen ? <CloseOutlined /> : <MenuOutlined />}
+                onClick={() => toggleSidebar(!isSidebarOpen)}
+              />
+            )}
           </div>
 
+          <AppSwitcher />
           {/* Center: Search */}
           <div className="flex-grow-1 px-2 px-md-4" ref={searchRef}>
             <div className="position-relative w-100">
@@ -305,60 +298,20 @@ const Header = ({ toggleSidebar, isSidebarOpen, home = false }) => {
               icon={<CommentOutlined className="fv2-header-b5b215d54b" />}
               onClick={() => setChatOpen(true)}
             />
-            {/* Desktop Icons */}
-            <div className="d-none d-md-flex align-items-center gap-3">
-              <AppSwitcher />
-
-              <Button type="link" onClick={() => setShowNotifications(true)}>
+            <NotificationsOverlay isOpen={showNotifications} onOpenChange={setShowNotifications}>
+              <Button type="text" aria-label="Notifications" aria-expanded={showNotifications}>
                 <Badge count={notificationCount} size="small" offset={[-4, 4]}>
                   <BellOutlined className="fv2-header-2024ce2514" />
                 </Badge>
               </Button>
-
-              <PermissionsGate api="write" module="cart">
-                <Link to="/cart/quotation">
-                  <Badge count={cartItemCount} size="small" offset={[-4, 4]}>
-                    <ShoppingCartOutlined className="fv2-header-d18c372548" />
-                  </Badge>
-                </Link>
-              </PermissionsGate>
-            </div>
-
-            {/* Mobile More Menu */}
-            <div className="d-md-none">
-              <Dropdown
-                overlay={
-                  <Menu>
-                    <Menu.Item key="apps" icon={<AppstoreOutlined />}>
-                      <Link to="/">All apps</Link>
-                    </Menu.Item>
-                    <Menu.Item
-                      key="notifications"
-                      onClick={() => setShowNotifications(true)}
-                      icon={<BellOutlined />}
-                    >
-                      Notifications {notificationCount > 0 && <Badge count={notificationCount} />}
-                    </Menu.Item>
-                    <PermissionsGate api="write" module="cart">
-                      <Menu.Item key="cart" icon={<ShoppingCartOutlined />}>
-                        <Link to="/cart/quotation" className="d-flex justify-content-between w-100">
-                          Cart {cartItemCount > 0 && <Badge count={cartItemCount} />}
-                        </Link>
-                      </Menu.Item>
-                    </PermissionsGate>
-                  </Menu>
-                }
-                trigger={['click']}
-              >
-                <Button type="link" size="large">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-                    <circle cx="12" cy="5" r="2" />
-                    <circle cx="12" cy="12" r="2" />
-                    <circle cx="12" cy="19" r="2" />
-                  </svg>
-                </Button>
-              </Dropdown>
-            </div>
+            </NotificationsOverlay>
+            <PermissionsGate api="write" module="cart">
+              <Link to="/cart/quotation">
+                <Badge count={cartItemCount} size="small" offset={[-4, 4]}>
+                  <ShoppingCartOutlined className="fv2-header-d18c372548" />
+                </Badge>
+              </Link>
+            </PermissionsGate>
 
             {/* User Avatar */}
             <div className="ms-1 ms-md-2">
@@ -393,16 +346,12 @@ const Header = ({ toggleSidebar, isSidebarOpen, home = false }) => {
         </div>
       </header>
 
-      {/* Notifications Overlay */}
       <CliqDrawer
         key={userId || 'anonymous'}
         userId={userId}
+        email={user?.user?.email}
         open={chatOpen}
         onClose={() => setChatOpen(false)}
-      />
-      <NotificationsOverlay
-        isOpen={showNotifications}
-        onClose={() => setShowNotifications(false)}
       />
     </>
   );

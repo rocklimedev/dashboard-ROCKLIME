@@ -3,7 +3,7 @@ import { APPS } from '../apps/registry';
 // Specific routes take priority over the app's general view permission.
 const MODULE_PATHS = [
   [/^\/roles-permission\/permissions\//, 'permissions'],
-  [/^\/inventory\/(?:products|import|onboard-new-brand)(?:\/|$)/, 'products'],
+  [/^\/inventory\/(?:products|pricing|import|onboard-new-brand)(?:\/|$)/, 'products'],
   [/^\/fgs(?:\/|$)/, 'field_guided_sheets'],
   [/^\/(?:dispatch|disptach)(?:\/|$)|^\/orders\/dispatch/, 'orders'],
   [/^\/product\/[^/]+\/inventory$|^\/inventory/, 'inventory'],

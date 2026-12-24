@@ -84,3 +84,24 @@ test('completion claims products in other saved drafts without generating empty 
   assert.deepEqual(completed.workspace.drafts[0].snapshot.layout.localCartItems, []);
   assert.deepEqual(completed.items, []);
 });
+
+test('order cart drafts retain quotation details without becoming quotation or PO drafts', () => {
+  const cart = snapshot('Customer');
+  cart.parent.quotationData = { shipTo: 'site', gstBasis: 'exclusive' };
+  const { workspace, savedDraftId } = run(empty(), {
+    action: 'save', documentType: 'order', snapshot: cart,
+  });
+  assert.equal(workspace.drafts[0].documentType, 'order');
+  assert.deepEqual(workspace.drafts[0].snapshot, cart);
+  for (const documentType of ['quotation', 'purchase-order']) {
+    assert.throws(() => run(workspace, {
+      action: 'save', documentType, savedDraftId, snapshot: cart,
+    }), /original cart/);
+    assert.throws(() => run(workspace, {
+      action: 'complete', documentType, savedDraftId, claimedProductIds: ['tap'],
+    }), /original cart/);
+  }
+  assert.equal(run(workspace, {
+    action: 'complete', documentType: 'order', savedDraftId, claimedProductIds: ['tap'],
+  }).workspace.drafts.length, 0);
+});

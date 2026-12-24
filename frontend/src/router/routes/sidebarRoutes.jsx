@@ -11,11 +11,11 @@ import {
   FaListUl,
   FaIdCard,
   FaBoxOpen,
-} from 'react-icons/fa';
-
-import { MdOutlineInventory2, MdLocalActivity } from 'react-icons/md';
-
-import { FaShoppingCart, FaStore } from 'react-icons/fa';
+  MdOutlineInventory2,
+  MdLocalActivity,
+  FaShoppingCart,
+  FaStore,
+} from '../../components/Common/AppIcons.js';
 
 const CategoryManagement = lazy(() => import('../../concepts/Products/CategoryManagement'));
 const PurchaseManagement = lazy(() => import('../../concepts/PO/PurchaseManagement'));
@@ -23,46 +23,54 @@ const Product = lazy(() => import('../../concepts/Products/Product'));
 const OrderWrapper = lazy(() => import('../../concepts/Order/OrderWrapper'));
 const QuotationList = lazy(() => import('../../concepts/Quotation/QuotationList'));
 const StockPage = lazy(() => import('../../concepts/Stock/StockPage'));
+const StockRegisterPage = lazy(() =>
+  import('../../concepts/Stock/StockPage').then(({ StockRegisterPage }) => ({
+    default: StockRegisterPage,
+  })),
+);
+const GodownsPage = lazy(() =>
+  import('../../concepts/Stock/StockPage').then(({ GodownsPage }) => ({ default: GodownsPage })),
+);
+const SingleCountPage = lazy(() =>
+  import('../../concepts/Stock/StockPage').then(({ SingleCountPage }) => ({
+    default: SingleCountPage,
+  })),
+);
 const CountWorkspacePage = lazy(() =>
-  import('../../concepts/Stock/StockPage').then(({ CountWorkspacePage }) => ({ default: CountWorkspacePage })),
+  import('../../concepts/Stock/StockPage').then(({ CountWorkspacePage }) => ({
+    default: CountWorkspacePage,
+  })),
 );
 const UserList = lazy(() => import('../../concepts/User/UserList'));
 const RolePermission = lazy(() => import('../../concepts/RBAC/RolePermission'));
 const CustomerList = lazy(() => import('../../concepts/Customers/CustomerList'));
 const BrandList = lazy(() => import('../../concepts/Brands/BrandsList'));
 const ReportsPage = lazy(() => import('../../concepts/Reports/ReportsHub'));
-const PdfReportsPage = lazy(() => import('../../concepts/Reports/page'));
 const ActivityLogsPage = lazy(() => import('../../concepts/Activity/page'));
-const ReportDashboard = lazy(() => import('../../concepts/Home/ReportDashboard'));
-const NewDashboard = lazy(() => import('../../concepts/Home/NewPageWrapper'));
 const DispatchHistory = lazy(() => import('../../concepts/Order/DispatchHistory'));
-import { useAuth } from '../../context/AuthContext';
+import { APPS, dashboardPaths } from '../../apps/registry';
 const Operations = lazy(() => import('../../concepts/Operations/Operations'));
 const AppsHome = lazy(() => import('../../apps/AppsHome'));
-const OpsToday = lazy(() => import('../../concepts/Operations/OpsToday'));
 const ReceiveGoods = lazy(() => import('../../concepts/Operations/ReceiveGoods'));
 const OrderFromQuotation = lazy(() => import('../../concepts/Order/OrderFromQuotation'));
 const Catalogues = lazy(() => import('../../concepts/Catalogue/Catalogues'));
 const CrmBoard = lazy(() => import('../../concepts/CRM/CrmBoard'));
+const DealFiles = lazy(() => import('../../concepts/CRM/DealFiles'));
+const DealDocumentForm = lazy(() => import('../../concepts/CRM/DealDocumentForm'));
 const DealDetails = lazy(() => import('../../concepts/CRM/DealDetails'));
 const CrmFollowUps = lazy(() => import('../../concepts/CRM/CrmFollowUps'));
 const CrmSettings = lazy(() => import('../../concepts/CRM/CrmSettings'));
 const CatalogueViewer = lazy(() => import('../../concepts/Catalogue/CatalogueViewer'));
 const MyDayPage = lazy(() => import('../../components/Home/MyDayPage'));
+const AppDashboard = lazy(() => import('../../apps/dashboard/AppDashboard'));
 
-// ============================================================
-// ROLE BASED DASHBOARD
-// ============================================================
-
-const RoleBasedDashboard = () => {
-  const { auth } = useAuth();
-
-  const roles = Array.isArray(auth?.user?.roles) ? auth.user.roles : [];
-
-  const isAdmin = roles.includes('ADMIN') || roles.includes('SUPER_ADMIN');
-
-  return isAdmin ? <ReportDashboard /> : <NewDashboard />;
-};
+// One dashboard per app. Permissions follow the app's module.
+const appDashboardRoutes = APPS.map((app) => ({
+  path: dashboardPaths[app.key] || `/analytics/${app.key}`,
+  name: `${app.name} dashboard`,
+  isSidebarActive: false,
+  element: <AppDashboard appKey={app.key} />,
+}));
 
 // ============================================================
 // SIDEBAR ROUTES
@@ -71,10 +79,13 @@ const RoleBasedDashboard = () => {
 /** Old /operations addresses (bookmarks, links in emails) open the same page under /inventory. */
 const LegacyOperationsRedirect = () => {
   const { pathname, search, hash } = useLocation();
-  return <Navigate to={`${pathname.replace(/^\/operations/, '/inventory')}${search}${hash}`} replace />;
+  return (
+    <Navigate to={`${pathname.replace(/^\/operations/, '/inventory')}${search}${hash}`} replace />
+  );
 };
 
 export const sidebarRoutes = [
+  ...appDashboardRoutes,
   {
     path: '/',
     name: 'Apps',
@@ -84,7 +95,7 @@ export const sidebarRoutes = [
   },
   {
     path: '/orders/from-quotation',
-    name: 'Order from quotation',
+    name: 'Dispatch from quotation',
     isSidebarActive: false,
     element: <OrderFromQuotation />,
   },
@@ -99,12 +110,34 @@ export const sidebarRoutes = [
     ),
   },
   {
+    path: '/crm/deals/:id/documents/create',
+    name: 'Create deal document',
+    isSidebarActive: false,
+    element: <ZohoConnectionGate><DealDocumentForm mode="create" /></ZohoConnectionGate>,
+  },
+  {
+    path: '/crm/deals/:id/documents/upload',
+    name: 'Upload deal document',
+    isSidebarActive: false,
+    element: <ZohoConnectionGate><DealDocumentForm mode="upload" /></ZohoConnectionGate>,
+  },
+  {
     path: '/crm/deals/:id',
     name: 'Deal details',
     isSidebarActive: false,
     element: (
       <ZohoConnectionGate>
         <DealDetails />
+      </ZohoConnectionGate>
+    ),
+  },
+  {
+    path: '/crm/files',
+    name: 'File Manager',
+    isSidebarActive: false,
+    element: (
+      <ZohoConnectionGate>
+        <DealFiles />
       </ZohoConnectionGate>
     ),
   },
@@ -138,12 +171,11 @@ export const sidebarRoutes = [
   },
   { path: '/my-day', name: 'My day', isSidebarActive: false, element: <MyDayPage /> },
   // Inventory app
-  { path: '/inventory', name: 'Inventory', isSidebarActive: false, element: <OpsToday /> },
   {
     path: '/inventory/stock-entry',
     name: 'Stock entry',
     isSidebarActive: false,
-    element: <Navigate to="/inventory/stock-workspace" replace />,
+    element: <SingleCountPage />,
   },
   {
     path: '/inventory/stock-workspace',
@@ -171,14 +203,14 @@ export const sidebarRoutes = [
   },
   {
     path: '/dashboard',
-    name: 'Sales dashboard',
+    name: 'My day',
     icon: <FaHome />,
     isSidebarActive: false,
-    element: <RoleBasedDashboard />,
+    element: <Navigate to="/my-day" replace />,
   },
 
   {
-    path: '/category-selector',
+    path: '/catalogue',
     name: 'Products',
     element: <Product />,
     icon: <FaThLarge />,
@@ -186,11 +218,25 @@ export const sidebarRoutes = [
   },
 
   {
+    path: '/quotations/sanitary',
+    name: 'Sanitary quotations',
+    icon: <FaTags />,
+    element: <QuotationList key="sanitary" quotationType="sanitary" />,
+    isSidebarActive: true,
+  },
+  {
+    path: '/quotations/tiles',
+    name: 'Tiles quotations',
+    icon: <FaTags />,
+    element: <QuotationList key="tiles" quotationType="tiles" />,
+    isSidebarActive: true,
+  },
+  {
     path: '/quotations/list',
     name: 'Quotations',
     icon: <FaTags />,
     element: <QuotationList />,
-    isSidebarActive: true,
+    isSidebarActive: false,
   },
 
   {
@@ -223,6 +269,13 @@ export const sidebarRoutes = [
   },
 
   {
+    path: '/inventory/stock-register',
+    name: 'Stock Register',
+    isSidebarActive: false,
+    element: <StockRegisterPage />,
+  },
+
+  {
     path: '/inventory/list',
     name: 'Inventory',
     icon: <MdOutlineInventory2 />,
@@ -247,15 +300,15 @@ export const sidebarRoutes = [
   },
   {
     path: '/reports/pdf',
-    name: 'Printable reports',
+    name: 'Reports',
     isSidebarActive: false,
-    element: <Navigate to="/settings/printable-reports" replace />,
+    element: <ReportsPage printable />,
   },
   {
     path: '/settings/printable-reports',
-    name: 'Printable reports',
+    name: 'Reports',
     isSidebarActive: false,
-    element: <PdfReportsPage />,
+    element: <Navigate to="/reports/pdf" replace />,
   },
   {
     path: '/settings/maintenance',
@@ -285,6 +338,12 @@ export const sidebarRoutes = [
         icon: <FaStore />,
         isSidebarActive: true,
         element: <BrandList />,
+      },
+      {
+        path: '/settings/godowns',
+        name: 'Godowns',
+        isSidebarActive: false,
+        element: <GodownsPage />,
       },
       {
         path: '/settings/vendors',

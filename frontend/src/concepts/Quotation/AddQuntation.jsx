@@ -1,3 +1,5 @@
+import '../Cart/QuotationEditor.css';
+import DraftPdfPreview from '../../components/Quotation/DraftPdfPreview';
 import { useGetSettingsQuery } from '../../api/settingsApi';
 import Loader from '../../components/Common/Loader';
 import ModalShell from '../../components/Common/ModalShell';
@@ -24,7 +26,8 @@ import {
   Row,
   Col,
   Statistic,
-  Tabs,
+  Drawer,
+  Dropdown,
   Alert,
 } from 'antd';
 import { toast } from 'sonner';
@@ -34,7 +37,7 @@ import {
   DeleteOutlined,
   SaveOutlined,
   SearchOutlined,
-} from '@ant-design/icons';
+} from '../../components/Common/AppIcons.js';
 import { debounce } from 'lodash';
 import { format } from 'date-fns';
 import DatePicker from 'react-datepicker';
@@ -156,9 +159,14 @@ const normalizeLoadedProducts = (products) => {
 };
 const AddQuotation = () => {
   const { id } = useParams();
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const isEditMode = Boolean(id);
   const navigate = useNavigate();
   const { search, hash, state } = useLocation();
+  const listPath = ['sanitary', 'tiles'].includes(state?.quotationList)
+    ? `/quotations/${state.quotationList}`
+    : '/quotations/list';
 
   const [showCustomerModal, setShowCustomerModal] = useState(false);
 
@@ -810,13 +818,13 @@ const AddQuotation = () => {
   ]);
 
   // ── Submit ────────────────────────────────────────────────────────
-  const handleSubmit = async () => {
+  const buildDraft = () => {
     if ((formData.miscellaneousChargeItems || []).some((charge) => !charge.name?.trim()))
-      return toast.error('Please enter a name for each miscellaneous charge');
+      return { error: 'Please enter a name for each miscellaneous charge' };
     if (formData.discountMode === 'advanced' && !formData.gstBasis)
-      return toast.error('Choose GST inclusive or exclusive for advanced discounting');
-    if (!formData.customerId) return toast.error('Please select a customer');
-    if (formData.products.length === 0) return toast.error('Please add at least one product');
+      return { error: 'Choose GST inclusive or exclusive for advanced discounting' };
+    if (!formData.customerId) return { error: 'Please select a customer' };
+    if (formData.products.length === 0) return { error: 'Please add at least one product' };
 
     const formatDateSafe = (date) => {
       if (!date || !(date instanceof Date) || isNaN(date.getTime())) return null;
@@ -921,6 +929,12 @@ const AddQuotation = () => {
         .filter(Boolean),
     };
 
+    return { payload };
+  };
+
+  const handleSubmit = async () => {
+    const { payload, error } = buildDraft();
+    if (error) return toast.error(error);
     try {
       if (isEditMode) {
         await updateQuotation({ id, updatedQuotation: payload }).unwrap();
@@ -929,7 +943,7 @@ const AddQuotation = () => {
         await createQuotation(payload).unwrap();
         toast.success('Quotation created successfully');
       }
-      navigate('/quotations/list');
+      navigate(listPath);
     } catch (err) {
       toast.error(err?.data?.message || 'Failed to save quotation');
     }
@@ -951,6 +965,35 @@ const AddQuotation = () => {
     );
   }
 
+  const customerSelect = (
+    <Select
+      aria-label="Quotation customer"
+      className="quote-customer fv2-addquntation-0855f99a21"
+      showSearch
+      value={formData.customerId}
+      onChange={(v) =>
+        setFormData({
+          ...formData,
+          customerId: v,
+          shipTo: null,
+        })
+      }
+      placeholder="Select customer"
+      filterOption={(input, option) =>
+        (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
+      }
+    >
+      {(customersData?.data || []).map((c) => {
+        const displayName = `${c.name} ${c.companyName ? `(${c.companyName})` : ''}`.trim();
+
+        return (
+          <Option key={c.customerId} value={c.customerId} label={displayName}>
+            {displayName}
+          </Option>
+        );
+      })}
+    </Select>
+  );
   const customerAndQuotationDetails = (
     <>
       {/* Customer & Shipping Card */}
@@ -959,33 +1002,7 @@ const AddQuotation = () => {
           <Col xs={24} md={12}>
             <Form.Item label="Customer *" required>
               <Space.Compact className="fv2-addquntation-30e0040604">
-                <Select
-                  className="fv2-addquntation-0855f99a21"
-                  showSearch
-                  value={formData.customerId}
-                  onChange={(v) =>
-                    setFormData({
-                      ...formData,
-                      customerId: v,
-                      shipTo: null,
-                    })
-                  }
-                  placeholder="Select customer"
-                  filterOption={(input, option) =>
-                    (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
-                  }
-                >
-                  {(customersData?.data || []).map((c) => {
-                    const displayName =
-                      `${c.name} ${c.companyName ? `(${c.companyName})` : ''}`.trim();
-
-                    return (
-                      <Option key={c.customerId} value={c.customerId} label={displayName}>
-                        {displayName}
-                      </Option>
-                    );
-                  })}
-                </Select>
+                {customerSelect}
                 <Button
                   type="primary"
                   icon={<PlusOutlined />}
@@ -1135,26 +1152,32 @@ const AddQuotation = () => {
     </>
   );
 
-  const productAndOptions = (
-    <Card
-      className="fv2-addquntation-0ad1b53eb0"
-      title="Products & Options"
-      extra={
-        <Space wrap>
-          <SavedSiteLayoutButton
-            customerId={formData.customerId}
-            shipTo={formData.shipTo}
-            disabled={Boolean(formData.floors?.length)}
-            onLoad={(floors) =>
-              setFormData((prev) => (prev.floors?.length ? prev : { ...prev, floors }))
-            }
-          />
-          <Button onClick={() => setCalculationMapOpen(true)}>Calculation Map</Button>
-        </Space>
-      }
-      bodyStyle={{ padding: 12 }}
-    >
+  const siteLayout = (
+    <SavedSiteLayoutButton
+      customerId={formData.customerId}
+      shipTo={formData.shipTo}
+      disabled={Boolean(formData.floors?.length)}
+      onLoad={(floors) => setFormData((prev) => (prev.floors?.length ? prev : { ...prev, floors }))}
+    />
+  );
+  const sheet = (
+    <>
       <QuotationProductSheet
+        renderCatalog={
+          isEditMode
+            ? (catalog) => (
+                <Drawer
+                  title="Add products"
+                  width="min(900px, 100vw)"
+                  open={catalogOpen}
+                  onClose={() => setCatalogOpen(false)}
+                  rootClassName="quote-drawer"
+                >
+                  {catalog}
+                </Drawer>
+              )
+            : undefined
+        }
         formData={formData}
         setFormData={setFormData}
         searchResult={searchResult}
@@ -1183,6 +1206,21 @@ const AddQuotation = () => {
         onClose={() => setCalculationMapOpen(false)}
         formData={formData}
       />
+    </>
+  );
+  const productAndOptions = (
+    <Card
+      className="fv2-addquntation-0ad1b53eb0"
+      title="Products & Options"
+      extra={
+        <Space wrap>
+          {siteLayout}
+          <Button onClick={() => setCalculationMapOpen(true)}>Calculation Map</Button>
+        </Space>
+      }
+      bodyStyle={{ padding: 12 }}
+    >
+      {sheet}
     </Card>
   );
 
@@ -1441,7 +1479,7 @@ const AddQuotation = () => {
 
   const quotationActions = (
     <Space size="large" wrap>
-      <Button size="large" onClick={() => navigate('/quotations/list')}>
+      <Button size="large" onClick={() => navigate(listPath)}>
         Cancel
       </Button>
       <Button
@@ -1457,22 +1495,12 @@ const AddQuotation = () => {
     </Space>
   );
 
-  const quotationTabs = [
-    {
-      key: 'customer-quotation',
-      label: 'CUSTOMER & QUOTATION DETAILS',
-      children: customerAndQuotationDetails,
-    },
-    {
-      key: 'products-options',
-      label: 'PRODUCT & OPTIONS',
-      children: productAndOptions,
-    },
-    { key: 'finance', label: 'FINANCE', children: finance },
-  ];
+  const panels = ['products-options', 'customer-quotation', 'finance'];
+  const money = (amount) =>
+    '₹' + amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const quotationNavigation = (
     <Space>
-      <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/quotations/list')}>
+      <Button icon={<ArrowLeftOutlined />} onClick={() => navigate(listPath)}>
         Back
       </Button>
       <Button disabled={!formData.products.length} onClick={() => setShowResyncModal(true)}>
@@ -1481,11 +1509,11 @@ const AddQuotation = () => {
     </Space>
   );
   const searchParams = new URLSearchParams(search);
-  const activeTab = quotationTabs.find(({ key }) => searchParams.has(key)) ?? quotationTabs[0];
+  const activeTab = panels.find((key) => searchParams.has(key)) ?? 'products-options';
 
   const changeQuotationTab = (nextTab) => {
     const nextSearchParams = new URLSearchParams(search);
-    quotationTabs.forEach(({ key }) => nextSearchParams.delete(key));
+    panels.forEach((key) => nextSearchParams.delete(key));
     const remainingSearch = nextSearchParams.toString();
     navigate(
       { search: remainingSearch ? `?${nextTab}&${remainingSearch}` : `?${nextTab}`, hash },
@@ -1495,30 +1523,164 @@ const AddQuotation = () => {
 
   return (
     <div className="page-wrapper">
-      <div className="content">
-        <PageHeader
-          title={isEditMode ? 'Edit Quotation' : 'Create Quotation'}
-          subtitle="Fill in all quotation details"
-          extra={isEditMode ? quotationActions : undefined}
-        />
-
-        {!isEditMode && <div className="fv2-addquntation-1f25345416">{quotationNavigation}</div>}
-        {isEditMode && versionsData.length > 0 && (
-          <div className="fv2-addquntation-1f25345416">
-            <Button onClick={() => setShowVersionsModal(true)}>
-              Versions ({versionsData.length})
-            </Button>
-          </div>
+      <div className={isEditMode ? 'content quote-editor' : 'content'}>
+        {!isEditMode && (
+          <PageHeader title="Create Quotation" subtitle="Fill in all quotation details" />
         )}
-
+        {!isEditMode && <div className="fv2-addquntation-1f25345416">{quotationNavigation}</div>}
         <Form layout="vertical">
           {isEditMode ? (
-            <Tabs
-              activeKey={activeTab.key}
-              items={quotationTabs}
-              onChange={changeQuotationTab}
-              tabBarExtraContent={{ right: quotationNavigation }}
-            />
+            <>
+              <div className="quote-top">
+                <Button icon={<ArrowLeftOutlined />} onClick={() => navigate(listPath)}>
+                  Back
+                </Button>
+                <strong>Edit quotation</strong>
+                {customerSelect}
+                <Button onClick={() => changeQuotationTab('customer-quotation')}>
+                  Customer & site
+                </Button>
+                <Button disabled={!formData.products.length} onClick={() => setPreviewOpen(true)}>
+                  Preview
+                </Button>
+                <Button type="primary" icon={<PlusOutlined />} onClick={() => setCatalogOpen(true)}>
+                  Add products
+                </Button>
+                <Dropdown
+                  trigger={['click']}
+                  menu={{
+                    items: [
+                      {
+                        key: 'map',
+                        label: 'Calculation map',
+                        onClick: () => setCalculationMapOpen(true),
+                      },
+                      {
+                        key: 'sync',
+                        label: 'Resync prices and images',
+                        disabled: !formData.products.length,
+                        onClick: () => setShowResyncModal(true),
+                      },
+                      {
+                        key: 'versions',
+                        label: 'Versions (' + versionsData.length + ')',
+                        disabled: !versionsData.length,
+                        onClick: () => setShowVersionsModal(true),
+                      },
+                    ],
+                  }}
+                >
+                  <Button>More</Button>
+                </Dropdown>
+              </div>
+              <div className="quote-tools">
+                {siteLayout}
+                <strong>{formData.document_title}</strong>
+              </div>
+              <div className="quote-sheet">{sheet}</div>
+              <div className="quote-footer">
+                <strong>
+                  {mainProducts.length} items
+                  {formData.products.length > mainProducts.length &&
+                    ' + ' + (formData.products.length - mainProducts.length) + ' optional'}
+                </strong>
+                <Select
+                  aria-label="GST basis"
+                  placeholder="GST basis"
+                  value={formData.gstBasis ?? undefined}
+                  options={[
+                    { label: 'GST inclusive', value: 'inclusive' },
+                    { label: 'GST exclusive', value: 'exclusive' },
+                  ]}
+                  onChange={(gstBasis) => setFormData((prev) => ({ ...prev, gstBasis }))}
+                />
+                {!calculations.needsGstBasis && (
+                  <div className="quote-values">
+                    <span>
+                      MRP <b>{money(calculations.mainSubtotal)}</b>
+                    </span>
+                    <span>
+                      Line discount <b>{money(calculations.mainLineDiscount)}</b>
+                    </span>
+                    <span>
+                      GST {calculations.gstInclusive ? 'included' : ''}{' '}
+                      <b>{money(calculations.gstAmount)}</b>
+                    </span>
+                  </div>
+                )}
+                <Button
+                  className="quote-total"
+                  type="text"
+                  onClick={() => changeQuotationTab('finance')}
+                >
+                  {calculations.needsGstBasis
+                    ? 'Pricing'
+                    : 'Total ' + money(calculations.finalAmount)}{' '}
+                  ▾
+                </Button>
+                <Button type="primary" onClick={() => changeQuotationTab('customer-quotation')}>
+                  Review
+                </Button>
+              </div>
+              <Drawer
+                title="Review quotation"
+                width="min(1050px, 100vw)"
+                rootClassName="quote-drawer"
+                open={activeTab === 'customer-quotation'}
+                onClose={() => changeQuotationTab('products-options')}
+                footer={
+                  <Space wrap>
+                    <Button onClick={() => changeQuotationTab('finance')}>
+                      Pricing & adjustments
+                    </Button>
+                    {quotationActions}
+                  </Space>
+                }
+              >
+                {customerAndQuotationDetails}
+              </Drawer>
+              <Drawer
+                title="Pricing & adjustments"
+                width="min(850px, 100vw)"
+                rootClassName="quote-drawer"
+                open={activeTab === 'finance'}
+                onClose={() => changeQuotationTab('products-options')}
+                footer={
+                  <Button type="primary" onClick={() => changeQuotationTab('customer-quotation')}>
+                    Review
+                  </Button>
+                }
+              >
+                {finance}
+              </Drawer>
+              <Drawer
+                title="Quotation versions"
+                open={showVersionsModal}
+                onClose={() => setShowVersionsModal(false)}
+              >
+                <Space direction="vertical" style={{ width: '100%' }}>
+                  {versionsData.map((v) => (
+                    <Card
+                      key={v.version}
+                      size="small"
+                      title={'Version ' + v.version}
+                      extra={money(Number(v.finalAmount))}
+                    >
+                      <strong>{v.document_title}</strong>
+                      <div>
+                        {v.itemCount} items ·{' '}
+                        {v.updatedAt && new Date(v.updatedAt).toLocaleString('en-IN')}
+                      </div>
+                    </Card>
+                  ))}
+                </Space>
+              </Drawer>
+              <DraftPdfPreview
+                open={previewOpen}
+                onClose={() => setPreviewOpen(false)}
+                getDraft={buildDraft}
+              />
+            </>
           ) : (
             <>
               {customerAndQuotationDetails}

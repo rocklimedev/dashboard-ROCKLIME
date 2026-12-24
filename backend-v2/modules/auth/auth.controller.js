@@ -9,6 +9,28 @@ const ROLES = require('../../config/constant');
 const { ActivityLog } = require('../../models');
 const logActivity = require('../../utils/activityLogger');
 require('dotenv').config();
+const zohoLogin = require('./zoho-login');
+
+exports.startZohoLogin = (req, res) => {
+  try {
+    return res.set('Cache-Control', 'no-store').json(zohoLogin.start());
+  } catch {
+    return res.status(503).json({ message: 'Zoho sign-in is not configured.' });
+  }
+};
+
+exports.zohoLogin = async (req, res) => {
+  try {
+    const email = await zohoLogin.verifiedEmail(req.body);
+    const user = await User.findOne({ where: { email } });
+    if (!user || user.email.toLowerCase() !== email) {
+      return res.status(403).json({ message: 'No ERP account matches this Zoho email.' });
+    }
+    return finishLogin(req, res, user);
+  } catch {
+    return res.status(400).json({ message: 'Could not verify your Zoho sign-in. Please try again.' });
+  }
+};
 
 exports.login = async (req, res) => {
   try {
@@ -25,6 +47,14 @@ exports.login = async (req, res) => {
       return res.status(400).json({ message: 'Invalid credentials' });
     }
 
+    return finishLogin(req, res, user);
+  } catch (err) {
+    res.status(500).json({ message: 'Server Error', error: err.message });
+  }
+};
+
+function finishLogin(req, res, user) {
+  try {
     if (user.status !== 'active') {
       return res.status(403).json({
         message:
@@ -92,7 +122,7 @@ exports.login = async (req, res) => {
   } catch (err) {
     res.status(500).json({ message: 'Server Error', error: err.message });
   }
-};
+}
 
 // Register
 exports.register = async (req, res, next) => {

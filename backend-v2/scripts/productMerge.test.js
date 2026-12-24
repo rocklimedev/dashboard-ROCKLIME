@@ -7,7 +7,8 @@ const {
 } = require('../modules/products/product-merge.service');
 const keeperId = '11111111-1111-4111-8111-111111111111';
 const sourceId = '22222222-2222-4222-8222-222222222222';
-async function fixture() {
+const { planMongoReferences } = require('../modules/products/product-merge.mongo');
+async function fixture(registry) {
   const sequelize = new Sequelize({ dialect: 'sqlite', storage: ':memory:', logging: false });
   const Product = sequelize.define('Product', {
     productId: { type: DataTypes.UUID, primaryKey: true },
@@ -102,7 +103,7 @@ async function fixture() {
       quantity: 10,
       brandId: 'same-brand',
       status: 'active',
-      meta: { code: 'code', price: 100, color: 'white', extra: 'preserve' },
+      meta: { code: 'CODE', price: 100, color: 'white', extra: 'preserve' },
       images: ['one.jpg', 'two.jpg'],
     },
   ]);
@@ -124,7 +125,9 @@ async function fixture() {
   const models = { sequelize, Product, ProductMeta, ProductKeyword, InventoryHistory, ActivityLog };
   const service = createProductMergeService(
     models,
-    async () => mongo,
+    registry
+      ? (source, keeper) => planMongoReferences(source, keeper, registry)
+      : async () => mongo,
     async (_sourceId, keptId, quantity, _userId, transaction) => {
       await Product.update({ quantity }, { where: { productId: keptId }, transaction });
     },
@@ -356,9 +359,8 @@ test('stale data and new references reject the entire merge', async () => {
     const fresh = await f.service.preview({ keeperId, sourceId });
     f.setMongo([{ model: 'Cart', records: 1 }]);
     await assert.rejects(f.service.merge(choices(fresh), 'merger'), /changed since the preview/);
-    const blocked = await f.service.preview({ keeperId, sourceId });
-    assert.ok(blocked.blockers.some((reason) => reason.includes('Cart')));
-    await assert.rejects(f.service.merge(choices(blocked), 'merger'), /Cart references/);
+    const updated = await f.service.preview({ keeperId, sourceId });
+    assert.ok(updated.references.some((r) => r.model === 'Cart' && r.action === 'transfer'));
     assert.equal(await f.Product.count(), 2);
   } finally {
     await f.close();
@@ -383,7 +385,7 @@ test('audit failure rolls back stock, history transfers, references and keyword 
     await f.close();
   }
 });
-test('different brands/codes/variants and overlapping document lines block merges', async () => {
+test('different brands and codes block merges', async () => {
   const f = await fixture();
   try {
     await f.Product.update(
@@ -395,16 +397,12 @@ test('different brands/codes/variants and overlapping document lines block merge
       { where: { productId: sourceId } },
     );
     const blocked = await f.service.preview({ keeperId, sourceId });
+    assert.equal(blocked.keeper.companyCode, 'CODE');
+    assert.equal(blocked.source.companyCode, 'OTHER');
     assert.ok(blocked.blockers.some((reason) => reason.includes('company code')));
     assert.ok(blocked.blockers.some((reason) => reason.includes('brands')));
-    assert.ok(blocked.blockers.some((reason) => reason.includes('variants')));
+
     await assert.rejects(f.service.merge(choices(blocked), 'merger'), /company code/);
-    await f.Order.create({ products: [{ id: sourceId }, { id: keeperId }] });
-    assert.ok(
-      (await f.service.preview({ keeperId, sourceId })).blockers.some((reason) =>
-        reason.includes('both products'),
-      ),
-    );
     assert.equal(await f.Product.count(), 2);
   } finally {
     await f.close();
@@ -435,4 +433,379 @@ test('reference rewriting changes exact identifiers and preserves financial snap
   assert.equal(value.products[0].id, sourceId);
   assert.equal(output.products[0].name, sourceId);
   assert.deepEqual(output.productIds, [keeperId]);
+});
+
+test('different master IDs and variant details keep the chosen product family', async () => {
+  const f = await fixture();
+  try {
+    const master = '33333333-3333-4333-8333-333333333333';
+    await f.Product.update(
+      { masterProductId: master, variantKey: 'red' },
+      { where: { productId: keeperId } },
+    );
+    await f.Product.update(
+      {
+        masterProductId: '44444444-4444-4444-8444-444444444444',
+        variantOptions: { color: 'blue' },
+        variantKey: 'blue',
+        skuSuffix: '-B',
+      },
+      { where: { productId: sourceId } },
+    );
+    const plan = await f.service.preview({ keeperId, sourceId });
+    assert.deepEqual(plan.blockers, []);
+    await f.service.merge(choices(plan), 'merger');
+    const kept = await f.Product.findByPk(keeperId);
+    assert.equal(kept.masterProductId, master);
+    assert.equal(kept.variantKey, 'red');
+  } finally {
+    await f.close();
+  }
+});
+test('a kept child becomes master and receives siblings without a self-link', async () => {
+  const f = await fixture();
+  try {
+    const sibling = '33333333-3333-4333-8333-333333333333';
+    await f.Product.update({ masterProductId: sourceId }, { where: { productId: keeperId } });
+    await f.Product.update({ isMaster: true }, { where: { productId: sourceId } });
+    const before = await f.service.preview({ keeperId, sourceId });
+    await f.Product.create({ productId: sibling, product_code: 'SIB', masterProductId: sourceId });
+    await assert.rejects(f.service.merge(choices(before), 'merger'));
+    const plan = await f.service.preview({ keeperId, sourceId });
+    assert.equal(plan.childCount, 1);
+    await f.service.merge(choices(plan), 'merger');
+    const kept = await f.Product.findByPk(keeperId);
+    assert.equal(kept.masterProductId, null);
+    assert.equal(kept.isMaster, true);
+    assert.equal((await f.Product.findByPk(sibling)).masterProductId, keeperId);
+  } finally {
+    await f.close();
+  }
+});
+test('company codes must match literally and both brands must be present', async () => {
+  const f = await fixture();
+  try {
+    for (const code of ['code', 'CO-DE', 'CODE ', null]) {
+      await f.Product.update({ meta: { code, price: 100 } }, { where: { productId: sourceId } });
+      const plan = await f.service.preview({ keeperId, sourceId });
+      assert.ok(plan.blockers.some((reason) => reason.includes('company code')));
+    }
+    await f.Product.update({ brandId: null, meta: { code: 'CODE', price: 100 } }, { where: {} });
+    const plan = await f.service.preview({ keeperId, sourceId });
+    assert.ok(plan.blockers.some((reason) => reason.includes('brand')));
+  } finally {
+    await f.close();
+  }
+});
+
+test('merge relinks quotation and dispatch snapshots without collapsing commercial lines', async () => {
+  const f = await fixture();
+  try {
+    const Quotation = f.sequelize.define('Quotation', {
+      products: { type: DataTypes.JSON, field: 'product_snapshot' },
+    });
+    const Dispatch = f.sequelize.define('OrderDispatch', {
+      product_id: DataTypes.UUID,
+      items: DataTypes.JSON,
+    });
+    await Quotation.sync();
+    await Dispatch.sync();
+    const lines = [
+      { productId: sourceId, quantity: 2, price: 100, discount: 10, tax: 18, total: 212.4 },
+      { productId: keeperId, quantity: 1, price: 75, total: 75 },
+    ];
+    const quote = await Quotation.create({ products: lines });
+    const dispatch = await Dispatch.create({
+      product_id: sourceId,
+      items: { deliveries: [{ lines }], notes: sourceId },
+    });
+    const preview = await f.service.preview({ keeperId, sourceId });
+    await f.service.merge(choices(preview), 'merger');
+    const expected = lines.map((line) => ({ ...line, productId: keeperId }));
+    assert.deepEqual((await quote.reload()).products, expected);
+    await dispatch.reload();
+    assert.equal(dispatch.product_id, keeperId);
+    assert.deepEqual(dispatch.items, { deliveries: [{ lines: expected }], notes: sourceId });
+  } finally {
+    await f.close();
+  }
+});
+
+test('a remaining SQL document reference cancels deletion and rolls back transfers', async () => {
+  const f = await fixture();
+  try {
+    const order = await f.Order.create({ products: [{ productId: sourceId, quantity: 3 }] });
+    const preview = await f.service.preview({ keeperId, sourceId });
+    f.Order.afterUpdate(async (_, { transaction }) => {
+      await f.Order.create({ products: [{ productId: sourceId }] }, { transaction });
+    });
+    await assert.rejects(f.service.merge(choices(preview), 'merger'), /Order reference still/);
+    assert.equal(await f.Order.count(), 1);
+    assert.deepEqual((await order.reload()).products, [{ productId: sourceId, quantity: 3 }]);
+    assert.ok(await f.Product.findByPk(sourceId));
+    assert.equal(await f.ActivityLog.count(), 0);
+  } finally {
+    await f.close();
+  }
+});
+
+function mongoFixture() {
+  return ['QuotationItem', 'OrderItem', 'Cart', 'QuotationVersion', 'PoItem', 'FgsItem'].map(
+    (model, i) => {
+      const items = [
+        { productId: keeperId, price: 120, quantity: 1 },
+        { productId: sourceId, price: 90, quantity: 3, discount: 5, notes: sourceId },
+      ];
+      if (model === 'QuotationItem')
+        Object.assign(items[0], { parentProductId: sourceId, isOptionFor: sourceId });
+      const version = model === 'QuotationVersion';
+      const doc = version
+        ? {
+            _id: i,
+            quotationItems: items,
+            quotationData: { products: [{ id: sourceId, total: 270 }] },
+          }
+        : { _id: i, items };
+      const roots = version ? ['quotationItems', 'quotationData.products'] : ['items'];
+      const get = (path) => path.split('.').reduce((obj, key) => obj[key], doc);
+      const collection = {
+        find(filter) {
+          const hit = filter.$or.some((condition) => {
+            const [key] = Object.keys(condition);
+            return roots.some(
+              (root) =>
+                key.startsWith(root + '.') &&
+                get(root).some((line) => line[key.slice(root.length + 1)] === condition[key]),
+            );
+          });
+          return {
+            sort() {
+              return this;
+            },
+            limit() {
+              return this;
+            },
+            async toArray() {
+              return hit ? [structuredClone(doc)] : [];
+            },
+          };
+        },
+        async updateOne(filter, { $set }) {
+          for (const [path, current] of Object.entries(filter))
+            assert.deepEqual(get(path), current);
+          for (const [path, value] of Object.entries($set)) {
+            const parts = path.split('.');
+            const field = parts.pop();
+            get(parts.join('.'))[field] = value;
+          }
+          return { modifiedCount: 1 };
+        },
+      };
+      return { model, doc, roots, collection };
+    },
+  );
+}
+test('merge transfers Mongo item references, quotation versions and overlapping SQL lines without repricing', async () => {
+  const registry = mongoFixture();
+  const f = await fixture(registry);
+  try {
+    const order = await f.Order.create({
+      products: [
+        { id: sourceId, price: 90, quantity: 3 },
+        { id: keeperId, price: 120, quantity: 1 },
+      ],
+    });
+    const plan = await f.service.preview({ keeperId, sourceId });
+    assert.deepEqual(plan.blockers, []);
+    assert.equal(
+      plan.references.filter((r) => r.storage === 'MongoDB' && r.action === 'transfer').length,
+      6,
+    );
+    assert.equal(registry[0].doc.items[1].productId, sourceId);
+    await f.service.merge(choices(plan), 'merger');
+    for (const { doc } of registry) {
+      const lines = doc.items || doc.quotationItems;
+      assert.deepEqual(lines[1], {
+        productId: keeperId,
+        price: 90,
+        quantity: 3,
+        discount: 5,
+        notes: sourceId,
+      });
+      assert.equal(lines[0].price, 120);
+    }
+    assert.equal(registry[0].doc.items[0].isOptionFor, keeperId);
+    assert.equal(registry[0].doc.items[0].parentProductId, keeperId);
+    assert.deepEqual(registry[3].doc.quotationData.products, [{ id: keeperId, total: 270 }]);
+    assert.deepEqual((await order.reload()).products, [
+      { id: keeperId, price: 90, quantity: 3 },
+      { id: keeperId, price: 120, quantity: 1 },
+    ]);
+  } finally {
+    await f.close();
+  }
+});
+test('changed Mongo content invalidates preview and a later write failure restores earlier documents and SQL', async () => {
+  const registry = mongoFixture();
+  const f = await fixture(registry);
+  try {
+    const first = await f.service.preview({ keeperId, sourceId });
+    registry[1].doc.items[1].price = 100;
+    await assert.rejects(f.service.merge(choices(first), 'merger'), /changed since/);
+    const before = structuredClone(registry.map((r) => r.doc));
+    const plan = await f.service.preview({ keeperId, sourceId });
+    registry[5].collection.updateOne = async () => ({ modifiedCount: 0 });
+    await assert.rejects(f.service.merge(choices(plan), 'merger'), /changed during/);
+    assert.deepEqual(
+      registry.map((r) => r.doc),
+      before,
+    );
+    assert.equal(await f.Product.count(), 2);
+    assert.equal(await f.ActivityLog.count(), 0);
+  } finally {
+    await f.close();
+  }
+});
+test('overlapping stock counts combine complete quantities and leave incomplete counts pending', async () => {
+  const f = await fixture();
+  try {
+    const Lines = f.sequelize.define(
+      'StockCountLine',
+      {
+        countId: DataTypes.STRING,
+        productId: DataTypes.STRING,
+        systemQty: DataTypes.INTEGER,
+        countedQty: DataTypes.INTEGER,
+      },
+      { indexes: [{ unique: true, fields: ['countId', 'productId'] }] },
+    );
+    await Lines.sync();
+    for (const countId of ['full', 'partial'])
+      await Lines.bulkCreate([
+        { countId, productId: keeperId, systemQty: 4, countedQty: 5 },
+        { countId, productId: sourceId, systemQty: 2, countedQty: countId === 'full' ? 1 : null },
+      ]);
+    const plan = await f.service.preview({ keeperId, sourceId });
+    assert.equal(plan.recounts, 1);
+    await f.service.merge(choices(plan), 'merger');
+    assert.equal(await Lines.count(), 2);
+    for (const line of await Lines.findAll()) {
+      assert.equal(line.productId, keeperId);
+      assert.equal(line.systemQty, 6);
+      assert.equal(line.countedQty, line.countId === 'full' ? 6 : null);
+    }
+    assert.equal((await f.ActivityLog.findOne()).metadata.mergedCounts.length, 2);
+  } finally {
+    await f.close();
+  }
+});
+test('a lost Mongo acknowledgement restores the affected lines', async () => {
+  const registry = mongoFixture();
+  const f = await fixture(registry);
+  try {
+    const plan = await f.service.preview({ keeperId, sourceId });
+    const collection = registry[1].collection;
+    const write = collection.updateOne;
+    collection.updateOne = async (...args) => {
+      collection.updateOne = write;
+      await write(...args);
+      throw new Error('Lost acknowledgement');
+    };
+    await assert.rejects(f.service.merge(choices(plan), 'merger'), /Lost acknowledgement/);
+    assert.equal(registry[1].doc.items[1].productId, sourceId);
+    assert.equal(registry[0].doc.items[0].parentProductId, sourceId);
+    assert.equal(await f.Product.count(), 2);
+  } finally {
+    await f.close();
+  }
+});
+
+test('issued documents, receipts and partial dispatches retain their original line details', async () => {
+  const f = await fixture();
+  try {
+    const { remainingLines } = require('../modules/orders/dispatch-document');
+    const { gatePassItems } = require('../modules/orders/gate-pass-data');
+    const models = [f.sequelize, DataTypes];
+    const Invoice = require('../modules/invoices/models/invoice.model')(...models);
+    const Dispatch = require('../modules/orders/models/order_dispatch.model')(...models);
+    const Challan = require('../modules/orders/models/delivery-challan.model')(...models);
+    const { GoodsReceipt, GoodsReceiptItem } = require('../modules/stock/models/stock.models')(
+      ...models,
+    );
+    await f.sequelize.sync();
+    const products = [
+      { productId: keeperId, quantity: 5 },
+      { productId: sourceId, quantity: 4 },
+    ];
+    const items = remainingLines(products, []).map((line, i) => ({
+      productId: line.productId,
+      sourceLineKey: line.sourceLineKey,
+      quantity: i + 1,
+    }));
+    const dispatch = await Dispatch.create({
+      orderNo: 'O-1',
+      dispatchNumber: 1,
+      dispatchedBy: '33333333-3333-4333-8333-333333333333',
+      items,
+      documentSnapshot: {
+        items,
+        quotation: { products },
+        productInfo: {
+          [keeperId]: { unit: 'pcs' },
+          [sourceId]: { unit: 'box', image: 'saved.png' },
+        },
+        stockBy: { [keeperId]: { available: 7 }, [sourceId]: { available: 9 } },
+      },
+    });
+    const invoice = await Invoice.create({
+      invoiceNo: 'INV-1',
+      orderId: 'order',
+      financialYear: '26-27',
+      invoiceDate: '2026-12-16',
+      lines: [{ productId: sourceId, qty: 2, rate: 50, tax: 18 }],
+      total: 118,
+    });
+    const challan = await Challan.create({
+      dispatchId: dispatch.id,
+      challanNo: 'DC-1',
+      document: { lines: [{ productId: sourceId, name: 'Original', quantity: 2 }] },
+    });
+    await GoodsReceipt.create({ id: 'receipt', grnNo: 'GRN-1', warehouseId: 'main' });
+    const receipt = await GoodsReceiptItem.create({
+      productId: sourceId,
+      grnId: 'receipt',
+      quantity: 9,
+      damaged: 1,
+    });
+    const plan = await f.service.preview({ keeperId, sourceId });
+    for (const model of [Invoice, Dispatch, Challan, GoodsReceiptItem])
+      assert.ok(plan.references.some((ref) => ref.model === model.name));
+    await f.service.merge(choices(plan), 'merger');
+    await dispatch.reload();
+    const snapshot = dispatch.documentSnapshot;
+    assert.deepEqual(
+      gatePassItems(dispatch, snapshot).map((line) => line.unit),
+      ['pcs', 'box'],
+    );
+    const key = snapshot.items[1].snapshotInfoKey;
+    assert.equal(snapshot.productInfo[key].image, 'saved.png');
+    assert.equal(snapshot.stockBy[key].available, 9);
+    assert.equal(dispatch.items[1].sourceLineKey, keeperId + ':main:1');
+    assert.deepEqual(
+      remainingLines(snapshot.quotation.products, [dispatch]).map((line) => line.remaining),
+      [4, 2],
+    );
+    assert.deepEqual((await invoice.reload()).lines, [
+      { productId: keeperId, qty: 2, rate: 50, tax: 18 },
+    ]);
+    assert.equal(Number(invoice.total), 118);
+    assert.deepEqual((await challan.reload()).document.lines, [
+      { productId: keeperId, name: 'Original', quantity: 2 },
+    ]);
+    assert.equal((await receipt.reload()).productId, keeperId);
+    assert.equal(receipt.quantity, 9);
+    assert.equal(receipt.damaged, 1);
+  } finally {
+    await f.close();
+  }
 });

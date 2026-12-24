@@ -16,7 +16,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { HolderOutlined } from '@ant-design/icons';
+import { HolderOutlined } from '../Common/AppIcons.js';
 import ModalShell from '../Common/ModalShell';
 import { groupExportPages, flattenExportGroups } from './quotationExportGroups';
 import './QuotationExportOrganizer.css';

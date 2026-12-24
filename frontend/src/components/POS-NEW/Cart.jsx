@@ -1,8 +1,19 @@
 import './Cart.styles.css';
 import { duplicateQuotationLocation } from '../Quotation/duplicateQuotationLocation';
+import {
+  getItemLocations,
+  quoteRoomGroups,
+  allocatedNet,
+  allocationKey,
+} from '../Quotation/quoteRoomGroups';
+import CartCatalog from '../Quotation/CartCatalog';
+import QuotationProductImageModal from '../Quotation/QuotationProductImageModal';
+import { moveUnits, roomTarget, resizeAllocation } from '../Quotation/quoteCartEdits';
+import { nextSectionPriority } from '../Quotation/shareHelpers';
+import useCan from '../../utils/useCan';
 import SavedSiteLayoutButton from '../Quotation/SavedSiteLayoutButton';
 // src/components/POS-NEW/Cart.jsx
-import React, { useMemo, useState, useEffect, useCallback } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import {
   DndContext,
   closestCenter,
@@ -19,84 +30,35 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 
-import {
-  Card,
-  Button,
-  Space,
-  Typography,
-  Divider,
-  Row,
-  Col,
-  Empty,
-  Alert,
-  Tag,
-  Modal,
-  Form,
-  Tabs,
-} from 'antd';
+import { Button, Divider, Empty, Input, Select, Dropdown, Modal, Form } from 'antd';
 import { toast } from 'sonner';
 import {
   ArrowLeftOutlined,
-  ShoppingCartOutlined,
-  CheckCircleOutlined,
   PlusOutlined,
-  EditOutlined,
-  CopyOutlined,
-  HomeOutlined,
-} from '@ant-design/icons';
+  MoreOutlined,
+  SearchOutlined,
+} from '../Common/AppIcons.js';
 import styled from 'styled-components';
 import { v4 as uuidv4 } from 'uuid';
 import './cartitem.css';
-import OrderTotal from '../../components/POS-NEW/OrderTotal';
+import { inr, isOptional, lineAmounts } from '../../utils/quotationMath';
+import { productCompanyCode } from '../Quotation/productSyncHelpers';
 import CartItemRow from '../../components/POS-NEW/CartItemRow';
 import useStockAvailability from '../Stock/useStockAvailability';
 
 import AddFloorModal from '../../components/modals/AddFloorModal';
 import EditFloorModal from '../../components/modals/EditFloorModal';
 import AddEditRoomModal from '../../components/modals/AddEditRoomModal';
-import AssignItemModal from '../../components/modals/AssignItemLocation';
-
-const { Title, Text } = Typography;
-
-/* ────────────────────── Styled Components ────────────────────── */
-
-const CartItemsCard = styled(Card).attrs({ className: 'fv2-cart-cart-items-card' })``;
-
-const CartHeader = styled.div.attrs({ className: 'fv2-cart-cart-header' })``;
-
-const CartSummaryCard = styled(Card).attrs({ className: 'fv2-cart-cart-summary-card' })``;
-
-const CheckoutButton = styled(Button).attrs({ className: 'fv2-cart-checkout-button' })``;
 
 const EmptyCartWrapper = styled.div.attrs({ className: 'fv2-cart-empty-cart-wrapper' })``;
 
 const OptionGroupWrapper = styled.div.attrs({ className: 'fv2-cart-option-group-wrapper' })``;
-
-const LayoutTabs = styled(Tabs).attrs({ className: 'fv2-cart-layout-tabs' })``;
 
 /* ────────────────────── Helpers (Site Layout) ────────────────────── */
 
 const generateFloorId = () => `fl_${uuidv4().slice(0, 8)}`;
 const generateRoomId = (floorId = '') =>
   `${floorId ? floorId + '_' : 'rm_'}${uuidv4().slice(0, 8)}`;
-
-const getItemLocations = (item) => {
-  if (Array.isArray(item?.locations) && item.locations.length > 0) {
-    return item.locations;
-  }
-  if (item?.floorId) {
-    return [
-      {
-        floorId: item.floorId,
-        roomId: item.roomId || null,
-        assignedQuantity: item.quantity || 1,
-        floorName: item.floorName,
-        roomName: item.roomName,
-      },
-    ];
-  }
-  return [];
-};
 
 const getItemKey = (item) => item?.productId || item?.id;
 
@@ -105,15 +67,10 @@ const getItemKey = (item) => item?.productId || item?.id;
 const CartTab = ({
   localCartItems = [],
   cartItems,
+  quoteTotals,
+  cartProductsData = [],
   mainCartItems = [],
-  optionalCartItems = [],
-  subTotal = 0,
-  totalDiscount = 0,
-  optionalTotal = 0,
-  shipping = 0,
-  gst = 0,
-  setGst,
-  onShippingChange,
+  editPurchaseLine,
   itemDiscounts = {},
   itemDiscountTypes = {},
   itemTaxes = {},
@@ -122,9 +79,11 @@ const CartTab = ({
   handleRemoveItem,
   handleDiscountChange,
   handleDiscountTypeChange,
-  handleTaxChange,
-  setShowClearCartModal,
   setActiveTab,
+  activeTab,
+  userId,
+  cartSyncReady,
+  setLocalCartItems,
   handleMakeOption,
   documentType = 'quotation',
   onCartOrderChange,
@@ -137,8 +96,6 @@ const CartTab = ({
   handleQuotationChange = () => {},
   handleAssignItemToLocation,
 }) => {
-  const [orderedIds, setOrderedIds] = useState([]);
-
   const safeCartItems = useMemo(() => {
     return Array.isArray(localCartItems) && localCartItems.length > 0
       ? localCartItems
@@ -147,6 +104,9 @@ const CartTab = ({
         : [];
   }, [localCartItems, cartItems]);
 
+  const can = useCan();
+  const [optionParent, setOptionParent] = useState(null);
+  const [imageProduct, setImageProduct] = useState(null);
   const isQuotationMode = documentType?.toLowerCase() === 'quotation';
 
   // Live stock for every product in the cart (available / reserved / incoming)
@@ -180,9 +140,13 @@ const CartTab = ({
   /* ────────────────────── Grouping (main + options) ────────────────────── */
 
   const groupedItems = useMemo(() => {
-    const mains = safeCartItems.filter((i) => !i?.isOption && !i?.isOptionFor);
-    const options = safeCartItems.filter((i) => i?.isOption || i?.isOptionFor);
-
+    if (!isQuotationMode)
+      return {
+        grouped: safeCartItems.map((main) => ({ main, options: [] })),
+        ungroupedOptions: [],
+      };
+    const mains = safeCartItems.filter((i) => !isOptional(i));
+    const options = safeCartItems.filter(isOptional);
     const grouped = mains.map((main) => ({
       main,
       options: options.filter(
@@ -190,10 +154,9 @@ const CartTab = ({
       ),
     }));
 
-    const ungroupedOptions = options.filter((o) => !o?.parentProductId && !o?.isOptionFor);
-
+    const ungroupedOptions = options.filter((o) => !grouped.some((g) => g.options.includes(o)));
     return { grouped, ungroupedOptions };
-  }, [safeCartItems]);
+  }, [safeCartItems, isQuotationMode]);
 
   /* ────────────────────── Site Layout state ────────────────────── */
 
@@ -208,16 +171,12 @@ const CartTab = ({
     floorId: null,
     roomId: null,
   });
-  const [assignModal, setAssignModal] = useState({
-    visible: false,
-    itemId: null,
-  });
-
   const [floorForm] = Form.useForm();
   const [roomForm] = Form.useForm();
 
-  const [activeFloorId, setActiveFloorId] = useState(null);
-  const [activeRoomId, setActiveRoomId] = useState('__global__');
+  const [selectedFloor, setActiveFloorId] = useState(null);
+  const [selectedRoom, setActiveRoomId] = useState('__all__');
+  const [query, setQuery] = useState('');
 
   // Auto-create default floor when items are assigned
   useEffect(() => {
@@ -236,7 +195,7 @@ const CartTab = ({
       };
       handleQuotationChange('floors', [defaultFloor]);
     }
-  }, [isQuotationMode, mainCartItems, quotationData.floors?.length, handleQuotationChange]);
+  }, [isQuotationMode, mainCartItems, quotationData.floors, handleQuotationChange]);
 
   /**
    * layoutTree: item can appear under multiple locations (split).
@@ -245,118 +204,21 @@ const CartTab = ({
    * exists) falls back to the single global "Unassigned" bucket — there
    * is no per-floor unassigned tab anymore.
    */
-  const layoutTree = useMemo(() => {
-    const floors = quotationData.floors || [];
-    const tree = floors.map((floor) => ({
-      ...floor,
-      rooms: (floor.rooms || []).map((room) => ({
-        ...room,
-        items: [],
-      })),
-    }));
-
-    const globalUnassigned = [];
-    const pushedToGlobal = new Set();
-
-    const pushGlobal = (item) => {
-      const key = getItemKey(item);
-      if (!pushedToGlobal.has(key)) {
-        globalUnassigned.push(item);
-        pushedToGlobal.add(key);
-      }
-    };
-
-    const sourceItems =
-      mainCartItems.length > 0
-        ? mainCartItems
-        : safeCartItems.filter((i) => !i?.isOption && !i?.isOptionFor);
-
-    sourceItems.forEach((item) => {
-      const locs = getItemLocations(item);
-      const totalQty = Number(item.quantity) || 0;
-      const assignedSum = locs.reduce((s, l) => s + (Number(l.assignedQuantity) || 0), 0);
-
-      // Fully unassigned
-      if (!locs.length) {
-        pushGlobal(item);
-        return;
-      }
-
-      // Partial split → remaining qty also counts as unassigned
-      if (assignedSum < totalQty) {
-        pushGlobal({
-          ...item,
-          _viewAssignedQty: totalQty - assignedSum,
-          _partialUnassigned: true,
-        });
-      }
-
-      locs.forEach((loc) => {
-        // Require BOTH floor and room — anything less is not a valid
-        // assignment and shows up under the global Unassigned tab.
-        if (!loc?.floorId || !loc?.roomId) {
-          pushGlobal(item);
-          return;
-        }
-
-        const floorNode = tree.find((f) => f.floorId === loc.floorId);
-        if (!floorNode) {
-          pushGlobal(item);
-          return;
-        }
-
-        const roomNode = floorNode.rooms.find((r) => r.roomId === loc.roomId);
-        if (!roomNode) {
-          pushGlobal(item);
-          return;
-        }
-
-        roomNode.items.push({
-          ...item,
-          _viewFloorId: loc.floorId,
-          _viewRoomId: loc.roomId,
-          _viewAssignedQty: Number(loc.assignedQuantity) || 0,
-        });
-      });
-    });
-
-    return { floors: tree, globalUnassigned };
-  }, [mainCartItems, safeCartItems, quotationData.floors]);
-
-  // Keep selection valid when floors/rooms change
-  useEffect(() => {
-    if (!isQuotationMode) return;
-    const floors = layoutTree.floors;
-
-    if (!floors.length) {
-      setActiveFloorId(null);
-      setActiveRoomId('__global__');
-      return;
-    }
-
-    const floorExists = floors.some((f) => f.floorId === activeFloorId);
-    if (activeFloorId && !floorExists) {
-      setActiveFloorId(floors[0].floorId);
-      setActiveRoomId(null);
-      return;
-    }
-
-    if (activeFloorId) {
-      const floor = floors.find((f) => f.floorId === activeFloorId);
-      const rooms = floor?.rooms || [];
-      if (!rooms.length) {
-        setActiveRoomId(null);
-      } else if (!rooms.some((r) => r.roomId === activeRoomId)) {
-        setActiveRoomId(rooms[0].roomId);
-      }
-    }
-  }, [layoutTree.floors, activeFloorId, activeRoomId, isQuotationMode]);
-
-  /* ── Items visible under current floor / room ── */
-  const activeFloorNode = useMemo(
-    () => layoutTree.floors.find((f) => f.floorId === activeFloorId) || null,
-    [layoutTree.floors, activeFloorId],
+  const layoutTree = useMemo(
+    () => quoteRoomGroups(quotationData.floors || [], isQuotationMode ? safeCartItems : []),
+    [safeCartItems, quotationData.floors, isQuotationMode],
   );
+
+  // Derive a valid selection even after a room or floor was removed.
+  const activeFloorNode = layoutTree.floors.find((f) => f.floorId === selectedFloor);
+  const activeFloorId = activeFloorNode?.floorId;
+  const activeRoomId = activeFloorNode
+    ? (activeFloorNode.rooms.find((r) => r.roomId === selectedRoom)?.roomId ??
+      activeFloorNode.rooms[0]?.roomId)
+    : selectedFloor || !layoutTree.floors.length
+      ? '__all__'
+      : selectedRoom;
+  const byRoom = activeRoomId === '__roomsView__';
 
   const visibleMainItems = useMemo(() => {
     if (!isQuotationMode) return [];
@@ -378,39 +240,33 @@ const CartTab = ({
    * so Split portions show the correct "Here ×N" qty.
    */
   const visibleGrouped = useMemo(() => {
-    if (!isQuotationMode) return groupedItems;
+    if (!isQuotationMode || activeRoomId === '__all__' || byRoom) return groupedItems;
 
-    const viewById = new Map();
-    visibleMainItems.forEach((i) => {
-      const key = getItemKey(i);
-      if (!viewById.has(key)) viewById.set(key, i);
+    const parents = new Map(groupedItems.grouped.map((g) => [getItemKey(g.main), g.options]));
+    const grouped = visibleMainItems.map((main) => {
+      const key = getItemKey(main);
+      const options = parents.get(key) || [];
+      parents.delete(key);
+      return { main, options };
     });
-
-    const grouped = groupedItems.grouped
-      .filter(({ main }) => viewById.has(getItemKey(main)))
-      .map(({ main, options }) => ({
-        main: viewById.get(getItemKey(main)) || main,
-        options,
-      }));
 
     const ungroupedOptions =
       activeRoomId === '__global__' || !activeFloorId ? groupedItems.ungroupedOptions : [];
 
     return { grouped, ungroupedOptions };
-  }, [isQuotationMode, groupedItems, visibleMainItems, activeFloorId, activeRoomId]);
+  }, [isQuotationMode, groupedItems, visibleMainItems, activeFloorId, activeRoomId, byRoom]);
 
-  // DnD ordered ids — use product id only (one row per product in a given tab)
-  useEffect(() => {
+  const orderedIds = useMemo(() => {
     if (isQuotationMode) {
       const ids = [];
       visibleGrouped.grouped.forEach(({ main, options }) => {
-        ids.push(getItemKey(main));
+        ids.push(allocationKey(main, main._viewIndex));
         options.forEach((opt) => ids.push(getItemKey(opt)));
       });
       visibleGrouped.ungroupedOptions.forEach((opt) => ids.push(getItemKey(opt)));
-      setOrderedIds(ids.filter(Boolean));
+      return ids.filter(Boolean);
     } else {
-      setOrderedIds(safeCartItems.map((item) => getItemKey(item)));
+      return safeCartItems.map(getItemKey);
     }
   }, [isQuotationMode, visibleGrouped, safeCartItems]);
 
@@ -496,11 +352,22 @@ const CartTab = ({
     if (oldIndex === -1 || newIndex === -1) return;
 
     const newOrderedIds = arrayMove(orderedIds, oldIndex, newIndex);
-    setOrderedIds(newOrderedIds);
 
     const idToItem = new Map(safeCartItems.map((item) => [getItemKey(item), item]));
 
     if (isQuotationMode) {
+      if (activeFloorId && activeRoomId) {
+        setLocalCartItems((rows) =>
+          rows.map((row) => {
+            const locations = getItemLocations(row).map((l, index) => {
+              const priority = newOrderedIds.indexOf(allocationKey(row, index));
+              return priority < 0 ? l : { ...l, priority };
+            });
+            return { ...row, locations };
+          }),
+        );
+        return;
+      }
       const visibleIdSet = new Set(newOrderedIds);
       const nonVisible = safeCartItems.filter((item) => !visibleIdSet.has(getItemKey(item)));
       const reorderedVisible = newOrderedIds.map((id) => idToItem.get(id)).filter(Boolean);
@@ -520,19 +387,6 @@ const CartTab = ({
       onCartOrderChange?.(itemsWithPriority);
     }
   };
-
-  const unassignedCount = useMemo(() => {
-    return mainCartItems.filter((item) => {
-      const totalQty = Number(item.quantity) || 0;
-      const assignedQty =
-        Array.isArray(item.locations) && item.locations.length > 0
-          ? item.locations
-              .filter((l) => l.floorId && l.roomId)
-              .reduce((s, l) => s + (Number(l.assignedQuantity) || 0), 0)
-          : 0;
-      return assignedQty < totalQty;
-    }).length;
-  }, [mainCartItems]);
 
   /* ────────────────────── Floor / Room CRUD ────────────────────── */
   // Layout: by floor (floor → rooms) or rooms only. Rooms-only quotations keep
@@ -583,21 +437,6 @@ const CartTab = ({
       setDuplicatingLocation(false);
     }
   };
-  const duplicateButton = (floorId, roomId) => (
-    <Button
-      size="small"
-      type="text"
-      icon={<CopyOutlined />}
-      aria-label={roomId ? 'Duplicate room' : 'Duplicate floor'}
-      title={roomId ? 'Duplicate room with products' : 'Duplicate floor with rooms and products'}
-      disabled={duplicatingLocation}
-      onClick={(event) => {
-        event.stopPropagation();
-        duplicateLocation(floorId, roomId);
-      }}
-    />
-  );
-
   const addFloor = (values) => {
     const current = quotationData.floors || [];
     if (roomsOnly && implicitFloor) {
@@ -698,8 +537,8 @@ const CartTab = ({
       handleQuotationChange('floors', [{ ...floor, rooms: [room] }]);
       setRoomModal({ visible: false, floorId: null });
       roomForm.resetFields();
-      setActiveFloorId(IMPLICIT_FLOOR);
-      setActiveRoomId(room.roomId);
+      setActiveFloorId(null);
+      setActiveRoomId('__all__');
       toast.success('Room added');
       return;
     }
@@ -788,170 +627,84 @@ const CartTab = ({
     });
   };
 
-  const openAssignModal = (itemId) => setAssignModal({ visible: true, itemId });
+  const editItem = (id, changes) =>
+    setLocalCartItems((rows) =>
+      rows.map((row) => (getItemKey(row) === id ? { ...row, ...changes } : row)),
+    );
 
-  /**
-   * Split / multi-location assign from AssignItemModal.
-   * assignments: [{ floorId, roomId, floorName, roomName, assignedQuantity }, ...]
-   * Every assignment MUST include a roomId.
-   */
-  const handleMultiAssign = (itemId, assignments) => {
-    if (!assignments?.length) {
-      return toast.error('No assignment data received');
-    }
-
-    const missingRoom = assignments.some((a) => !a.floorId || !a.roomId);
-    if (missingRoom) {
-      return toast.error('Select both a floor and a room for each assignment');
-    }
-
-    const item =
-      mainCartItems.find((i) => getItemKey(i) === itemId) ||
-      safeCartItems.find((i) => getItemKey(i) === itemId);
-
-    const totalQty = Number(item?.quantity) || 1;
-    const assignedSum = assignments.reduce((s, a) => s + (Number(a.assignedQuantity) || 0), 0);
-
-    if (assignedSum > totalQty) {
-      return toast.error(`Assigned qty (${assignedSum}) exceeds item quantity (${totalQty})`);
-    }
-
-    let updatedFloors = [...(quotationData.floors || [])];
-
-    assignments.forEach((ass) => {
-      const floorIndex = updatedFloors.findIndex((f) => f.floorId === ass.floorId);
-
-      if (floorIndex === -1) {
-        updatedFloors.push({
-          floorId: ass.floorId,
-          floorName: ass.floorName || `Floor ${updatedFloors.length + 1}`,
-          sortOrder: updatedFloors.length,
-          rooms: [
-            {
-              roomId: ass.roomId,
-              roomName: ass.roomName || 'Room',
-              sortOrder: 0,
-            },
-          ],
-        });
-      } else {
-        if (ass.floorName) {
-          updatedFloors[floorIndex] = {
-            ...updatedFloors[floorIndex],
-            floorName: ass.floorName,
-          };
-        }
-        const rooms = updatedFloors[floorIndex].rooms || [];
-        if (!rooms.some((r) => r.roomId === ass.roomId)) {
-          updatedFloors[floorIndex] = {
-            ...updatedFloors[floorIndex],
-            rooms: [
-              ...rooms,
-              {
-                roomId: ass.roomId,
-                roomName: ass.roomName || 'Room',
-                sortOrder: rooms.length,
-              },
-            ],
-          };
-        }
-      }
-    });
-
-    handleQuotationChange('floors', updatedFloors);
-
-    if (typeof handleSetItemLocations === 'function') {
-      handleSetItemLocations(itemId, assignments);
-    } else if (typeof handleAssignItemToLocation === 'function') {
-      assignments.forEach((ass, index) => {
-        handleAssignItemToLocation(
-          itemId,
-          ass.floorId,
-          ass.roomId,
-          null,
-          ass.floorName || null,
-          ass.roomName || null,
-          null,
-          ass.assignedQuantity || 1,
-          { replacePrimary: index === 0, append: index > 0 },
-        );
-      });
-    }
-
-    setAssignModal({ visible: false, itemId: null });
+  const handleUpdateAssignedQuantity = (id, qty, floorId, roomId, partial, index) => {
+    const item = safeCartItems.find((row) => getItemKey(row) === id);
+    if (!item) return;
+    const next = resizeAllocation(item, allFloors, floorId, roomId, qty, partial, index);
+    if (!next) return;
+    if (next.quantity <= 0) return handleRemoveItem(null, id);
+    return handleUpdateQuantity(id, next.quantity, next.locations);
   };
-
-  const handleUpdateAssignedQuantity = useCallback(
-    (itemId, newAssignedQty, viewFloorId, viewRoomId, isPartialUnassigned) => {
-      if (!itemId || newAssignedQty < 1) return;
-
-      const item =
-        mainCartItems.find((i) => getItemKey(i) === itemId) ||
-        safeCartItems.find((i) => getItemKey(i) === itemId);
-      if (!item) return;
-
-      const totalQty = Number(item.quantity) || 1;
-      let locs = getItemLocations(item);
-
-      // ── Partial-unassigned view (global “Unassigned” tab) ──
-      if (isPartialUnassigned) {
-        const assignedSum = locs.reduce((s, l) => s + (Number(l.assignedQuantity) || 0), 0);
-        const newTotal = assignedSum + newAssignedQty;
-        if (newTotal !== totalQty) {
-          handleUpdateQuantity?.(itemId, newTotal);
-        }
-        return;
-      }
-
-      // ── Concrete floor/room view ──
-      if (!viewFloorId || !viewRoomId) return;
-
-      const match = (l) => l.floorId === viewFloorId && l.roomId === viewRoomId;
-
-      let found = false;
-      const updatedLocs = locs.map((l) => {
-        if (match(l)) {
-          found = true;
-          return { ...l, assignedQuantity: newAssignedQty };
-        }
-        return l;
-      });
-
-      if (!found && newAssignedQty > 0) {
-        const floor = (quotationData.floors || []).find((f) => f.floorId === viewFloorId);
-        const room = floor?.rooms?.find((r) => r.roomId === viewRoomId);
-        updatedLocs.push({
-          floorId: viewFloorId,
-          roomId: viewRoomId,
-          floorName: floor?.floorName || null,
-          roomName: room?.roomName || null,
-          assignedQuantity: newAssignedQty,
-        });
-      }
-
-      const newSum = updatedLocs.reduce((s, l) => s + (Number(l.assignedQuantity) || 0), 0);
-
-      // Raise total if the new allocation exceeds it
-      if (newSum > totalQty) {
-        handleUpdateQuantity?.(itemId, newSum);
-      }
-
-      // Persist the new location split (filters out zero-qty entries)
-      if (typeof handleSetItemLocations === 'function') {
-        handleSetItemLocations(
-          itemId,
-          updatedLocs.filter((l) => (Number(l.assignedQuantity) || 0) > 0),
-        );
-      }
-    },
-    [
-      mainCartItems,
+  const moveShare = (view, target, count) => {
+    const item = safeCartItems.find((row) => getItemKey(row) === getItemKey(view));
+    const source = view._viewRoomId
+      ? { floorId: view._viewFloorId, roomId: view._viewRoomId, index: view._viewIndex }
+      : null;
+    const priority = nextSectionPriority(
       safeCartItems,
-      quotationData.floors,
-      handleUpdateQuantity,
-      handleSetItemLocations,
-    ],
-  );
+      target?.floorId ?? null,
+      target?.roomId ?? null,
+    );
+    if (!item) return;
+    try {
+      const next = moveUnits(item, source, target, count, uuidv4(), priority);
+      editItem(getItemKey(item), next);
+      toast.success(target ? 'Moved to ' + target.roomName : 'Moved to Unassigned');
+    } catch (error) {
+      toast.error(error.message);
+    }
+  };
+  const createSplitRoom = (floorId, floorName, roomName) => {
+    const existing = allFloors.find((f) => f.floorId === floorId);
+    const name = floorName.trim();
+    if (
+      !existing &&
+      name &&
+      allFloors.some((f) => f.floorName?.trim().toLowerCase() === name.toLowerCase())
+    ) {
+      toast.error('Select the existing floor to add a room.');
+      return;
+    }
+    const floor = existing || {
+      floorId: name ? generateFloorId() : IMPLICIT_FLOOR,
+      implicit: !name,
+      floorName: name,
+      rooms: [],
+      sortOrder: allFloors.length,
+    };
+    const rooms = floor.rooms || [];
+    if (rooms.some((r) => r.roomName.trim().toLowerCase() === roomName.trim().toLowerCase())) {
+      toast.error('This room already exists on that floor.');
+      return;
+    }
+    const room = {
+      roomId: generateRoomId(floor.floorId),
+      roomName: roomName.trim(),
+      sortOrder: rooms.length,
+    };
+    const updated = { ...floor, rooms: [...rooms, room] };
+    handleQuotationChange(
+      'floors',
+      existing ? allFloors.map((f) => (f === existing ? updated : f)) : [...allFloors, updated],
+    );
+    return roomTarget(floor, room);
+  };
+  const quoteActions = {
+    createSplitRoom,
+    setAllocations: handleSetItemLocations,
+    editItem,
+    moveShare,
+    addOption: (item) => {
+      setOptionParent(item);
+      setActiveTab('catalog');
+    },
+    upload: can('products', 'edit') ? setImageProduct : null,
+  };
 
   const renderEmpty = () => (
     <EmptyCartWrapper>
@@ -960,14 +713,32 @@ const CartTab = ({
         className="fv2-cart-29e1ad1cc5"
         type="primary"
         icon={<ArrowLeftOutlined />}
-        href="/category-selector"
+        href="/catalogue"
       >
         Continue Shopping
       </Button>
     </EmptyCartWrapper>
   );
 
-  const renderCartItemRows = (grouped, ungroupedOptions) => {
+  const priceById = new Map(
+    [...(quoteTotals?.lines || []), ...(quoteTotals?.optionalLines || [])].map((line) => [
+      getItemKey(line),
+      line,
+    ]),
+  );
+  const quoteAmount = (item) => {
+    const key = getItemKey(item);
+    const line = priceById.get(key);
+    const net =
+      line?.net ??
+      lineAmounts({
+        ...item,
+        discount: itemDiscounts[key] ?? 0,
+        discountType: itemDiscountTypes[key] || 'percent',
+      }).net;
+    return isQuotationMode ? allocatedNet(item, net) : net;
+  };
+  const renderCartItemRows = (grouped, ungroupedOptions, sectionId) => {
     let sno = 0;
 
     return (
@@ -976,10 +747,11 @@ const CartTab = ({
           sno += 1;
           const mainSno = sno;
           return (
-            <React.Fragment key={getItemKey(main)}>
+            <React.Fragment key={allocationKey(main, main._viewIndex)}>
               <CartItemRow
                 stockInfo={stockById[main.productId || main.id]}
                 item={main}
+                editPurchaseLine={editPurchaseLine}
                 serialNumber={mainSno}
                 onUpdateAssignedQuantity={handleUpdateAssignedQuantity}
                 itemDiscounts={itemDiscounts}
@@ -992,12 +764,14 @@ const CartTab = ({
                 handleMakeOption={handleMakeOption}
                 lineTotal={lineTotal}
                 documentType={documentType}
-                dragEnabled={true}
+                dragEnabled={!sectionId && !query.trim()}
+                sectionId={sectionId}
+                quoteAmount={quoteAmount}
+                quoteActions={quoteActions}
                 mainCartItems={mainCartItems}
                 handleAssignOptionToParent={handleAssignOptionToParent}
                 floors={quotationData.floors || []}
                 onLocationChange={handleLocationChange}
-                onSplit={(id) => openAssignModal(id)}
               />
 
               {options.map((opt) => {
@@ -1018,12 +792,14 @@ const CartTab = ({
                       handleMakeOption={handleMakeOption}
                       lineTotal={lineTotal}
                       documentType={documentType}
-                      dragEnabled={true}
+                      dragEnabled={!sectionId && !query.trim()}
+                      sectionId={sectionId}
+                      quoteAmount={quoteAmount}
+                      quoteActions={quoteActions}
                       mainCartItems={mainCartItems}
                       handleAssignOptionToParent={handleAssignOptionToParent}
                       floors={quotationData.floors || []}
                       onLocationChange={handleLocationChange}
-                      onSplit={(id) => openAssignModal(id)}
                     />
                   </OptionGroupWrapper>
                 );
@@ -1034,7 +810,9 @@ const CartTab = ({
 
         {ungroupedOptions.length > 0 && isQuotationMode && (
           <>
-            <Divider orientation="left">Optional Items (Ungrouped)</Divider>
+            <Divider orientation="left">
+              {sectionId ? 'Optional products (excluded)' : 'Optional items (ungrouped)'}
+            </Divider>
             {ungroupedOptions.map((opt) => {
               sno += 1;
               return (
@@ -1053,12 +831,14 @@ const CartTab = ({
                   handleMakeOption={handleMakeOption}
                   lineTotal={lineTotal}
                   documentType={documentType}
-                  dragEnabled={true}
+                  dragEnabled={!sectionId && !query.trim()}
+                  sectionId={sectionId}
+                  quoteAmount={quoteAmount}
+                  quoteActions={quoteActions}
                   mainCartItems={mainCartItems}
                   handleAssignOptionToParent={handleAssignOptionToParent}
                   floors={quotationData.floors || []}
                   onLocationChange={handleLocationChange}
-                  onSplit={(id) => openAssignModal(id)}
                 />
               );
             })}
@@ -1068,371 +848,229 @@ const CartTab = ({
     );
   };
 
-  /* ── Floor tabs (plain labels — no more droppables) ── */
-  const floorTabItems = (() => {
-    const items = layoutTree.floors.map((f) => {
-      const count = f.rooms.reduce((s, r) => s + r.items.length, 0);
-      return {
-        key: f.floorId,
-        label: (
-          <Space size={4}>
-            <HomeOutlined />
-            <span>{f.floorName}</span>
-            {duplicateButton(f.floorId)}
-            <Tag className="fv2-cart-07aa95ea7b">{count}</Tag>
-          </Space>
-        ),
-        closable: true,
-      };
-    });
-
-    items.push({
-      key: '__global__',
-      label: (
-        <Space size={4}>
-          <span>Unassigned</span>
-          <Tag className="fv2-cart-07aa95ea7b" color="orange">
-            {layoutTree.globalUnassigned.length}
-          </Tag>
-        </Space>
-      ),
-      closable: false,
-    });
-
-    return items;
-  })();
-
-  /* ── Room tabs (plain labels — only real rooms, no floor-level "Unassigned") ── */
-  const roomTabItems = (() => {
-    if (!activeFloorNode) return [];
-
-    return activeFloorNode.rooms.map((r) => ({
-      key: r.roomId,
-      label: (
-        <Space size={4}>
-          <span>{r.roomName}</span>
-          {duplicateButton(activeFloorNode?.floorId || implicitFloor?.floorId, r.roomId)}
-          <Tag className="fv2-cart-07aa95ea7b">{r.items.length}</Tag>
-        </Space>
-      ),
-      closable: true,
-    }));
-  })();
-
+  const products = new Map(cartProductsData.map((p) => [getItemKey(p), p]));
+  const term = query.trim().toLowerCase();
+  const matches = (item) => {
+    if (!term) return true;
+    const p = products.get(getItemKey(item));
+    return [item, p].some(
+      (row) =>
+        row &&
+        [row.name, row.sku, row.barcode, row.companyCode, productCompanyCode(row)]
+          .join(' ')
+          .toLowerCase()
+          .includes(term),
+    );
+  };
+  const filtered = visibleGrouped.grouped.filter(
+    ({ main, options }) => matches(main) || options.some(matches),
+  );
+  const loose = visibleGrouped.ungroupedOptions.filter(matches);
+  const floor = activeFloorNode || layoutTree.floors[0];
+  const room = activeFloorNode?.rooms.find((r) => r.roomId === activeRoomId);
+  const choose = (id, floorId = null) => {
+    setActiveFloorId(floorId);
+    setActiveRoomId(id);
+  };
+  const locationMenu = [
+    {
+      key: 'floor',
+      label: roomsOnly ? 'Group rooms by floor' : 'Add floor',
+      onClick: () => setFloorModalVisible(true),
+    },
+    ...(floor && !roomsOnly
+      ? [
+          {
+            key: 'renameFloor',
+            label: 'Rename floor',
+            onClick: () => {
+              floorForm.setFieldsValue({ name: floor.floorName });
+              setEditFloorModal({ visible: true, floorId: floor.floorId });
+            },
+          },
+          {
+            key: 'copyFloor',
+            label: 'Duplicate floor',
+            disabled: duplicatingLocation,
+            onClick: () => duplicateLocation(floor.floorId),
+          },
+          {
+            key: 'deleteFloor',
+            label: 'Delete floor',
+            danger: true,
+            onClick: () => showDeleteFloorConfirm(floor.floorId, floor.floorName),
+          },
+        ]
+      : []),
+    ...(room
+      ? [
+          {
+            key: 'edit',
+            label: 'Edit room',
+            onClick: () => {
+              roomForm.setFieldsValue({ name: room.roomName, type: room.type });
+              setEditRoomModal({ visible: true, floorId: floor.floorId, roomId: room.roomId });
+            },
+          },
+          {
+            key: 'copy',
+            label: 'Duplicate room',
+            disabled: duplicatingLocation,
+            onClick: () => duplicateLocation(floor.floorId, room.roomId),
+          },
+          {
+            key: 'delete',
+            label: 'Delete room',
+            danger: true,
+            onClick: () => showDeleteRoomConfirm(floor.floorId, room.roomId, room.roomName),
+          },
+        ]
+      : []),
+  ];
+  const roomButton = (id, label, count, floorId) => (
+    <button
+      key={id}
+      type="button"
+      aria-pressed={activeRoomId === id}
+      onClick={() => choose(id, floorId)}
+    >
+      {label} <b>{count}</b>
+    </button>
+  );
+  const renderSection = (key, label, items) => {
+    const rows = items.filter(matches);
+    if (term && !rows.length) return null;
+    return (
+      <details className="quote-section" key={key} open>
+        <summary>
+          {label} ({rows.length}){' '}
+          <strong>{inr(rows.reduce((sum, i) => sum + quoteAmount(i), 0))}</strong>
+        </summary>
+        {rows.length ? (
+          renderCartItemRows(
+            rows.map((main) => ({ main, options: [] })),
+            [],
+            key,
+          )
+        ) : (
+          <p>No items assigned</p>
+        )}
+      </details>
+    );
+  };
   return (
     <>
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <SortableContext items={orderedIds} strategy={verticalListSortingStrategy}>
-          <Row gutter={[16, 16]}>
-            <Col xs={24} md={16}>
-              <CartItemsCard>
-                <CartHeader>
-                  <Space className="fv2-cart-146690a015" wrap>
-                    <Title className="fv2-cart-d2c07545a2" level={3}>
-                      <ShoppingCartOutlined /> Cart ({safeCartItems.length})
-                    </Title>
-
-                    <Space wrap>
-                      {isQuotationMode && (
-                        <>
-                          <SavedSiteLayoutButton
-                            {...quotationSite}
-                            disabled={Boolean(quotationData.floors?.length)}
-                            onLoad={(floors) => handleQuotationChange('floors', floors)}
-                          />
-                          <Button
-                            type="primary"
-                            ghost
-                            icon={<PlusOutlined />}
-                            onClick={openAddRoom}
-                          >
-                            Add room
-                          </Button>
-                          <Button
-                            icon={<HomeOutlined />}
-                            onClick={() => setFloorModalVisible(true)}
-                          >
-                            {roomsOnly ? 'Group rooms by floor' : 'Add floor'}
-                          </Button>
-                        </>
-                      )}
-                      <Button danger onClick={() => setShowClearCartModal?.(true)}>
-                        Clear Cart
-                      </Button>
-                    </Space>
-                  </Space>
-                  <Divider />
-                </CartHeader>
-
-                {!safeCartItems.length ? (
-                  renderEmpty()
-                ) : isQuotationMode ? (
-                  <>
-                    {roomsOnly ? (
-                      <LayoutTabs
-                        type="editable-card"
-                        hideAdd
-                        activeKey={
-                          activeFloorId && activeRoomId && activeRoomId !== '__global__'
-                            ? activeRoomId
-                            : '__global__'
-                        }
-                        onChange={(key) => {
-                          if (key === '__global__') {
-                            setActiveFloorId(null);
-                            setActiveRoomId('__global__');
-                          } else {
-                            setActiveFloorId(implicitFloor.floorId);
-                            setActiveRoomId(key);
-                          }
-                        }}
-                        onEdit={(targetKey, action) => {
-                          if (action !== 'remove' || targetKey === '__global__') return;
-                          const room = (implicitFloor.rooms || []).find(
-                            (r) => r.roomId === targetKey,
-                          );
-                          if (room)
-                            showDeleteRoomConfirm(
-                              implicitFloor.floorId,
-                              room.roomId,
-                              room.roomName,
-                            );
-                        }}
-                        items={[
-                          ...(
-                            layoutTree.floors.find((f) => f.floorId === implicitFloor.floorId)
-                              ?.rooms || []
-                          ).map((r) => ({
-                            key: r.roomId,
-                            label: (
-                              <Space size={4}>
-                                <span>{r.roomName}</span>
-                                {duplicateButton(implicitFloor.floorId, r.roomId)}
-                                <Tag className="fv2-cart-07aa95ea7b">{r.items.length}</Tag>
-                              </Space>
-                            ),
-                            closable: true,
-                          })),
-                          {
-                            key: '__global__',
-                            label: (
-                              <Space size={4}>
-                                <span>Unassigned</span>
-                                <Tag className="fv2-cart-07aa95ea7b" color="orange">
-                                  {layoutTree.globalUnassigned.length}
-                                </Tag>
-                              </Space>
-                            ),
-                            closable: false,
-                          },
-                        ]}
-                        tabBarExtraContent={
-                          activeRoomId && activeRoomId !== '__global__' ? (
-                            <Button
-                              size="small"
-                              icon={<EditOutlined />}
-                              onClick={() => {
-                                const room = (implicitFloor.rooms || []).find(
-                                  (r) => r.roomId === activeRoomId,
-                                );
-                                if (room) {
-                                  roomForm.setFieldsValue({
-                                    name: room.roomName,
-                                    type: room.type,
-                                  });
-                                  setEditRoomModal({
-                                    visible: true,
-                                    floorId: implicitFloor.floorId,
-                                    roomId: room.roomId,
-                                  });
-                                }
-                              }}
-                            />
-                          ) : null
-                        }
-                      />
-                    ) : (
-                      <>
-                        <LayoutTabs
-                          type="editable-card"
-                          hideAdd
-                          activeKey={activeFloorId || '__global__'}
-                          onChange={(key) => {
-                            if (key === '__global__') {
-                              setActiveFloorId(null);
-                              setActiveRoomId('__global__');
-                            } else {
-                              setActiveFloorId(key);
-                              setActiveRoomId(null);
-                            }
-                          }}
-                          onEdit={(targetKey, action) => {
-                            if (action === 'remove' && targetKey !== '__global__') {
-                              const floor = (quotationData.floors || []).find(
-                                (f) => f.floorId === targetKey,
-                              );
-                              if (floor) {
-                                showDeleteFloorConfirm(floor.floorId, floor.floorName);
-                              }
-                            }
-                          }}
-                          items={floorTabItems}
-                          tabBarExtraContent={
-                            activeFloorId ? (
-                              <Space size="small">
-                                <Button
-                                  size="small"
-                                  icon={<EditOutlined />}
-                                  onClick={() => {
-                                    const floor = (quotationData.floors || []).find(
-                                      (f) => f.floorId === activeFloorId,
-                                    );
-                                    if (floor) {
-                                      floorForm.setFieldsValue({
-                                        name: floor.floorName,
-                                      });
-                                      setEditFloorModal({
-                                        visible: true,
-                                        floorId: floor.floorId,
-                                      });
-                                    }
-                                  }}
-                                />
-                                <Button
-                                  size="small"
-                                  icon={<PlusOutlined />}
-                                  onClick={() =>
-                                    setRoomModal({
-                                      visible: true,
-                                      floorId: activeFloorId,
-                                    })
-                                  }
-                                >
-                                  Room
-                                </Button>
-                              </Space>
-                            ) : null
-                          }
-                        />
-
-                        {activeFloorId &&
-                          (activeFloorNode?.rooms?.length ? (
-                            <LayoutTabs
-                              size="small"
-                              type="editable-card"
-                              hideAdd
-                              activeKey={activeRoomId || undefined}
-                              onChange={(key) => setActiveRoomId(key)}
-                              onEdit={(targetKey, action) => {
-                                if (action === 'remove') {
-                                  const room = activeFloorNode.rooms.find(
-                                    (r) => r.roomId === targetKey,
-                                  );
-                                  if (room) {
-                                    showDeleteRoomConfirm(
-                                      activeFloorId,
-                                      room.roomId,
-                                      room.roomName,
-                                    );
-                                  }
-                                }
-                              }}
-                              items={roomTabItems}
-                            />
-                          ) : (
-                            <Alert
-                              className="fv2-cart-1f4d677ff1"
-                              message="Add a room to this floor before assigning items"
-                              type="info"
-                              showIcon
-                            />
-                          ))}
-                      </>
-                    )}
-
-                    {isQuotationMode &&
-                      safeCartItems.length > 0 &&
-                      !allFloors.some((f) => (f.rooms || []).length) && (
-                        <Text className="fv2-cart-157e36f623" type="secondary">
-                          Add rooms to group the quotation room by room, or leave it as one list.
-                        </Text>
-                      )}
-
-                    {unassignedCount > 0 && (activeRoomId === '__global__' || !activeFloorId) && (
-                      <Alert
-                        className="fv2-cart-1f4d677ff1"
-                        message={`${unassignedCount} item(s) not fully assigned to a location`}
-                        type="warning"
-                        showIcon
-                      />
-                    )}
-
-                    {visibleGrouped.grouped.length === 0 &&
-                    visibleGrouped.ungroupedOptions.length === 0 ? (
-                      <Empty
-                        className="fv2-cart-56f41f804c"
-                        description={
-                          activeRoomId === '__global__' || !activeFloorId
-                            ? 'No unassigned items'
-                            : 'No items in this room'
-                        }
-                      />
-                    ) : (
-                      renderCartItemRows(visibleGrouped.grouped, visibleGrouped.ungroupedOptions)
-                    )}
-                  </>
-                ) : (
-                  renderCartItemRows(groupedItems.grouped, groupedItems.ungroupedOptions)
+          {activeTab === 'catalog' && (
+            <CartCatalog
+              parent={optionParent}
+              destination={isQuotationMode ? undefined : 'Purchase order'}
+              target={roomTarget(floor, room)}
+              items={safeCartItems}
+              userId={userId}
+              ready={cartSyncReady && !Object.values(updatingItems).some(Boolean)}
+              setItems={setLocalCartItems}
+              onClose={() => {
+                setOptionParent(null);
+                setActiveTab('cart');
+              }}
+              onAdded={() => {
+                setQuery('');
+                if (optionParent) choose('__all__');
+              }}
+            />
+          )}
+          {imageProduct && (
+            <QuotationProductImageModal
+              product={imageProduct}
+              onClose={() => setImageProduct(null)}
+              showResync={false}
+              onUploaded={() => setActiveTab('sync')}
+            />
+          )}
+          <div className="quote-tools">
+            <Input
+              prefix={<SearchOutlined />}
+              placeholder="Find in cart by name, SKU or barcode"
+              aria-label="Find in cart"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              allowClear
+            />
+            {isQuotationMode && (
+              <>
+                {!floor && (
+                  <SavedSiteLayoutButton
+                    {...quotationSite}
+                    onLoad={(floors) => handleQuotationChange('floors', floors)}
+                  />
                 )}
-              </CartItemsCard>
-            </Col>
-
-            <Col xs={24} md={8}>
-              <CartSummaryCard>
-                <Title level={4}>Order Summary</Title>
-                <Divider />
-
-                <OrderTotal
-                  shipping={shipping}
-                  discount={totalDiscount}
-                  subTotal={subTotal}
-                  gst={gst}
-                  extraDiscount={
-                    Number(quotationData.discountAmount ?? quotationData.extraDiscount) || 0
-                  }
-                  extraDiscountType={
-                    quotationData.discountType || quotationData.extraDiscountType || 'fixed'
-                  }
-                  itemCount={mainCartItems.length}
-                  optionalTotal={optionalTotal}
-                  discountMode={isQuotationMode ? quotationData.discountMode : undefined}
-                  gstBasis={quotationData.gstBasis}
-                  onPricingChange={
-                    isQuotationMode
-                      ? (field, value) => handleQuotationChange(field, value)
-                      : undefined
-                  }
-                  onGstChange={setGst}
-                  onShippingChange={onShippingChange}
-                />
-
-                <Divider />
-
-                <CheckoutButton
-                  icon={<CheckCircleOutlined />}
-                  onClick={() => setActiveTab?.('checkout')}
-                  disabled={!safeCartItems.length}
-                  block
-                >
-                  Proceed to Checkout
-                </CheckoutButton>
-
-                <Button className="fv2-cart-3f9fdd180f" block href="/category-selector">
-                  Continue Shopping
+                {floor && !roomsOnly && (
+                  <Select
+                    aria-label="Floor for rooms"
+                    value={floor.floorId}
+                    options={layoutTree.floors.map((f) => ({
+                      label: f.floorName || 'Rooms',
+                      value: f.floorId,
+                    }))}
+                    onChange={(id) => choose(null, id)}
+                  />
+                )}
+                <Button icon={<PlusOutlined />} onClick={openAddRoom}>
+                  Room
                 </Button>
-              </CartSummaryCard>
-            </Col>
-          </Row>
+                <Dropdown trigger={['click']} menu={{ items: locationMenu }}>
+                  <Button icon={<MoreOutlined />}>Layout</Button>
+                </Dropdown>
+              </>
+            )}
+          </div>
+          {floor && (
+            <div className="quote-rooms">
+              {roomButton('__all__', 'All items', safeCartItems.length)}
+              {roomButton('__roomsView__', 'By room')}
+              {roomButton('__global__', 'Unassigned', layoutTree.globalUnassigned.length)}
+              {floor.rooms.map((r) =>
+                roomButton(r.roomId, r.roomName, r.items.length, floor.floorId),
+              )}
+            </div>
+          )}
+          <div className="quote-sheet">
+            {!safeCartItems.length ? (
+              renderEmpty()
+            ) : byRoom ? (
+              <>
+                {layoutTree.floors.flatMap((f) =>
+                  f.rooms.map((r) =>
+                    renderSection(
+                      r.roomId,
+                      [f.floorName, r.roomName].filter(Boolean).join(' / '),
+                      r.items,
+                    ),
+                  ),
+                )}
+                {!!layoutTree.globalUnassigned.length &&
+                  renderSection('unassigned', 'Unassigned', layoutTree.globalUnassigned)}
+                {renderCartItemRows(
+                  [],
+                  safeCartItems.filter((i) => isOptional(i) && matches(i)),
+                  'options',
+                )}
+              </>
+            ) : filtered.length || loose.length ? (
+              renderCartItemRows(filtered, loose)
+            ) : (
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description={
+                  term
+                    ? 'No matching products'
+                    : 'No items here. Choose All items to assign products.'
+                }
+              />
+            )}
+          </div>
         </SortableContext>
       </DndContext>
 
@@ -1466,16 +1104,6 @@ const CartTab = ({
             }}
             onFinish={editRoomModal.visible ? editRoom : addRoom}
             form={roomForm}
-          />
-          <AssignItemModal
-            visible={assignModal.visible}
-            onCancel={() => setAssignModal({ visible: false, itemId: null })}
-            onAssign={handleMultiAssign}
-            item={
-              mainCartItems.find((i) => getItemKey(i) === assignModal.itemId) ||
-              safeCartItems.find((i) => getItemKey(i) === assignModal.itemId)
-            }
-            floors={quotationData.floors || []}
           />
         </>
       )}

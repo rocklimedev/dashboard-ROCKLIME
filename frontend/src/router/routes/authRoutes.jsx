@@ -1,6 +1,6 @@
 import { lazy } from 'react';
 // src/routes/authRoutes.js
-import { FaSignInAlt, FaExclamationCircle } from 'react-icons/fa';
+import { FaSignInAlt, FaExclamationCircle } from '../../components/Common/AppIcons.js';
 const AccountVerify = lazy(() => import('../../concepts/Auth/AccountVerify'));
 const Login = lazy(() => import('../../concepts/Auth/Login'));
 const Signup = lazy(() => import('../../concepts/Auth/Signup'));

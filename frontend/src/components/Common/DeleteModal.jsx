@@ -1,4 +1,4 @@
-import { DeleteOutlined } from '@ant-design/icons';
+import { DeleteOutlined } from './AppIcons.js';
 import ModalShell from './ModalShell';
 import ProductDeletionPreview from '../Inventory/ProductDeletionPreview';
 import useProductDeletionPreview from '../Inventory/useProductDeletionPreview';

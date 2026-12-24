@@ -12,6 +12,7 @@ import {
   Select,
   Space,
   Table,
+  Tag,
   Typography,
 } from 'antd';
 import { toast } from 'sonner';
@@ -148,6 +149,7 @@ export default function MergeProductsModal({ products, onCancel, onMerged }) {
     <ModalShell
       open
       title="Merge two products"
+      className="product-merge"
       width={950}
       onCancel={() => !merging && onCancel()}
       onOk={submit}
@@ -169,14 +171,33 @@ export default function MergeProductsModal({ products, onCancel, onMerged }) {
       closable={!merging}
       maskClosable={!merging}
     >
+      <h3>1. Choose the product to keep</h3>
       <Typography.Paragraph>
-        Choose the product to keep. The other product will be removed after its supported
-        references, inventory history and keywords are transferred.
+        Brand and company code must match exactly. Different masters and variants are allowed.
+        Linked records will point to the product you keep, including quotations, orders, invoices,
+        credit notes, dispatches, delivery challans, purchase orders, goods receipts and stock
+        records. If both products appear in a document, their lines stay separate with the original
+        quantities, prices, discounts and totals. The merge checks for remaining links before
+        deleting the other product.
       </Typography.Paragraph>
-      <Space className="fv2-mergeproductsmodal-23fee5c5f1" wrap>
+      {preview?.recounts > 0 && (
+        <Alert
+          type="warning"
+          showIcon
+          message={`${preview.recounts} partially counted stock records will need a recount. Original counts are saved in the merge audit.`}
+        />
+      )}
+      {preview?.promote && (
+        <Alert
+          type="info"
+          showIcon
+          message={`The kept product will be a top-level master. Variants moving to it: ${preview.childCount}.`}
+        />
+      )}
+      <Space className="merge-toolbar" wrap>
         <Typography.Text strong>Keep product</Typography.Text>
         <Select
-          className="fv2-mergeproductsmodal-29731825d8"
+          className="merge-keeper"
 
           value={keeperId}
           disabled={merging}
@@ -206,14 +227,7 @@ export default function MergeProductsModal({ products, onCancel, onMerged }) {
           Download preview JSON
         </Button>
       </Space>
-      {failure && (
-        <Alert
-          className="fv2-mergeproductsmodal-23fee5c5f1"
-          type="error"
-          showIcon
-          message={failure}
-        />
-      )}
+      {failure && <Alert className="merge-blocker" type="error" showIcon message={failure} />}
       <Loader loading={loading}>
         {preview && (
           <>
@@ -227,23 +241,30 @@ export default function MergeProductsModal({ products, onCancel, onMerged }) {
                 { ...preview.source, decision: 'Remove' },
               ]}
               columns={[
-                { title: 'Action', dataIndex: 'decision' },
+                {
+                  title: 'Action',
+                  dataIndex: 'decision',
+                  render: (action) => (
+                    <Tag color={action === 'Keep' ? 'green' : 'red'}>{action}</Tag>
+                  ),
+                },
                 { title: 'Product', dataIndex: 'name' },
-                { title: 'Company code', render: () => preview.companyCode },
+                { title: 'Company code', dataIndex: 'companyCode', render: (code) => code || '—' },
                 { title: 'Stock', dataIndex: 'quantity' },
                 { title: 'Selling price', dataIndex: 'sellingPrice', render: money },
               ]}
             />
             {preview.blockers.map((blocker, index) => (
               <Alert
-                className="fv2-mergeproductsmodal-d4e11c3f0a"
+                className="merge-blocker"
                 key={index}
                 type="error"
                 showIcon
                 message={blocker}
               />
             ))}
-            <Space direction="vertical" className="fv2-mergeproductsmodal-18121d02ea">
+            <h3>2. Set final product details</h3>
+            <div className="merge-fields">
               <Typography.Text strong>Final product name</Typography.Text>
               <Input
                 aria-label="Final product name"
@@ -330,82 +351,83 @@ export default function MergeProductsModal({ products, onCancel, onMerged }) {
                   );
                 })()}
               </Space>
-            </Space>
-            <Space className="fv2-mergeproductsmodal-d7639af754" wrap>
-              <Typography.Text strong>Final stock</Typography.Text>
-              <Select
-                className="fv2-mergeproductsmodal-5cb645a539"
-                disabled={merging}
-                value={stockMode}
-                onChange={(value) => {
-                  setStockMode(value);
-                  setConfirmed(false);
-                }}
-
-                options={[
-                  { value: 'keep', label: 'Keep selected product stock' },
-                  { value: 'sum', label: 'Combine both stocks' },
-                  { value: 'source', label: 'Use removed product stock' },
-                  { value: 'custom', label: 'Enter final stock' },
-                ]}
-              />
-              {stockMode === 'custom' && (
-                <InputNumber
+            </div>
+            <div className="merge-values">
+              <Space className="merge-value" wrap>
+                <Typography.Text strong>Final stock</Typography.Text>
+                <Select
+                  className="merge-mode"
                   disabled={merging}
-                  min={0}
-                  max={2147483647}
-                  precision={0}
-                  value={quantity}
+                  value={stockMode}
                   onChange={(value) => {
-                    setQuantity(value);
+                    setStockMode(value);
                     setConfirmed(false);
                   }}
-                />
-              )}
-              <Typography.Text strong>{finalQuantity ?? '—'} units</Typography.Text>
-            </Space>
-            <Space className="fv2-mergeproductsmodal-f0f1ac15cf" wrap>
-              <Typography.Text strong>Final selling price</Typography.Text>
-              <Select
-                className="fv2-mergeproductsmodal-5cb645a539"
-                disabled={merging}
-                value={priceMode}
-                onChange={(value) => {
-                  setPriceMode(value);
-                  setConfirmed(false);
-                }}
 
-                options={[
-                  { value: 'keep', label: 'Keep selected product price' },
-                  { value: 'source', label: 'Use removed product price' },
-                  { value: 'custom', label: 'Enter selling price' },
-                ]}
-              />
-              {priceMode === 'custom' && (
-                <InputNumber
+                  options={[
+                    { value: 'keep', label: 'Keep selected product stock' },
+                    { value: 'sum', label: 'Combine both stocks' },
+                    { value: 'source', label: 'Use removed product stock' },
+                    { value: 'custom', label: 'Enter final stock' },
+                  ]}
+                />
+                {stockMode === 'custom' && (
+                  <InputNumber
+                    disabled={merging}
+                    min={0}
+                    max={2147483647}
+                    precision={0}
+                    value={quantity}
+                    onChange={(value) => {
+                      setQuantity(value);
+                      setConfirmed(false);
+                    }}
+                  />
+                )}
+                <Typography.Text strong>{finalQuantity ?? '—'} units</Typography.Text>
+              </Space>
+              <Space className="merge-value" wrap>
+                <Typography.Text strong>Final selling price</Typography.Text>
+                <Select
+                  className="merge-mode"
                   disabled={merging}
-                  min={0}
-                  max={999999999999}
-                  precision={2}
-                  value={sellingPrice}
+                  value={priceMode}
                   onChange={(value) => {
-                    setSellingPrice(value);
+                    setPriceMode(value);
                     setConfirmed(false);
                   }}
+
+                  options={[
+                    { value: 'keep', label: 'Keep selected product price' },
+                    { value: 'source', label: 'Use removed product price' },
+                    { value: 'custom', label: 'Enter selling price' },
+                  ]}
                 />
-              )}
-              <Typography.Text strong>{money(finalPrice)}</Typography.Text>
-            </Space>
+                {priceMode === 'custom' && (
+                  <InputNumber
+                    disabled={merging}
+                    min={0}
+                    max={999999999999}
+                    precision={2}
+                    value={sellingPrice}
+                    onChange={(value) => {
+                      setSellingPrice(value);
+                      setConfirmed(false);
+                    }}
+                  />
+                )}
+                <Typography.Text strong>{money(finalPrice)}</Typography.Text>
+              </Space>
+            </div>
+            <h3>3. Review and confirm</h3>
             <Alert
               type="info"
               showIcon
               message={`${preview.historyRecordsToTransfer} inventory history records will move to the kept product. Original history quantities and dates remain recorded. Keywords are combined. Your chosen name, description and images will be saved. The kept product's internal code and conflicting metadata stay; missing metadata is filled from the other product.`}
             />
-            <details className="fv2-mergeproductsmodal-76ad9cf060">
+            <details className="merge-differences">
               <summary>Review {preview.differences.length} product field differences</summary>
-              <pre className="fv2-mergeproductsmodal-9d0dad229b">
-                {JSON.stringify(preview.differences, null, 2)}
-              </pre>
+              <pre className="merge-json">{JSON.stringify(preview.differences, null, 2)}</pre>
             </details>
             {preview.references.length > 0 && (
               <Table
@@ -415,9 +437,15 @@ export default function MergeProductsModal({ products, onCancel, onMerged }) {
                 dataSource={preview.references}
                 columns={[
                   {
-                    title: 'Records',
+                    title: 'Affected documents and records',
                     dataIndex: 'model',
-                    render: (value) => value.replace(/([a-z])([A-Z])/g, '$1 $2'),
+                    render: (value) =>
+                      ({
+                        PoItem: 'Purchase order items',
+                        FgsItem: 'FGS items',
+                        OrderDispatch: 'Dispatches and linked gate passes',
+                        StockCount: 'Stock count scope',
+                      })[value] || value.replace(/([a-z])([A-Z])/g, '$1 $2'),
                   },
                   { title: 'Count', dataIndex: 'records' },
                   { title: 'Merge action', dataIndex: 'action' },
@@ -425,7 +453,7 @@ export default function MergeProductsModal({ products, onCancel, onMerged }) {
               />
             )}
             <Input.TextArea
-              className="fv2-mergeproductsmodal-18121d02ea"
+              className="merge-note"
               value={note}
               disabled={merging}
               onChange={(event) => setNote(event.target.value)}
@@ -433,7 +461,7 @@ export default function MergeProductsModal({ products, onCancel, onMerged }) {
               placeholder="Merge note (optional)"
             />
             <Checkbox
-              className="fv2-mergeproductsmodal-18121d02ea"
+              className="merge-confirm"
               checked={confirmed}
               disabled={merging || preview.blockers.length > 0}
               onChange={(event) => setConfirmed(event.target.checked)}

@@ -1,8 +1,9 @@
+import { recordProps } from '../../components/Common/recordProps';
 import ListToolbar from '../../components/Common/ListToolbar';
 import ListPagination from '../../components/Common/ListPagination';
 import './BrandsList.styles.css';
 import React, { useState, useMemo } from 'react';
-import { EyeOutlined, EditOutlined, DeleteOutlined, MoreOutlined } from '@ant-design/icons';
+import { EditOutlined, DeleteOutlined } from '../../components/Common/AppIcons.js';
 import Avatar from 'react-avatar';
 import { useGetAllBrandsQuery, useDeleteBrandMutation } from '../../api/brandsApi';
 import {
@@ -12,7 +13,7 @@ import {
 import { useGetAllProductMetaQuery, useDeleteProductMetaMutation } from '../../api/productMetaApi';
 import { useGetVendorsQuery, useDeleteVendorMutation } from '../../api/vendorApi';
 
-import { Alert, Dropdown, Menu, Button, Spin, Tooltip, Tabs } from 'antd';
+import { Alert, Button, Spin, Tooltip, Tabs } from 'antd';
 import { toast } from 'sonner';
 
 import DeleteModal from '../../components/Common/DeleteModal';
@@ -75,7 +76,7 @@ const BrandList = ({ vendorsOnly = false }) => {
     refetch: refetchVendors,
     isLoading: vendorsLoading,
     error: vendorsError,
-  } = useGetVendorsQuery();
+  } = useGetVendorsQuery(undefined, { skip: !vendorsOnly });
 
   const allBrands = useMemo(() => brandsData?.brands || brandsData || [], [brandsData]);
   const brandParentCategories = useMemo(() => categoriesData || [], [categoriesData]);
@@ -163,7 +164,7 @@ const BrandList = ({ vendorsOnly = false }) => {
       ? 'categories'
       : currentTab === 'meta'
         ? 'meta'
-        : currentTab === 'vendors'
+        : vendorsOnly
           ? 'vendors'
           : 'brands';
 
@@ -238,7 +239,7 @@ const BrandList = ({ vendorsOnly = false }) => {
   const handleViewBrand = (brand) => navigate(`/store/${brand.id}`);
   const handleEditBrand = (brand) => openBrandModal(brand);
 
-  const handleViewCategory = (category) => navigate(`/category-selector/${category.id}`);
+  const handleViewCategory = (category) => navigate(`/catalogue/${category.id}`);
 
   const handleEditCategory = (category) => openCategoryModal(category);
 
@@ -247,7 +248,7 @@ const BrandList = ({ vendorsOnly = false }) => {
       <div className="content">
         <PageHeader
           title={vendorsOnly ? 'Vendor list' : 'Brands & Meta Management'}
-          subtitle={vendorsOnly ? undefined : 'Manage Brands, Categories, Meta Fields and Vendors'}
+          subtitle={vendorsOnly ? undefined : 'Manage Brands, Categories and Meta Fields'}
           addLabel={vendorsOnly ? 'Add vendor' : undefined}
           onAdd={
             vendorsOnly
@@ -272,7 +273,6 @@ const BrandList = ({ vendorsOnly = false }) => {
               <TabPane tab="Brands" key="brands" />
               <TabPane tab="Brand Categories" key="categories" />
               <TabPane tab="Meta Fields" key="meta" />
-              <TabPane tab="Vendors" key="vendors" />
             </Tabs>
           )}
 
@@ -344,7 +344,7 @@ const BrandList = ({ vendorsOnly = false }) => {
           {/* ==================== BRANDS TABLE ==================== */}
           {activeMainTab === 'brands' && (
             <div className="table-responsive">
-              <table className="table table-hover align-middle">
+              <table className="erp-list-table table table-hover align-middle">
                 <thead className="table-light">
                   <tr>
                     <th className="fv2-brandslist-5a12f466f2">Logo</th>
@@ -356,7 +356,7 @@ const BrandList = ({ vendorsOnly = false }) => {
                 </thead>
                 <tbody>
                   {visibleBrands.map((brand) => (
-                    <tr key={brand.id}>
+                    <tr key={brand.id} {...recordProps(() => handleViewBrand(brand))}>
                       <td>
                         <Avatar src={brand.logo} name={brand.brandName || ''} size="40" round />
                       </td>
@@ -389,29 +389,21 @@ const BrandList = ({ vendorsOnly = false }) => {
                       <td>
                         <Tooltip title="Edit">
                           <EditOutlined
+                            data-record-control
                             className="me-3 text-primary fv2-brandslist-ccafe187b9"
 
                             onClick={() => handleEditBrand(brand)}
                           />
                         </Tooltip>
-                        <Dropdown
-                          overlay={
-                            <Menu>
-                              <Menu.Item onClick={() => handleViewBrand(brand)}>
-                                <EyeOutlined /> View
-                              </Menu.Item>
-                              <Menu.Item danger onClick={() => openDeleteModal('brand', brand.id)}>
-                                <DeleteOutlined /> Delete
-                              </Menu.Item>
-                            </Menu>
-                          }
-                          trigger={['click']}
-                        >
-                          <Button
-                            type="text"
-                            icon={<MoreOutlined className="fv2-brandslist-463c41f88b" />}
-                          />
-                        </Dropdown>
+                        <Button
+                          type="text"
+                          danger
+                          size="small"
+                          title="Delete"
+                          aria-label="Delete"
+                          icon={<DeleteOutlined />}
+                          onClick={() => openDeleteModal('brand', brand.id)}
+                        />
                       </td>
                     </tr>
                   ))}
@@ -423,7 +415,7 @@ const BrandList = ({ vendorsOnly = false }) => {
           {/* ==================== CATEGORIES TABLE ==================== */}
           {activeMainTab === 'categories' && (
             <div className="table-responsive">
-              <table className="table table-hover align-middle">
+              <table className="erp-list-table table table-hover align-middle">
                 <thead className="table-light">
                   <tr>
                     <th>Name</th>
@@ -434,7 +426,7 @@ const BrandList = ({ vendorsOnly = false }) => {
                 </thead>
                 <tbody>
                   {filteredCategories.map((category) => (
-                    <tr key={category.id}>
+                    <tr key={category.id} {...recordProps(() => handleViewCategory(category))}>
                       <td>
                         <strong>{category.name}</strong>
                       </td>
@@ -447,32 +439,21 @@ const BrandList = ({ vendorsOnly = false }) => {
                       <td>
                         <Tooltip title="Edit">
                           <EditOutlined
+                            data-record-control
                             className="me-3 text-primary fv2-brandslist-ccafe187b9"
 
                             onClick={() => handleEditCategory(category)}
                           />
                         </Tooltip>
-                        <Dropdown
-                          overlay={
-                            <Menu>
-                              <Menu.Item onClick={() => handleViewCategory(category)}>
-                                <EyeOutlined /> View Details
-                              </Menu.Item>
-                              <Menu.Item
-                                danger
-                                onClick={() => openDeleteModal('category', category.id)}
-                              >
-                                <DeleteOutlined /> Delete
-                              </Menu.Item>
-                            </Menu>
-                          }
-                          trigger={['click']}
-                        >
-                          <Button
-                            type="text"
-                            icon={<MoreOutlined className="fv2-brandslist-463c41f88b" />}
-                          />
-                        </Dropdown>
+                        <Button
+                          type="text"
+                          danger
+                          size="small"
+                          title="Delete"
+                          aria-label="Delete"
+                          icon={<DeleteOutlined />}
+                          onClick={() => openDeleteModal('category', category.id)}
+                        />
                       </td>
                     </tr>
                   ))}
@@ -484,7 +465,7 @@ const BrandList = ({ vendorsOnly = false }) => {
           {/* ==================== META FIELDS TABLE ==================== */}
           {activeMainTab === 'meta' && (
             <div className="table-responsive">
-              <table className="table table-hover align-middle">
+              <table className="erp-list-table table table-hover align-middle">
                 <thead className="table-light">
                   <tr>
                     <th>Title</th>
@@ -508,26 +489,21 @@ const BrandList = ({ vendorsOnly = false }) => {
                       <td>
                         <Tooltip title="Edit">
                           <EditOutlined
+                            data-record-control
                             className="me-3 text-primary fv2-brandslist-ccafe187b9"
 
                             onClick={() => openMetaModal(meta)}
                           />
                         </Tooltip>
-                        <Dropdown
-                          overlay={
-                            <Menu>
-                              <Menu.Item danger onClick={() => openDeleteModal('meta', meta.id)}>
-                                <DeleteOutlined /> Delete
-                              </Menu.Item>
-                            </Menu>
-                          }
-                          trigger={['click']}
-                        >
-                          <Button
-                            type="text"
-                            icon={<MoreOutlined className="fv2-brandslist-463c41f88b" />}
-                          />
-                        </Dropdown>
+                        <Button
+                          type="text"
+                          danger
+                          size="small"
+                          title="Delete"
+                          aria-label="Delete"
+                          icon={<DeleteOutlined />}
+                          onClick={() => openDeleteModal('meta', meta.id)}
+                        />
                       </td>
                     </tr>
                   ))}
@@ -539,7 +515,7 @@ const BrandList = ({ vendorsOnly = false }) => {
           {/* ==================== VENDORS TABLE ==================== */}
           {activeMainTab === 'vendors' && (
             <div className="table-responsive">
-              <table className="table table-hover align-middle">
+              <table className="erp-list-table table table-hover align-middle">
                 <thead className="table-light">
                   <tr>
                     <th>Vendor ID</th>
@@ -579,24 +555,15 @@ const BrandList = ({ vendorsOnly = false }) => {
                       </td>
                       {canDeleteVendor && (
                         <td>
-                          <Dropdown
-                            overlay={
-                              <Menu>
-                                <Menu.Item
-                                  danger
-                                  onClick={() => openDeleteModal('vendor', vendor.id)}
-                                >
-                                  <DeleteOutlined /> Delete
-                                </Menu.Item>
-                              </Menu>
-                            }
-                            trigger={['click']}
-                          >
-                            <Button
-                              type="text"
-                              icon={<MoreOutlined className="fv2-brandslist-463c41f88b" />}
-                            />
-                          </Dropdown>
+                          <Button
+                            type="text"
+                            danger
+                            size="small"
+                            title="Delete"
+                            aria-label="Delete"
+                            icon={<DeleteOutlined />}
+                            onClick={() => openDeleteModal('vendor', vendor.id)}
+                          />
                         </td>
                       )}
                     </tr>

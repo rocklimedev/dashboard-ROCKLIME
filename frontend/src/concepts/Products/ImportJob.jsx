@@ -1,3 +1,4 @@
+import showReservations from '../../components/Stock/showReservations';
 import Loader from '../../components/Common/Loader';
 import './ImportJob.styles.css';
 // src/pages/products/BulkProductImport.jsx
@@ -10,7 +11,7 @@ import {
   PlusOutlined,
   FileExcelOutlined,
   DatabaseOutlined,
-} from '@ant-design/icons';
+} from '../../components/Common/AppIcons.js';
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
 import { useSearchParams } from 'react-router-dom';
@@ -389,6 +390,7 @@ const BulkProductImport = () => {
         console.log('📦 updates count:', updates.length);
 
         const result = await bulkInventoryUpdate({ updates }).unwrap();
+        showReservations(result);
 
         console.log('📡 API RESPONSE:', result);
 
@@ -637,6 +639,8 @@ const BulkProductImport = () => {
               )}
 
               <Table
+                className="erp-list-table"
+                scroll={{ x: 'max-content' }}
                 size="small"
                 pagination={false}
                 dataSource={headers.map((h, i) => ({
@@ -752,6 +756,8 @@ const BulkProductImport = () => {
                     <>
                       <Title level={5}>Failed Rows</Title>
                       <Table
+                        className="erp-list-table"
+                        scroll={{ x: 'max-content' }}
                         size="small"
                         dataSource={currentJobStatus.errorLog}
                         columns={[

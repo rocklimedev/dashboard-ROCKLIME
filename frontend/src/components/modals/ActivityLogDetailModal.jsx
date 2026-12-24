@@ -2,7 +2,7 @@ import ModalShell from '../Common/ModalShell';
 import './ActivityLogDetailModal.styles.css';
 import React from 'react';
 import { Tag, Typography, Divider, Space, Row, Col, Card, Avatar, Alert, Collapse } from 'antd';
-import { UserOutlined, LoginOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
+import { UserOutlined, LoginOutlined, SafetyCertificateOutlined } from '../Common/AppIcons.js';
 
 const { Text, Title, Paragraph } = Typography;
 

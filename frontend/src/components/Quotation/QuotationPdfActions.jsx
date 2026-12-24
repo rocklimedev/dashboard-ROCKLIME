@@ -10,7 +10,7 @@ import {
   ShareAltOutlined,
   WhatsAppOutlined,
   CopyOutlined,
-} from '@ant-design/icons';
+} from '../Common/AppIcons.js';
 import { useDispatch } from 'react-redux';
 import { API_URL } from '../../store/config';
 import { fetchPdf, token } from './quotationPdf';

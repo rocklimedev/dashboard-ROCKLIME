@@ -1,9 +1,23 @@
 import './ReportsHub.styles.css';
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Button, Card, Col, DatePicker, Empty, InputNumber, List, Row, Segmented, Space, Statistic, Table, Typography } from 'antd';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  Button,
+  Card,
+  Col,
+  DatePicker,
+  Empty,
+  InputNumber,
+  List,
+  Row,
+  Segmented,
+  Space,
+  Statistic,
+  Table,
+  Typography,
+} from 'antd';
 import { toast } from 'sonner';
-import { DownloadOutlined } from '@ant-design/icons';
+import { DownloadOutlined, FilePdfOutlined } from '../../components/Common/AppIcons.js';
 import {
   Bar,
   BarChart,
@@ -13,6 +27,9 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import PrintableReport from './page';
+import { printableReports } from './printableReports';
+import useCan from '../../utils/useCan';
 import dayjs from 'dayjs';
 import * as XLSX from 'xlsx';
 import { useGetReportListQuery, useRunReportQuery } from '../../api/dashboardApi';
@@ -59,9 +76,13 @@ const PRESETS = [
 const NO_DATES = ['stock-value', 'dead-stock', 'reservation-age'];
 
 /** Reports: pick one, set the dates, see it on screen, export to Excel. */
-export default function ReportsHub() {
-  const { data: list } = useGetReportListQuery();
-  const reports = list?.data || [];
+export default function ReportsHub({ printable = false }) {
+  const navigate = useNavigate();
+  const can = useCan();
+  const { data: list } = useGetReportListQuery(undefined, { skip: printable });
+  const reports = printable
+    ? printableReports.filter((report) => can(report.module, 'view'))
+    : list?.data || [];
   const [key, setKey] = useState('sales-by-period');
   const [range, setRange] = useState(PRESETS[0].value());
   const [group, setGroup] = useState('month');
@@ -74,7 +95,11 @@ export default function ReportsHub() {
     ...(active?.key === 'sales-by-period' ? { group } : {}),
     ...(active?.key === 'dead-stock' ? { days } : {}),
   };
-  const { data, isFetching, error } = useRunReportQuery(params, { skip: !active });
+  const {
+    currentData: data,
+    isFetching,
+    error,
+  } = useRunReportQuery(params, { skip: printable || !active });
 
   const columns = useMemo(
     () =>
@@ -97,8 +122,26 @@ export default function ReportsHub() {
     [data],
   );
 
-  const exportExcel = () => {
+  const exportReport = async (pdf = false) => {
     if (!data?.rows?.length) return toast.info('Nothing to export');
+    if (pdf) {
+      try {
+        const { downloadAnalytics } = await import('../../components/Reports/reportPdf');
+        const period = NO_DATES.includes(active.key)
+          ? 'As of ' + dayjs().format('D MMM YYYY')
+          : data.from + ' to ' + data.to;
+        const detail =
+          active.key === 'dead-stock'
+            ? 'No orders in ' + days + ' days'
+            : active.key === 'sales-by-period'
+              ? 'Grouped by ' + group
+              : '';
+        await downloadAnalytics(data, [period, detail].filter(Boolean).join('  |  '), fmt);
+      } catch {
+        toast.error('Could not generate the report PDF.');
+      }
+      return;
+    }
     const rows = data.rows.map((r) =>
       Object.fromEntries(
         data.columns.map((c) => [
@@ -126,6 +169,14 @@ export default function ReportsHub() {
             </Title>
             <Text type="secondary">See any report on screen first, then export it.</Text>
           </div>
+          <Segmented
+            value={printable ? '/reports/pdf' : '/reports/list'}
+            onChange={(path) => navigate(path)}
+            options={[
+              { label: 'All reports', value: '/reports/list' },
+              { label: 'Printable reports', value: '/reports/pdf' },
+            ]}
+          />
         </div>
         <Row className="fv2-reportshub-768efb6258" gutter={16}>
           <Col xs={24} lg={6}>
@@ -154,160 +205,179 @@ export default function ReportsHub() {
             </Card>
           </Col>
           <Col xs={24} lg={18}>
-            <Card
-              title={data?.title || active?.title}
-              extra={
-                <Button
-                  icon={<DownloadOutlined />}
-                  onClick={exportExcel}
-                  disabled={!data?.rows?.length}
-                >
-                  Excel
-                </Button>
-              }
-            >
-              <Space wrap className="mb-3">
-                {!NO_DATES.includes(active?.key) && (
-                  <>
-                    <DatePicker.RangePicker
-                      value={range}
-                      onChange={(v) => v && setRange(v)}
-                      format="D MMM YYYY"
-                      allowClear={false}
-                    />
-                    {PRESETS.map((p) => (
-                      <Button key={p.label} size="small" onClick={() => setRange(p.value())}>
-                        {p.label}
-                      </Button>
-                    ))}
-                  </>
-                )}
-                {active?.key === 'sales-by-period' && (
-                  <Segmented
-                    value={group}
-                    onChange={setGroup}
-                    options={[
-                      { value: 'day', label: 'Daily' },
-                      { value: 'week', label: 'Weekly' },
-                      { value: 'month', label: 'Monthly' },
-                    ]}
-                  />
-                )}
-                {active?.key === 'dead-stock' && (
-                  <span>
-                    No order in the last{' '}
-                    <InputNumber
-                      className="fv2-reportshub-e393d833ff"
-                      min={15}
-                      max={730}
-                      value={days}
-                      onChange={(v) => v && setDays(v)}
-                    />{' '}
-                    days
-                  </span>
-                )}
-              </Space>
-              {error && <Text type="danger">{error?.data?.message || 'Report failed'}</Text>}
-              {Object.keys(summary).length > 0 && (
-                <Row gutter={16} className="mb-3">
-                  {summary.orderValue != null && (
-                    <Col>
-                      <Statistic title="Order value" value={inr(summary.orderValue)} />
-                    </Col>
-                  )}
-                  {summary.orders != null && (
-                    <Col>
-                      <Statistic title="Orders" value={summary.orders} />
-                    </Col>
-                  )}
-                  {summary.quotationValue != null && (
-                    <Col>
-                      <Statistic title="Quoted" value={inr(summary.quotationValue)} />
-                    </Col>
-                  )}
-                  {summary.value != null && (
-                    <Col>
-                      <Statistic
-                        title={
-                          active?.key === 'stock-value' ? 'Stock value (selling price)' : 'Value'
-                        }
-                        value={inr(summary.value)}
-                      />
-                    </Col>
-                  )}
-                  {summary.products != null && (
-                    <Col>
-                      <Statistic title="Products" value={summary.products} />
-                    </Col>
-                  )}
-                  {summary.missingPrice > 0 && (
-                    <Col>
-                      <Statistic
-                        title="Without a selling price"
-                        value={summary.missingPrice}
-                        valueStyle={{ color: '#cf1322' }}
-                      />
-                    </Col>
-                  )}
-                </Row>
-              )}
-              {data?.chart && chartRows.length > 0 && (
-                <div className="fv2-reportshub-ae307273b0">
-                  <ResponsiveContainer>
-                    <BarChart data={chartRows} margin={{ left: 10, right: 10 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                      <XAxis
-                        dataKey={data.chart.x}
-                        tick={{ fontSize: 11 }}
-                        interval={0}
-                        angle={chartRows.length > 8 ? -30 : 0}
-                        textAnchor={chartRows.length > 8 ? 'end' : 'middle'}
-                        height={chartRows.length > 8 ? 70 : 30}
-                      />
-                      <YAxis
-                        tickFormatter={(v) =>
-                          v >= 100000
-                            ? `${Math.round(v / 100000)}L`
-                            : v >= 1000
-                              ? `${Math.round(v / 1000)}k`
-                              : v
-                        }
-                        tick={{ fontSize: 11 }}
-                      />
-                      <RTooltip formatter={(v) => inr(v)} />
-                      {data.chart.y.map((y, i) => (
-                        <Bar
-                          key={y}
-                          dataKey={y}
-                          name={(data.columns.find((c) => c.key === y) || {}).title}
-                          fill={i ? '#bfbfbf' : '#e31e24'}
-                          radius={[3, 3, 0, 0]}
-                        />
-                      ))}
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              )}
-              <Table
-                size="small"
-                rowKey={(r, i) =>
-                  r.productId ||
-                  r.orderId ||
-                  r.customerId ||
-                  r.period ||
-                  r.brand ||
-                  r.person ||
-                  r.reason ||
-                  i
+            {printable ? (
+              active ? (
+                <PrintableReport key={active.key} report={active} presets={PRESETS} />
+              ) : (
+                <Empty description="No printable reports are available for your role." />
+              )
+            ) : (
+              <Card
+                className="command-report"
+                title={data?.title || active?.title}
+                extra={
+                  <Space wrap>
+                    <Button
+                      icon={<FilePdfOutlined />}
+                      onClick={() => exportReport(true)}
+                      disabled={!data?.rows?.length}
+                    >
+                      Generate PDF
+                    </Button>
+                    <Button
+                      icon={<DownloadOutlined />}
+                      onClick={() => exportReport()}
+                      disabled={!data?.rows?.length}
+                    >
+                      Excel
+                    </Button>
+                  </Space>
                 }
-                loading={isFetching}
-                dataSource={data?.rows || []}
-                columns={columns}
-                scroll={{ x: 'max-content' }}
-                pagination={{ pageSize: 50, showSizeChanger: false }}
-                locale={{ emptyText: <Empty description="Nothing for this period" /> }}
-              />
-            </Card>
+              >
+                <Space wrap className="mb-3">
+                  {!NO_DATES.includes(active?.key) && (
+                    <>
+                      <DatePicker.RangePicker
+                        value={range}
+                        onChange={(v) => v && setRange(v)}
+                        format="D MMM YYYY"
+                        allowClear={false}
+                      />
+                      {PRESETS.map((p) => (
+                        <Button key={p.label} size="small" onClick={() => setRange(p.value())}>
+                          {p.label}
+                        </Button>
+                      ))}
+                    </>
+                  )}
+                  {active?.key === 'sales-by-period' && (
+                    <Segmented
+                      value={group}
+                      onChange={setGroup}
+                      options={[
+                        { value: 'day', label: 'Daily' },
+                        { value: 'week', label: 'Weekly' },
+                        { value: 'month', label: 'Monthly' },
+                      ]}
+                    />
+                  )}
+                  {active?.key === 'dead-stock' && (
+                    <span>
+                      No order in the last{' '}
+                      <InputNumber
+                        className="fv2-reportshub-e393d833ff"
+                        min={15}
+                        max={730}
+                        value={days}
+                        onChange={(v) => v && setDays(v)}
+                      />{' '}
+                      days
+                    </span>
+                  )}
+                </Space>
+                {error && <Text type="danger">{error?.data?.message || 'Report failed'}</Text>}
+                {Object.keys(summary).length > 0 && (
+                  <Row gutter={16} className="mb-3">
+                    {summary.orderValue != null && (
+                      <Col>
+                        <Statistic title="Order value" value={inr(summary.orderValue)} />
+                      </Col>
+                    )}
+                    {summary.orders != null && (
+                      <Col>
+                        <Statistic title="Orders" value={summary.orders} />
+                      </Col>
+                    )}
+                    {summary.quotationValue != null && (
+                      <Col>
+                        <Statistic title="Quoted" value={inr(summary.quotationValue)} />
+                      </Col>
+                    )}
+                    {summary.value != null && (
+                      <Col>
+                        <Statistic
+                          title={
+                            active?.key === 'stock-value' ? 'Stock value (selling price)' : 'Value'
+                          }
+                          value={inr(summary.value)}
+                        />
+                      </Col>
+                    )}
+                    {summary.products != null && (
+                      <Col>
+                        <Statistic title="Products" value={summary.products} />
+                      </Col>
+                    )}
+                    {summary.missingPrice > 0 && (
+                      <Col>
+                        <Statistic
+                          title="Without a selling price"
+                          value={summary.missingPrice}
+                          valueStyle={{ color: '#cf1322' }}
+                        />
+                      </Col>
+                    )}
+                  </Row>
+                )}
+                {data?.chart && chartRows.length > 0 && (
+                  <div className="fv2-reportshub-ae307273b0">
+                    <ResponsiveContainer>
+                      <BarChart data={chartRows} margin={{ left: 10, right: 10 }}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                        <XAxis
+                          dataKey={data.chart.x}
+                          tick={{ fontSize: 11 }}
+                          interval={0}
+                          angle={chartRows.length > 8 ? -30 : 0}
+                          textAnchor={chartRows.length > 8 ? 'end' : 'middle'}
+                          height={chartRows.length > 8 ? 70 : 30}
+                        />
+                        <YAxis
+                          tickFormatter={(v) =>
+                            v >= 100000
+                              ? `${Math.round(v / 100000)}L`
+                              : v >= 1000
+                                ? `${Math.round(v / 1000)}k`
+                                : v
+                          }
+                          tick={{ fontSize: 11 }}
+                        />
+                        <RTooltip formatter={(v) => inr(v)} />
+                        {data.chart.y.map((y, i) => (
+                          <Bar
+                            key={y}
+                            dataKey={y}
+                            name={(data.columns.find((c) => c.key === y) || {}).title}
+                            fill={i ? '#bfbfbf' : '#e31e24'}
+                            radius={[3, 3, 0, 0]}
+                          />
+                        ))}
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                )}
+                <Table
+                  className="erp-list-table"
+                  size="small"
+                  rowKey={(r, i) =>
+                    r.productId ||
+                    r.orderId ||
+                    r.customerId ||
+                    r.period ||
+                    r.brand ||
+                    r.person ||
+                    r.reason ||
+                    i
+                  }
+                  loading={isFetching}
+                  dataSource={data?.rows || []}
+                  columns={columns}
+                  scroll={{ x: 'max-content' }}
+                  pagination={{ pageSize: 50, showSizeChanger: false }}
+                  locale={{ emptyText: <Empty description="Nothing for this period" /> }}
+                />
+              </Card>
+            )}
           </Col>
         </Row>
       </div>

@@ -32,7 +32,7 @@ const previewHookUrl = moduleUrl(`
 `);
 const preview = await import(previewHookUrl);
 const deleteUrl = await compile(new URL('./DeleteModal.jsx', import.meta.url), {
-  '@ant-design/icons': moduleUrl('export const DeleteOutlined = "delete-icon";'),
+  './AppIcons.js': moduleUrl('export const DeleteOutlined = "delete-icon";'),
   './ModalShell': shellUrl,
   '../Inventory/ProductDeletionPreview': moduleUrl('export default "product-preview";'),
   '../Inventory/useProductDeletionPreview': previewHookUrl,

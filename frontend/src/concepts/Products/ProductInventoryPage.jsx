@@ -1,3 +1,4 @@
+import PageHeader from '../../components/Common/PageHeader';
 import './ProductInventoryPage.styles.css';
 import React, { useMemo } from 'react';
 import {
@@ -6,10 +7,8 @@ import {
   Badge,
   Button,
   Card,
-  Col,
   Empty,
   Image,
-  Row,
   Skeleton,
   Space,
   Statistic,
@@ -21,16 +20,8 @@ import {
   ArrowDownOutlined,
   ArrowLeftOutlined,
   ArrowUpOutlined,
-  BarcodeOutlined,
-  CalendarOutlined,
   ClockCircleOutlined,
-  DollarOutlined,
-  HistoryOutlined,
-  InboxOutlined,
-  ShoppingOutlined,
-  UserOutlined,
-  WarningOutlined,
-} from '@ant-design/icons';
+} from '../../components/Common/AppIcons.js';
 import { useNavigate, useParams } from 'react-router-dom';
 import dayjs from 'dayjs';
 
@@ -38,7 +29,7 @@ import { useGetHistoryByProductIdQuery, useGetProductByIdQuery } from '../../api
 
 import { useGetAllUsersQuery } from '../../api/userApi';
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 const actionMap = {
   'add-stock': {
@@ -142,11 +133,9 @@ const ProductInventoryPage = () => {
       sorter: (a, b) => new Date(a.timestamp) - new Date(b.timestamp),
       render: (date) => (
         <Space direction="vertical" size={1}>
-          <Text className="fv2-productinventorypage-9c473fb33e" strong>
-            {formatDate(date)}
-          </Text>
+          <Text strong>{formatDate(date)}</Text>
 
-          <Text className="fv2-productinventorypage-78c2544b46" type="secondary">
+          <Text className="movement-time" type="secondary">
             <ClockCircleOutlined />
             {date && dayjs(date).isValid() ? dayjs(date).format('hh:mm A') : '—'}
           </Text>
@@ -273,7 +262,7 @@ const ProductInventoryPage = () => {
     return (
       <div className="page-wrapper">
         <div className="content">
-          <div className="product-inventory-page fv2-productinventorypage-820db72459">
+          <div className="product-inventory-page">
             <Alert
               type="error"
               showIcon
@@ -290,254 +279,76 @@ const ProductInventoryPage = () => {
     <div className="page-wrapper">
       <div className="content">
         <div className="product-inventory-page">
-          {/* =====================================================
-              HEADER
-          ===================================================== */}
-
-          <div className="inventory-header">
-            <div className="inventory-header-left">
-              <Button
-                type="text"
-                className="back-button"
-                icon={<ArrowLeftOutlined />}
-                onClick={() => navigate(-1)}
-              >
-                Back to Products
-              </Button>
-
-              <Title level={1} className="inventory-title">
-                {product?.name || 'Product Inventory'}
-              </Title>
-            </div>
-
-            <div className="header-meta">
-              <Button onClick={() => navigate(`/inventory/${encodeURIComponent(id)}/references`)}>
-                References
-              </Button>
-              <span className="product-code-tag">
-                <BarcodeOutlined />
-                {product?.product_code || 'No Code'}
-              </span>
-
-              <span className="status-pill">
-                <Badge
-                  status={product?.status === 'active' ? 'success' : 'error'}
-                  text={product?.status ? product.status.toUpperCase() : 'UNKNOWN'}
+          <PageHeader
+            title="Product inventory"
+            subtitle="Stock levels and movement history"
+            extra={
+              <Space wrap>
+                <Button icon={<ArrowLeftOutlined />} onClick={() => navigate(-1)}>
+                  Back
+                </Button>
+                <Button
+                  type="primary"
+                  onClick={() => navigate(`/inventory/${encodeURIComponent(id)}/references`)}
+                >
+                  References
+                </Button>
+              </Space>
+            }
+          />
+          <Card size="small" className="mb-3">
+            <div className="inventory-summary">
+              {product?.images?.[0] && (
+                <Image
+                  width={88}
+                  height={88}
+                  src={product.images[0]}
+                  alt={product.name || 'Product'}
                 />
-              </span>
-
-              {product?.isFeatured && (
-                <Tag className="fv2-productinventorypage-6ae1d79a8f" color="gold">
-                  Featured
-                </Tag>
               )}
-            </div>
-          </div>
-
-          {/* =====================================================
-              PRODUCT OVERVIEW
-          ===================================================== */}
-
-          <Card bordered={false} className="overview-card">
-            <div className="product-overview">
-              {/* IMAGE */}
-
-              <div className="product-visual">
-                {product?.images?.[0] ? (
-                  <Image
-                    src={product.images[0]}
-                    alt={product?.name || 'Product'}
-                    preview
-                    className="product-image"
+              <div className="inventory-identity">
+                <Space wrap>
+                  <Typography.Title level={5} className="mb-0">
+                    {product?.name || '—'}
+                  </Typography.Title>
+                  <Badge
+                    status={product?.status === 'active' ? 'success' : 'error'}
+                    text={product?.status || 'Unknown'}
                   />
-                ) : (
-                  <div className="product-image-empty">
-                    <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No product image" />
-                  </div>
-                )}
+                  {product?.isFeatured && <Tag color="gold">Featured</Tag>}
+                </Space>
+                {product?.description && <div>{product.description}</div>}
+                <Space wrap size={[16, 4]}>
+                  <Text strong>{product?.product_code || 'No code'}</Text>
+                  <Text type="secondary">Created {formatDate(product?.createdAt)}</Text>
+                  <Text type="secondary">Updated {formatDate(product?.updatedAt)}</Text>
+                </Space>
               </div>
-
-              {/* DETAILS */}
-
-              <div className="product-details">
-                <Title level={3} className="product-details-title">
-                  {product?.name || '—'}
-                </Title>
-
-                <Text className="product-description">
-                  {product?.description || 'No product description has been added for this item.'}
+              <Statistic
+                title="Selling price"
+                value={sellingPrice}
+                prefix="₹"
+                formatter={formatCurrency}
+              />
+              <div>
+                <Statistic title="Current stock" value={currentStock} suffix="units" />
+                <Text type={isLowStock ? 'danger' : 'success'}>
+                  {isLowStock ? 'Reorder recommended' : 'Healthy'} · Alert at {alertQuantity}
                 </Text>
-
-                <div className="detail-grid">
-                  <div className="detail-item">
-                    <span className="detail-label">Product Code</span>
-
-                    <span className="detail-value">{product?.product_code || '—'}</span>
-                  </div>
-
-                  <div className="detail-item">
-                    <span className="detail-label">Selling Price</span>
-
-                    <span className="detail-value">₹{formatCurrency(sellingPrice)}</span>
-                  </div>
-
-                  <div className="detail-item">
-                    <span className="detail-label">Created On</span>
-
-                    <span className="detail-value">
-                      <CalendarOutlined className="fv2-productinventorypage-9566ed26c9" />
-                      {formatDate(product?.createdAt)}
-                    </span>
-                  </div>
-
-                  <div className="detail-item">
-                    <span className="detail-label">Last Updated</span>
-
-                    <span className="detail-value">
-                      <CalendarOutlined className="fv2-productinventorypage-9566ed26c9" />
-                      {formatDate(product?.updatedAt)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* STOCK */}
-
-              <div className={`stock-overview ${isLowStock ? 'low-stock' : ''}`}>
-                <div>
-                  <div className="stock-label">
-                    {isLowStock ? (
-                      <WarningOutlined className="fv2-productinventorypage-ff3270399f" />
-                    ) : (
-                      <InboxOutlined className="fv2-productinventorypage-679d1d342b" />
-                    )}
-                    Current Stock
-                  </div>
-
-                  <div className="stock-value">{currentStock}</div>
-
-                  <div className="stock-unit">units available</div>
-                </div>
-
-                <div className="stock-alert-line">
-                  <Text className="fv2-productinventorypage-1edec17a8e" type="secondary">
-                    Reorder alert at <Text strong>{alertQuantity}</Text> units
-                  </Text>
-
-                  <div className={`stock-status ${isLowStock ? 'low' : ''}`}>
-                    {isLowStock ? (
-                      <>
-                        <WarningOutlined />
-                        Reorder recommended
-                      </>
-                    ) : (
-                      <>
-                        <InboxOutlined />
-                        Stock level healthy
-                      </>
-                    )}
-                  </div>
-                </div>
               </div>
             </div>
           </Card>
-
-          {/* =====================================================
-              METRICS
-          ===================================================== */}
-
-          <Row gutter={[14, 14]} className="metrics-grid">
-            <Col xs={24} sm={12} lg={6}>
-              <div className="metric">
-                <div className="metric-top">
-                  <span className="metric-label">Current Stock</span>
-
-                  <span className="metric-icon">
-                    <InboxOutlined />
-                  </span>
-                </div>
-
-                <Statistic value={currentStock} />
-              </div>
-            </Col>
-
-            <Col xs={24} sm={12} lg={6}>
-              <div className="metric">
-                <div className="metric-top">
-                  <span className="metric-label">Alert Quantity</span>
-
-                  <span className="metric-icon">
-                    <WarningOutlined />
-                  </span>
-                </div>
-
-                <Statistic value={alertQuantity} />
-              </div>
-            </Col>
-
-            <Col xs={24} sm={12} lg={6}>
-              <div className="metric">
-                <div className="metric-top">
-                  <span className="metric-label">Selling Price</span>
-
-                  <span className="metric-icon">
-                    <DollarOutlined />
-                  </span>
-                </div>
-
-                <Statistic
-                  prefix="₹"
-                  value={sellingPrice}
-                  formatter={(value) => formatCurrency(value)}
-                />
-              </div>
-            </Col>
-
-            <Col xs={24} sm={12} lg={6}>
-              <div className="metric">
-                <div className="metric-top">
-                  <span className="metric-label">Inventory Events</span>
-
-                  <span className="metric-icon">
-                    <HistoryOutlined />
-                  </span>
-                </div>
-
-                <Statistic value={totalEvents} />
-              </div>
-            </Col>
-          </Row>
-
-          {/* =====================================================
-              MOVEMENT HISTORY
-          ===================================================== */}
-
-          <Card
-            bordered={false}
-            className="history-card"
-            title={
-              <div className="history-heading">
-                <span className="history-heading-icon">
-                  <HistoryOutlined />
-                </span>
-
-                <div>
-                  <div className="history-title">Inventory Movement History</div>
-
-                  <span className="history-subtitle">Complete audit trail of stock changes</span>
-                </div>
-              </div>
-            }
-            extra={
-              latestMovement ? (
-                <span className="latest-movement">
-                  Latest movement: <strong>{formatDateTime(latestMovement)}</strong>
-                </span>
-              ) : null
-            }
-          >
+          <Card size="small">
+            <div className="inventory-history-heading">
+              <Typography.Title level={5} className="mb-0">
+                Stock movements ({totalEvents})
+              </Typography.Title>
+              {latestMovement && (
+                <Text type="secondary">Latest movement {formatDateTime(latestMovement)}</Text>
+              )}
+            </div>
             <Table
-              className="inventory-table"
+              className="erp-list-table inventory-table"
               rowKey={(record, index) =>
                 record.id || `${record.timestamp}-${record.action}-${index}`
               }
@@ -549,7 +360,6 @@ const ProductInventoryPage = () => {
               locale={{
                 emptyText: (
                   <Empty
-                    className="fv2-productinventorypage-f1b92c0e7e"
                     image={Empty.PRESENTED_IMAGE_SIMPLE}
                     description="No inventory movements recorded"
                   />

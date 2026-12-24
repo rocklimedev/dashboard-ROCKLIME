@@ -5,7 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import DocumentDealLink from '../CRM/DocumentDealLink';
 import { Alert, Button, Card, Descriptions, Space, Tag, Typography } from 'antd';
 import { toast } from 'sonner';
-import { ArrowLeftOutlined, FileExcelFilled } from '@ant-design/icons';
+import { ArrowLeftOutlined, FileExcelFilled } from '../../components/Common/AppIcons.js';
 import { useGetDispatchDetailsQuery } from '../../api/quotationApi';
 import QuotationPdfActions from '../../components/Quotation/QuotationPdfActions';
 import QuotationPdfFrame from '../../components/Quotation/QuotationPdfFrame';

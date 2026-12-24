@@ -1,6 +1,7 @@
+import { recordProps } from '../../components/Common/recordProps';
 import './TaxInvoices.styles.css';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Button,
   Col,
@@ -17,7 +18,12 @@ import {
   Typography,
 } from 'antd';
 import { toast } from 'sonner';
-import { DownloadOutlined, FilePdfOutlined, StopOutlined, ExportOutlined } from '@ant-design/icons';
+import {
+  DownloadOutlined,
+  FilePdfOutlined,
+  StopOutlined,
+  ExportOutlined,
+} from '../Common/AppIcons.js';
 import dayjs from 'dayjs';
 import { useCancelInvoiceMutation, useGetInvoicesQuery } from '../../api/invoicesApi';
 import useCan from '../../utils/useCan';
@@ -35,6 +41,7 @@ const fyStart = () => {
 
 /** Accounts → Tax invoices: the register, totals, PDFs, cancel, and exports for Tally / the accountant. */
 export default function TaxInvoices() {
+  const navigate = useNavigate();
   const can = useCan();
   const [range, setRange] = useState([fyStart(), dayjs()]);
   const [status, setStatus] = useState('');
@@ -185,6 +192,8 @@ export default function TaxInvoices() {
         </div>
       </div>
       <Table
+        onRow={(record) => recordProps(() => navigate('/order/invoices/' + record.id))}
+        className="erp-list-table"
         rowKey="id"
         size="middle"
         loading={isFetching}

@@ -1,7 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { useGetDashboardSummaryQuery } from '../../api/dashboardApi';
-import { FiShoppingCart, FiClock, FiFileText, FiRefreshCw, FiArrowRight } from 'react-icons/fi';
-import { FaRupeeSign } from 'react-icons/fa';
+import {
+  FiShoppingCart,
+  FiClock,
+  FiFileText,
+  FiRefreshCw,
+  FiArrowRight,
+  FaRupeeSign,
+} from '../../components/Common/AppIcons.js';
 
 // The Tabler icon font is not bundled, so KPI icons use react-icons.
 const METRIC_ICONS = {
@@ -52,8 +58,6 @@ export default function ReportingDashboard() {
     return d.toISOString().slice(0, 10);
   });
   const [customTo, setCustomTo] = useState(() => new Date().toISOString().slice(0, 10));
-
-  const today = new Date();
 
   /* ---- Compute active date range from period ---- */
   const { rangeFrom, rangeTo, periodLabel } = useMemo(() => {
@@ -140,260 +144,247 @@ export default function ReportingDashboard() {
 
   /* ---- Render ---- */
   return (
-    <div className="page-wrapper">
-      <div className="rd-wrapper">
-        <header className="rd-header">
-          <div className="rd-header-info">
-            <h1 className="rd-title">Sales dashboard</h1>
-
-            <p className="rd-subtitle">
-              {today.toLocaleDateString('en-IN', {
-                weekday: 'long',
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
-              })}
-            </p>
+    <section className="rd-wrapper" aria-labelledby="sales-heading">
+      <header className="rd-header">
+        <h2 id="sales-heading" className="rd-title">
+          Sales overview
+        </h2>
+        <div className="rd-header-actions">
+          <div className="rd-filter-presets">
+            {[
+              { key: 'today', label: 'Today' },
+              { key: 'week', label: 'Week' },
+              { key: 'month', label: 'Month' },
+              { key: 'custom', label: 'Custom' },
+            ].map((p) => (
+              <button
+                key={p.key}
+                type="button"
+                className={`rd-filter-btn${period === p.key ? ' rd-filter-btn-active' : ''}`}
+                onClick={() => setPeriod(p.key)}
+              >
+                {p.label}
+              </button>
+            ))}
           </div>
 
-          <div className="rd-header-actions">
-            <div className="rd-filter-presets">
-              {[
-                { key: 'today', label: 'Today' },
-                { key: 'week', label: 'Week' },
-                { key: 'month', label: 'Month' },
-                { key: 'custom', label: 'Custom' },
-              ].map((p) => (
-                <button
-                  key={p.key}
-                  type="button"
-                  className={`rd-filter-btn${period === p.key ? ' rd-filter-btn-active' : ''}`}
-                  onClick={() => setPeriod(p.key)}
-                >
-                  {p.label}
-                </button>
-              ))}
+          {period === 'custom' && (
+            <div className="rd-filter-custom">
+              <label className="rd-filter-date-label">
+                From
+                <input
+                  type="date"
+                  className="rd-filter-date"
+                  value={customFrom}
+                  max={customTo}
+                  onChange={(e) => setCustomFrom(e.target.value)}
+                />
+              </label>
+
+              <label className="rd-filter-date-label">
+                To
+                <input
+                  type="date"
+                  className="rd-filter-date"
+                  value={customTo}
+                  min={customFrom}
+                  max={new Date().toISOString().slice(0, 10)}
+                  onChange={(e) => setCustomTo(e.target.value)}
+                />
+              </label>
             </div>
+          )}
 
-            {period === 'custom' && (
-              <div className="rd-filter-custom">
-                <label className="rd-filter-date-label">
-                  From
-                  <input
-                    type="date"
-                    className="rd-filter-date"
-                    value={customFrom}
-                    max={customTo}
-                    onChange={(e) => setCustomFrom(e.target.value)}
-                  />
-                </label>
+          <span className="rd-filter-period-label">{periodLabel}</span>
 
-                <label className="rd-filter-date-label">
-                  To
-                  <input
-                    type="date"
-                    className="rd-filter-date"
-                    value={customTo}
-                    min={customFrom}
-                    max={new Date().toISOString().slice(0, 10)}
-                    onChange={(e) => setCustomTo(e.target.value)}
-                  />
-                </label>
-              </div>
-            )}
+          <button
+            type="button"
+            className="rd-refresh-btn"
+            onClick={handleRefresh}
+            disabled={refreshing}
+          >
+            <FiRefreshCw className={refreshing ? 'rd-refresh-spinning' : ''} aria-hidden="true" />
+            {refreshing ? 'Refreshing…' : 'Refresh'}
+          </button>
+        </div>
+      </header>
+      {/* KPI row */}
+      <section className="rd-metrics-grid">
+        <MetricCard
+          label={`Orders (${periodLabel})`}
+          value={loading ? '—' : ordersCount}
+          delta={`${changeLabel(summary?.orders?.change)} vs previous`}
+          deltaPositive={(summary?.orders?.change ?? 0) >= 0}
+          neutral={summary?.orders?.change == null}
+          icon="ti-shopping-cart"
+        />
+        <MetricCard
+          label="Orders in progress"
+          value={loading ? '—' : ordersInProgress}
+          delta="not yet dispatched"
+          neutral
+          icon="ti-progress"
+        />
+        <MetricCard
+          label={`Quotations (${periodLabel})`}
+          value={loading ? '—' : quotationsCount}
+          delta={`${changeLabel(summary?.quotations?.change)} vs previous`}
+          deltaPositive={(summary?.quotations?.change ?? 0) >= 0}
+          neutral={summary?.quotations?.change == null}
+          icon="ti-file-text"
+        />
+        <MetricCard
+          label={`Order amount (${periodLabel})`}
+          value={loading ? '—' : currency(orderAmountPeriod)}
+          delta={`${changeLabel(summary?.orders?.amountChange)} vs previous`}
+          deltaPositive={(summary?.orders?.amountChange ?? 0) >= 0}
+          neutral={summary?.orders?.amountChange == null}
+          icon="ti-currency-rupee"
+          accent
+        />
+      </section>
 
-            <span className="rd-filter-period-label">{periodLabel}</span>
-
-            <button
-              type="button"
-              className="rd-refresh-btn"
-              onClick={handleRefresh}
-              disabled={refreshing}
-            >
-              <FiRefreshCw className={refreshing ? 'rd-refresh-spinning' : ''} aria-hidden="true" />
-              {refreshing ? 'Refreshing…' : 'Refresh'}
-            </button>
+      <section className="rd-main-grid">
+        <div className="rd-card rd-chart-card">
+          <div className="rd-card-header">
+            <div>
+              <h2 className="rd-card-title">Orders vs quotations</h2>
+              <p className="rd-card-subtitle">
+                Last 7 days ending{' '}
+                {rangeTo.toLocaleDateString('en-IN', {
+                  day: 'numeric',
+                  month: 'short',
+                })}
+              </p>
+            </div>
+            <div className="rd-legend">
+              <span className="rd-legend-item">
+                <span className="rd-dot rd-dot-order" /> Orders
+              </span>
+              <span className="rd-legend-item">
+                <span className="rd-dot rd-dot-quote" /> Quotations
+              </span>
+            </div>
           </div>
-        </header>
-        {/* What needs doing today */}
-        {/* KPI row */}
-        <section className="rd-metrics-grid">
-          <MetricCard
-            label={`Orders (${periodLabel})`}
-            value={loading ? '—' : ordersCount}
-            delta={`${changeLabel(summary?.orders?.change)} vs previous`}
-            deltaPositive={(summary?.orders?.change ?? 0) >= 0}
-            neutral={summary?.orders?.change == null}
-            icon="ti-shopping-cart"
-          />
-          <MetricCard
-            label="Orders in progress"
-            value={loading ? '—' : ordersInProgress}
-            delta="not yet dispatched"
-            neutral
-            icon="ti-progress"
-          />
-          <MetricCard
-            label={`Quotations (${periodLabel})`}
-            value={loading ? '—' : quotationsCount}
-            delta={`${changeLabel(summary?.quotations?.change)} vs previous`}
-            deltaPositive={(summary?.quotations?.change ?? 0) >= 0}
-            neutral={summary?.quotations?.change == null}
-            icon="ti-file-text"
-          />
-          <MetricCard
-            label={`Order amount (${periodLabel})`}
-            value={loading ? '—' : currency(orderAmountPeriod)}
-            delta={`${changeLabel(summary?.orders?.amountChange)} vs previous`}
-            deltaPositive={(summary?.orders?.amountChange ?? 0) >= 0}
-            neutral={summary?.orders?.amountChange == null}
-            icon="ti-currency-rupee"
-            accent
-          />
-        </section>
 
-        <section className="rd-main-grid">
-          <div className="rd-card rd-chart-card">
-            <div className="rd-card-header">
-              <div>
-                <h2 className="rd-card-title">Orders vs quotations</h2>
-                <p className="rd-card-subtitle">
-                  Last 7 days ending{' '}
-                  {rangeTo.toLocaleDateString('en-IN', {
-                    day: 'numeric',
-                    month: 'short',
-                  })}
-                </p>
-              </div>
-              <div className="rd-legend">
-                <span className="rd-legend-item">
-                  <span className="rd-dot rd-dot-order" /> Orders
-                </span>
-                <span className="rd-legend-item">
-                  <span className="rd-dot rd-dot-quote" /> Quotations
-                </span>
-              </div>
-            </div>
-
-            <div className="rd-bar-chart">
-              {last7Days.map((d, i) => (
-                <div className="rd-bar-group" key={i}>
-                  <div className="rd-bar-pair">
-                    <div
-                      className="rd-bar rd-bar-order"
-                      style={{
-                        height: `${(d.orderCount / maxChartValue) * 100}%`,
-                      }}
-                    >
-                      <span className="rd-bar-tooltip">Orders: {d.orderCount}</span>
-                    </div>
-
-                    <div
-                      className="rd-bar rd-bar-quote"
-                      style={{
-                        height: `${(d.quotationCount / maxChartValue) * 100}%`,
-                      }}
-                    >
-                      <span className="rd-bar-tooltip">Quotations: {d.quotationCount}</span>
-                    </div>
+          <div className="rd-bar-chart">
+            {last7Days.map((d, i) => (
+              <div className="rd-bar-group" key={i}>
+                <div className="rd-bar-pair">
+                  <div
+                    className="rd-bar rd-bar-order"
+                    style={{
+                      height: `${(d.orderCount / maxChartValue) * 100}%`,
+                    }}
+                  >
+                    <span className="rd-bar-tooltip">Orders: {d.orderCount}</span>
                   </div>
 
-                  <span className="rd-bar-label">{d.label}</span>
+                  <div
+                    className="rd-bar rd-bar-quote"
+                    style={{
+                      height: `${(d.quotationCount / maxChartValue) * 100}%`,
+                    }}
+                  >
+                    <span className="rd-bar-tooltip">Quotations: {d.quotationCount}</span>
+                  </div>
                 </div>
-              ))}
+
+                <span className="rd-bar-label">{d.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="rd-card rd-conversion-card">
+          <div className="rd-card-header">
+            <div>
+              <h2 className="rd-card-title">Order Conversion Rate</h2>
+              <p className="rd-card-subtitle">Conversion · {periodLabel}</p>
             </div>
           </div>
-
-          <div className="rd-card rd-conversion-card">
-            <div className="rd-card-header">
-              <div>
-                <h2 className="rd-card-title">Order Conversion Rate</h2>
-                <p className="rd-card-subtitle">Conversion · {periodLabel}</p>
-              </div>
-            </div>
-            <div className="rd-conversion-ring-wrap">
-              <div
-                className="rd-conversion-ring"
-                style={{
-                  background: `conic-gradient(#e31e24 ${
-                    conversionRate * 3.6
-                  }deg, #f1eeee ${conversionRate * 3.6}deg)`,
-                }}
-              >
-                <div className="rd-conversion-ring-inner">
-                  <span className="rd-conversion-value">{conversionRate}%</span>
-                  <span className="rd-conversion-caption">converted</span>
-                </div>
-              </div>
-            </div>
-            <div className="rd-conversion-stats">
-              <div>
-                <span className="rd-conversion-stat-label">Total quotations</span>
-
-                <span className="rd-conversion-stat-value">{loading ? '—' : quotationsCount}</span>
-              </div>
-
-              <div>
-                <span className="rd-conversion-stat-label">Converted to orders</span>
-
-                <span className="rd-conversion-stat-value">
-                  {loading ? '—' : (summary?.quotations?.converted ?? 0)}
-                </span>
+          <div className="rd-conversion-ring-wrap">
+            <div
+              className="rd-conversion-ring"
+              style={{
+                background: `conic-gradient(#e31e24 ${
+                  conversionRate * 3.6
+                }deg, #f1eeee ${conversionRate * 3.6}deg)`,
+              }}
+            >
+              <div className="rd-conversion-ring-inner">
+                <span className="rd-conversion-value">{conversionRate}%</span>
+                <span className="rd-conversion-caption">converted</span>
               </div>
             </div>
           </div>
-        </section>
+          <div className="rd-conversion-stats">
+            <div>
+              <span className="rd-conversion-stat-label">Total quotations</span>
 
-        <section className="rd-list-grid">
-          <div className="rd-card">
-            <div className="rd-card-header">
-              <h2 className="rd-card-title">Latest quotations · {periodLabel}</h2>
-              <a href="/quotations/list" className="rd-view-all">
-                View all <FiArrowRight aria-hidden="true" />
-              </a>
+              <span className="rd-conversion-stat-value">{loading ? '—' : quotationsCount}</span>
             </div>
-            <RecordList
-              loading={loading}
-              emptyText="No quotations in this period."
-              items={latestQuotations.map((q) => ({
-                id: q.quotationId,
-                title: getCustomerName(
-                  q.customerId || q.customer?.customerId,
-                  q.customer?.name || q.customerName,
-                ),
-                subtitle: q.reference_number,
-                amount: getAmount(q),
-                date: q.createdAt,
-                badge: 'quotation',
-                href: `/quotation/${q.quotationId}`,
-              }))}
-            />
-          </div>
 
-          <div className="rd-card">
-            <div className="rd-card-header">
-              <h2 className="rd-card-title">Latest orders · {periodLabel}</h2>
-              <a href="/orders/list" className="rd-view-all">
-                View all <FiArrowRight aria-hidden="true" />
-              </a>
+            <div>
+              <span className="rd-conversion-stat-label">Converted to orders</span>
+
+              <span className="rd-conversion-stat-value">
+                {loading ? '—' : (summary?.quotations?.converted ?? 0)}
+              </span>
             </div>
-            <RecordList
-              loading={loading}
-              emptyText="No orders in this period."
-              items={latestOrders.map((o) => ({
-                id: o.id,
-                title: getCustomerName(o.customerId || o.customer?.customerId, o.customer?.name),
-                subtitle: o.orderNo,
-                amount: getAmount(o),
-                date: o.createdAt,
-                badge: (o.status || 'new').toLowerCase(),
-                href: `/order/${o.id}`,
-              }))}
-            />
           </div>
-        </section>
-      </div>
-    </div>
+        </div>
+      </section>
+
+      <section className="rd-list-grid">
+        <div className="rd-card">
+          <div className="rd-card-header">
+            <h2 className="rd-card-title">Latest quotations · {periodLabel}</h2>
+            <a href="/quotations/list" className="rd-view-all">
+              View all <FiArrowRight aria-hidden="true" />
+            </a>
+          </div>
+          <RecordList
+            loading={loading}
+            emptyText="No quotations in this period."
+            items={latestQuotations.map((q) => ({
+              id: q.quotationId,
+              title: getCustomerName(
+                q.customerId || q.customer?.customerId,
+                q.customer?.name || q.customerName,
+              ),
+              subtitle: q.reference_number,
+              amount: getAmount(q),
+              date: q.createdAt,
+              badge: 'quotation',
+              href: `/quotation/${q.quotationId}`,
+            }))}
+          />
+        </div>
+
+        <div className="rd-card">
+          <div className="rd-card-header">
+            <h2 className="rd-card-title">Latest orders · {periodLabel}</h2>
+            <a href="/orders/list" className="rd-view-all">
+              View all <FiArrowRight aria-hidden="true" />
+            </a>
+          </div>
+          <RecordList
+            loading={loading}
+            emptyText="No orders in this period."
+            items={latestOrders.map((o) => ({
+              id: o.id,
+              title: getCustomerName(o.customerId || o.customer?.customerId, o.customer?.name),
+              subtitle: o.orderNo,
+              amount: getAmount(o),
+              date: o.createdAt,
+              badge: (o.status || 'new').toLowerCase(),
+              href: `/order/${o.id}`,
+            }))}
+          />
+        </div>
+      </section>
+    </section>
   );
 }
 

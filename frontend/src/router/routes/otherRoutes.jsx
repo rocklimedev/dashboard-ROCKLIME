@@ -1,26 +1,37 @@
 import { lazy } from 'react';
 import { Navigate } from 'react-router-dom';
 // src/routes/othersRoutes.js
-import { FaListUl, FaShoppingCart, FaBell } from 'react-icons/fa';
-import { FaCog } from 'react-icons/fa';
+import {
+  FaListUl,
+  FaShoppingCart,
+  FaBell,
+  FaCog,
+} from '../../components/Common/AppIcons.js';
 const SearchPage = lazy(() => import('../../concepts/Search/Search'));
 const AddFieldgeneratedSheet = lazy(() => import('../../concepts/PO/AddFgs'));
 const FGSDetails = lazy(() => import('../../concepts/PO/FGSDetails'));
 const JobList = lazy(() => import('../../concepts/Jobs/JobsList'));
 const JobDetails = lazy(() => import('../../concepts/Jobs/JobDetails'));
-const NewQuotation = lazy(() => import('../../concepts/Cart/NewQuotation'));
 const NewOrder = lazy(() => import('../../concepts/Cart/NewOrder'));
+const NewQuotation = lazy(() => import('../../concepts/Cart/NewQuotation'));
 const NewPurchaseOrder = lazy(() => import('../../concepts/Cart/NewPurchaseOrder'));
 const AppsHome = lazy(() => import('../../apps/AppsHome'));
 const CompanySettings = lazy(() => import('../../concepts/Settings/CompanySettings'));
 const AccountsPage = lazy(() => import('../../concepts/Accounts/AccountsPage'));
 
+const DocumentTypes = lazy(() => import('../../concepts/Settings/DocumentTypes'));
 const DocumentFormats = lazy(() =>
   import('../../concepts/Settings/AdminConfiguration').then((m) => ({
     default: m.DocumentFormats,
   })),
 );
 export const otherRoutes = [
+  {
+    path: '/settings/document-types',
+    name: 'Document types',
+    isSidebarActive: false,
+    element: <DocumentTypes />,
+  },
   {
     path: '/settings/document-formats',
     name: 'Document formats',

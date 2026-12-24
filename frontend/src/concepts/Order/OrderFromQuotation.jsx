@@ -10,10 +10,10 @@ export default function OrderFromQuotation() {
     <div className="page-wrapper">
       <div className="content fv2-orderfromquotation-13f5112c65">
         <Title className="fv2-orderfromquotation-57785b8c6b" level={4}>
-          Order from a quotation
+          Dispatch from quotation
         </Title>
         <Text type="secondary">
-          Pick the quotation; the order form opens with its products, prices, discounts and GST.
+          Choose a quotation to open the dispatch workspace. Confirming dispatch creates an order when needed.
         </Text>
         <Card className="fv2-orderfromquotation-25d1b1bd40">
           <QuotationPickList />

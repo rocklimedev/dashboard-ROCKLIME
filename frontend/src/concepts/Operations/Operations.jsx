@@ -134,6 +134,7 @@ export default function Operations() {
           }
         >
           <Table
+            className="erp-list-table"
             rowKey="id"
             loading={isLoading}
             dataSource={data?.artifacts || []}

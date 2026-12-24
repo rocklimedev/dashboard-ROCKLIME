@@ -1,6 +1,6 @@
 import { lazy } from 'react';
 // src/routes/productRoutes.js
-import { FaThLarge } from 'react-icons/fa';
+import { FaThLarge } from '../../components/Common/AppIcons.js';
 const ProductsList = lazy(() => import('../../concepts/Products/ProductList'));
 const CreateProduct = lazy(() => import('../../concepts/Products/CreateProduct'));
 const ProductDetails = lazy(() => import('../../concepts/Products/ProductDetails'));
@@ -15,7 +15,15 @@ const OnboardNewBrandWorkspace = lazy(
 );
 const InventoryWrapper = lazy(() => import('../../concepts/Products/InventoryWrapper'));
 
+const UpdatePricing = lazy(() => import('../../concepts/Products/UpdatePricing'));
+
 export const productRoutes = [
+  {
+    path: '/inventory/pricing',
+    name: 'Update pricing',
+    isSidebarActive: false,
+    element: <UpdatePricing />,
+  },
   {
     path: '/inventory/products',
     name: 'Inventory',
@@ -63,7 +71,7 @@ export const productRoutes = [
     isSidebarActive: false,
   },
   {
-    path: '/category-selector/:bpcId',
+    path: '/catalogue/:bpcId',
     name: 'Products',
     icon: <FaThLarge />,
     element: <BrandSelection />,

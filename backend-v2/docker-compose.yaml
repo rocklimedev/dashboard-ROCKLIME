@@ -15,6 +15,7 @@ services:
     volumes:
       - ./.env:/app/.env:ro
       - uploads:/app/uploads
+      - deal_documents:/app/storage/deal-documents
       - /var/www/static:/var/www/static
     depends_on:
       - redis
@@ -32,6 +33,7 @@ services:
 
 volumes:
   uploads:
+  deal_documents:
 
 networks:
   app-network:

@@ -146,3 +146,15 @@ test('quotation batches allocate remaining quantities across linked orders once'
   assert.equal(allocatedItems({ items }, 'o2')[0].total, 200);
   assert.deepEqual(allocatedItems({ items }, 'unrelated'), []);
 });
+
+test('order dispatch splits quantities across remaining quotation rows and ignores returns', () => {
+  const { orderProductSelection } = require('../modules/orders/dispatch-document');
+  const lines = remainingLines(
+    [{ productId: 'p', quantity: 3 }, { productId: 'p', quantity: 4 }],
+    [{ status: 'RETURNED', items: [{ productId: 'p', quantity: 4 }] },
+      { status: 'DELIVERED', items: [{ productId: 'p', quantity: 2 }] }],
+  );
+  const selected = orderProductSelection(lines, new Map([['p', 5]]));
+  assert.deepEqual(selected.map((item) => item.quantity), [1, 4]);
+  assert.throws(() => orderProductSelection(lines, new Map([['p', 6]])), /Only 5 remaining/);
+});

@@ -1,3 +1,4 @@
+import { loadPrintableRows } from './printableRows';
 import { baseApi } from '../store/baseApi';
 
 export const dashboardApi = baseApi.injectEndpoints({
@@ -27,6 +28,11 @@ export const dashboardApi = baseApi.injectEndpoints({
       query: (date) => ({ url: '/dashboard/daily-summary/send', method: 'POST', body: { date } }),
     }),
     // Reports run on the server
+    getPrintableRows: builder.query({
+      queryFn: (key, api, _options, baseQuery) => loadPrintableRows(key, baseQuery, api.signal),
+      keepUnusedDataFor: 0,
+      providesTags: ['Orders', 'Quotations', 'PurchaseOrders', 'Product', 'Stock'],
+    }),
     getReportList: builder.query({ query: () => '/reports' }),
     runReport: builder.query({
       query: ({ key, ...params }) => {
@@ -45,6 +51,7 @@ export const {
   useGetDailySummaryQuery,
   useLazyGetDailySummaryQuery,
   useSendDailySummaryMutation,
+  useGetPrintableRowsQuery,
   useGetReportListQuery,
   useRunReportQuery,
 } = dashboardApi;

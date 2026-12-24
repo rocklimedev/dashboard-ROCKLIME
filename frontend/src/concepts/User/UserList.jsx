@@ -1,8 +1,16 @@
+import { recordProps } from '../../components/Common/recordProps';
 import ListToolbar from '../../components/Common/ListToolbar';
 import ListPagination from '../../components/Common/ListPagination';
 import './UserList.styles.css';
 import React, { useState, useMemo, useEffect } from 'react';
-import { UnorderedListOutlined } from '@ant-design/icons';
+import {
+  UnorderedListOutlined,
+  EditOutlined,
+  ExclamationCircleOutlined,
+  DeleteOutlined,
+  MoreOutlined,
+  MailOutlined,
+} from '../../components/Common/AppIcons.js';
 import Avatar from 'react-avatar';
 import {
   useGetAllUsersQuery,
@@ -11,14 +19,6 @@ import {
   useUpdateStatusMutation,
   useGetUserByIdQuery,
 } from '../../api/userApi';
-import {
-  EyeOutlined,
-  EditOutlined,
-  ExclamationCircleOutlined,
-  DeleteOutlined,
-  MoreOutlined,
-  MailOutlined,
-} from '@ant-design/icons';
 import { Dropdown, Menu, Button, Tooltip } from 'antd';
 import DeleteModal from '../../components/Common/DeleteModal';
 import { toast } from 'sonner';
@@ -190,7 +190,7 @@ const UserList = () => {
 
           {/* LIST VIEW (Only View Now) */}
           <div className="table-responsive">
-            <table className="table table-hover align-middle">
+            <table className="erp-list-table table table-hover align-middle">
               <thead className="table-light">
                 <tr>
                   <th>Avatar</th>
@@ -206,7 +206,7 @@ const UserList = () => {
                 {filteredUsers.map((user) => {
                   const active = isUserActive(user.status);
                   return (
-                    <tr key={user.userId}>
+                    <tr key={user.userId} {...recordProps(() => handleViewUser(user))}>
                       <td>
                         <Avatar
                           src={user.photo_thumbnail}
@@ -264,6 +264,7 @@ const UserList = () => {
                       <td>
                         <Tooltip title="Edit">
                           <EditOutlined
+                            data-record-control
                             className="me-3 text-primary fv2-userlist-4c5e59716b"
 
                             onClick={() => handleEditUser(user)}
@@ -273,9 +274,6 @@ const UserList = () => {
                         <Dropdown
                           overlay={
                             <Menu>
-                              <Menu.Item onClick={() => handleViewUser(user)}>
-                                <EyeOutlined /> View
-                              </Menu.Item>
                               <Menu.Item
                                 onClick={() =>
                                   reportUser(user.userId)

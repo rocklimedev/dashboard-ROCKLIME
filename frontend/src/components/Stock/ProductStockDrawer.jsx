@@ -1,3 +1,4 @@
+import showReservations from '../Stock/showReservations';
 import Loader from '../Common/Loader';
 import './ProductStockDrawer.styles.css';
 import { useState } from 'react';
@@ -35,6 +36,7 @@ function AdjustForm({ productId, warehouses, onDone }) {
         change,
         reason: v.reason,
       }).unwrap();
+      showReservations(res);
       toast.success(res?.message || 'Stock adjusted');
       form.resetFields(['quantity', 'reason']);
       onDone?.();

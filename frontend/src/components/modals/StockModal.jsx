@@ -1,3 +1,4 @@
+import showReservations from '../Stock/showReservations';
 import Loader from '../Common/Loader';
 import ModalShell from '../Common/ModalShell';
 import './StockModal.styles.css';
@@ -5,7 +6,7 @@ import './StockModal.styles.css';
 import React, { useEffect } from 'react';
 import { Form, InputNumber, Space, Typography } from 'antd';
 import { toast } from 'sonner';
-import { PlusOutlined, MinusOutlined } from '@ant-design/icons';
+import { PlusOutlined, MinusOutlined } from '../Common/AppIcons.js';
 import { useAddStockMutation, useRemoveStockMutation } from '../../api/productApi';
 
 const { Text } = Typography;
@@ -33,10 +34,11 @@ const StockModal = ({ open, onCancel, product, action = 'add' }) => {
 
     try {
       if (isAdd) {
-        await addStock({
+        const result = await addStock({
           productId: product.productId,
           quantity: values.quantity,
         }).unwrap();
+        showReservations(result);
         toast.success(`Successfully added ${values.quantity} unit(s)`);
       } else {
         await removeStock({

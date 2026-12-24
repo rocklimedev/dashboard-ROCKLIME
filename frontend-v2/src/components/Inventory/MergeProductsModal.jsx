@@ -170,9 +170,25 @@ export default function MergeProductsModal({ products, onCancel, onMerged }) {
       maskClosable={!merging}
     >
       <Typography.Paragraph>
+        Brand and company code must match exactly. Different masters and variants are allowed.
         Choose the product to keep. The other product will be removed after its supported
-        references, inventory history and keywords are transferred.
+        references, inventory history and keywords are transferred. Quotation and order lines keep
+        their original quantities, prices and discounts, even when both products appear together.
       </Typography.Paragraph>
+      {preview?.recounts > 0 && (
+        <Alert
+          type="warning"
+          showIcon
+          message={`${preview.recounts} partially counted stock records will need a recount. Original counts are saved in the merge audit.`}
+        />
+      )}
+      {preview?.promote && (
+        <Alert
+          type="info"
+          showIcon
+          message={`The kept product will be a top-level master. Variants moving to it: ${preview.childCount}.`}
+        />
+      )}
       <Space className="fv2-mergeproductsmodal-23fee5c5f1" wrap>
         <Typography.Text strong>Keep product</Typography.Text>
         <Select
@@ -229,7 +245,7 @@ export default function MergeProductsModal({ products, onCancel, onMerged }) {
               columns={[
                 { title: 'Action', dataIndex: 'decision' },
                 { title: 'Product', dataIndex: 'name' },
-                { title: 'Company code', render: () => preview.companyCode },
+                { title: 'Company code', dataIndex: 'companyCode', render: (code) => code || '—' },
                 { title: 'Stock', dataIndex: 'quantity' },
                 { title: 'Selling price', dataIndex: 'sellingPrice', render: money },
               ]}
