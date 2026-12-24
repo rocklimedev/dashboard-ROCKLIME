@@ -1,0 +1,58 @@
+.pricing-workspace,
+.pricing-review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.pricing-import {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: center;
+  gap: 28px;
+}
+.pricing-import .ant-upload-drag {
+  padding: 18px 12px;
+}
+.pricing-instructions {
+  list-style: disc;
+  padding-inline-start: 18px;
+  margin: 8px 0 0;
+}
+.pricing-instructions li + li {
+  margin-top: 6px;
+}
+.pricing-fields,
+.pricing-file {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  gap: 16px;
+  align-items: end;
+}
+.pricing-file {
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 30%) auto;
+}
+.pricing-filename {
+  overflow-wrap: anywhere;
+  align-self: center;
+}
+.pricing-workspace .pricing-select {
+  width: 100%;
+  margin-top: 6px;
+}
+.pricing-approval {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  border-top: 1px solid var(--ant-color-border-secondary, #e4e8ee);
+  padding-top: 16px;
+}
+@media (max-width: 992px) {
+  .pricing-fields,
+  .pricing-file,
+  .pricing-import {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}

@@ -4,6 +4,8 @@ import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import moment from 'moment';
+import { Button, Select } from 'antd';
+import { PlusOutlined } from '../../components/Common/AppIcons.js';
 
 import CartLayout from './CartLayout';
 import PurchaseOrderForm from '../../components/POS-NEW/PurchaseOrderForm';
@@ -11,15 +13,13 @@ import PurchaseOrderForm from '../../components/POS-NEW/PurchaseOrderForm';
 import { useCreatePurchaseOrderMutation } from '../../api/poApi';
 import { useGetVendorsQuery } from '../../api/vendorApi';
 
-import { useAuth } from '../../context/AuthContext';
 import CartWorkspace from './CartWorkspace';
 
 const NewPurchaseOrder = ({ workspace, active, onAction, busy }) => {
   const initial = active.snapshot?.parent || {};
   const navigate = useNavigate();
-  const { auth } = useAuth();
 
-  const [createPurchaseOrder] = useCreatePurchaseOrderMutation();
+  const [createPurchaseOrder, { isLoading: creating }] = useCreatePurchaseOrderMutation();
 
   // ==================== PURCHASE ORDER STATE ====================
   const [purchaseOrderData, setPurchaseOrderData] = useState({
@@ -56,11 +56,7 @@ const NewPurchaseOrder = ({ workspace, active, onAction, busy }) => {
       return toast.error('Cart is empty. Please add items.');
     }
 
-    // the lines as edited on the checkout (qty, rate, discount); the cart only if untouched
-    const source = purchaseOrderData.items?.length
-      ? purchaseOrderData.items
-      : layoutProps.calculationCartItems;
-    const formattedItems = source.map((item) => ({
+    const formattedItems = layoutProps.calculationCartItems.map((item) => ({
       productId: item.productId || item.id,
       quantity: Number(item.quantity) || 1,
       unitPrice: Number(item.unitPrice ?? item.price ?? item.mrp) || 0.01,
@@ -87,9 +83,7 @@ const NewPurchaseOrder = ({ workspace, active, onAction, busy }) => {
     try {
       const result = await createPurchaseOrder(payload).unwrap();
 
-      toast.success(
-        `Purchase Order ${result.purchaseOrder?.poNumber || ''} created successfully!`,
-      );
+      toast.success(`Purchase Order ${result.purchaseOrder?.poNumber || ''} created successfully!`);
 
       try {
         await onAction('complete', undefined, workspace.activeId, {
@@ -109,14 +103,58 @@ const NewPurchaseOrder = ({ workspace, active, onAction, busy }) => {
 
   return (
     <>
-      <fieldset className="fv2-newpurchaseorder-621ffa3d37" disabled={busy}>
+      <fieldset className="fv2-newpurchaseorder-621ffa3d37" disabled={busy || creating}>
         <CartLayout
-          draftWorkspace={{ workspace, active, onAction, busy, parent: draftData, vendors }}
+          draftWorkspace={{
+            workspace,
+            active,
+            onAction,
+            busy: busy || creating,
+            parent: draftData,
+            vendors,
+          }}
+          renderToolbar={({ setActiveTab, localCartItems }) => (
+            <>
+              <Select
+                className="quote-customer"
+                aria-label="Purchase order vendor"
+                placeholder="Choose vendor"
+                showSearch
+                optionFilterProp="label"
+                loading={isVendorsLoading}
+                value={selectedVendor || undefined}
+                onChange={setSelectedVendor}
+                options={(Array.isArray(vendors) ? vendors : []).map((v) => ({
+                  value: v.id || v._id,
+                  label: v.vendorName || 'Unnamed vendor',
+                }))}
+              />
+              <Button disabled={!localCartItems.length} onClick={() => setActiveTab('checkout')}>
+                Vendor &amp; delivery
+              </Button>
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={() => setActiveTab('catalog')}
+              >
+                Add products
+              </Button>
+            </>
+          )}
         >
           {(layoutProps) => (
             <>
               <PurchaseOrderForm
-                purchaseOrderData={purchaseOrderData}
+                purchaseOrderData={{
+                  ...purchaseOrderData,
+                  items: layoutProps.calculationCartItems,
+                }}
+                cartEditor={{
+                  edit: layoutProps.editPurchaseLine,
+                  remove: layoutProps.removePurchaseLine,
+                  busy: layoutProps.switchingDisabled,
+                  creating,
+                }}
                 setPurchaseOrderData={setPurchaseOrderData}
                 selectedVendor={selectedVendor}
                 setSelectedVendor={setSelectedVendor}

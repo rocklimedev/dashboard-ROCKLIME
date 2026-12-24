@@ -14,6 +14,7 @@ const mockUrl = moduleUrl(`
   export const useGetSettingsQuery = () => state.settings;
   export const useLocation = () => state.location || ({pathname: '/orders', search: ''});
   export const useRoles = () => state.roles;
+  export const routeRestricted = (config, roles, path) => config?.routeRestrictions?.some(rule => rule.path === path && roles.some(role => rule.lockedRoles.includes(role)));
   export const configuredApps = () => [];
   export const appForPath = () => ({locked: state.locked, items: state.items});
   export const ADMIN_ROLES = ['ADMIN', 'SUPER_ADMIN', 'DEVELOPER'];
@@ -43,10 +44,11 @@ for (const node of imports.reverse()) {
   code = code.slice(0, node.source.start) + JSON.stringify(target) + code.slice(node.source.end);
 }
 const { default: PrivateRoute } = await import(moduleUrl(code));
-const render = (requiredPermission = { module: 'orders', action: 'view' }) =>
+const render = (requiredPermission = { module: 'orders', action: 'view' }, routePath) =>
   renderToStaticMarkup(
     createElement(PrivateRoute, {
       requiredPermission,
+      routePath,
     }),
   );
 
@@ -78,7 +80,10 @@ test('confirmed locks and missing permissions still deny access during refresh f
 test('an Accounts section lock also protects direct links to Accounts tabs', () => {
   state.settings = { data: { data: {} } };
   state.location = { pathname: '/accounts', search: '?tab=invoices' };
-  state.items = [{ to: '/accounts', locked: true }, { to: '/accounts?tab=invoices', locked: true }];
+  state.items = [
+    { to: '/accounts', locked: true },
+    { to: '/accounts?tab=invoices', locked: true },
+  ];
   try {
     assert.equal(render(), 'access denied');
     state.location = { pathname: '/reports/list', search: '' };
@@ -89,7 +94,6 @@ test('an Accounts section lock also protects direct links to Accounts tabs', () 
   }
 });
 
-
 test('DevOps routes require the developer role even for administrators with full permissions', () => {
   state.settings = { data: { data: {} } };
   for (const role of ['SALES', 'ADMIN', 'SUPER_ADMIN']) {
@@ -99,4 +103,33 @@ test('DevOps routes require the developer role even for administrators with full
   state.roles = ['DEVELOPER'];
   assert.equal(render({ developerOnly: true }), 'content');
   state.roles = [];
+});
+
+test('route restrictions also guard direct dynamic URLs and pages without module grants', () => {
+  state.roles = ['STAFF'];
+  state.location = { pathname: '/order/123', search: '' };
+  state.settings = {
+    data: {
+      data: {
+        apps: {
+          routeRestrictions: [
+            { path: '/order/:id', lockedRoles: ['STAFF'] },
+            { path: '/search', lockedRoles: ['STAFF'] },
+          ],
+        },
+      },
+    },
+  };
+  try {
+    assert.equal(render(undefined, '/order/:id'), 'access denied');
+    assert.equal(render(null, '/search'), 'access denied');
+    state.settings = { data: { data: {} } };
+    assert.equal(render(null, '/search'), 'content');
+    state.allowed = false;
+    assert.equal(render(undefined, '/order/:id'), 'access denied');
+  } finally {
+    state.allowed = true;
+    state.roles = [];
+    delete state.location;
+  }
 });

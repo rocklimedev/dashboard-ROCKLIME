@@ -1,11 +1,14 @@
+import { recordProps } from '../../components/Common/recordProps';
 import './DispatchHistory.styles.css';
+import { DispatchProductModal } from '../../components/Quotation/QuotationProductModal';
 import React, { useEffect, useState } from 'react';
-import { Button, DatePicker, Empty, Input, Select, Space, Tag, Tooltip } from 'antd';
-import { ClearOutlined, EyeOutlined, SearchOutlined, TruckOutlined } from '@ant-design/icons';
+import { Button, DatePicker, Empty, Input, Select, Space, Tag } from 'antd';
+import { ClearOutlined, SearchOutlined, TruckOutlined } from '../../components/Common/AppIcons.js';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import moment from 'moment';
 
 import PageHeader from '../../components/Common/PageHeader';
+import useCan from '../../utils/useCan';
 import { useGetAllDispatchHistoryQuery } from '../../api/orderApi';
 
 const { Option } = Select;
@@ -13,9 +16,11 @@ const { RangePicker } = DatePicker;
 
 const DispatchHistory = () => {
   const navigate = useNavigate();
+  const can = useCan();
   const [searchParams] = useSearchParams();
   const quotationId = searchParams.get('quotationId') || '';
 
+  const [selectedDispatch, setSelectedDispatch] = useState(null);
   const [search, setSearch] = useState('');
 
   const [filters, setFilters] = useState({
@@ -132,54 +137,41 @@ const DispatchHistory = () => {
     }));
   };
 
-  const renderItems = (items = []) => {
-    if (!items.length) {
-      return <span className="text-muted">—</span>;
-    }
-
-    return (
-      <div>
-        {items.slice(0, 2).map((item, index) => (
-          <div key={`${item.productId}-${index}`} className="mb-1">
-            <div className="fw-semibold">{item.name || 'Unnamed Product'}</div>
-
-            <div className="small text-muted">
-              {item.productCode || 'No Code'} · Qty {item.quantity}
-            </div>
-          </div>
-        ))}
-
-        {items.length > 2 && (
-          <Tooltip
-            title={
-              <div>
-                {items.slice(2).map((item, index) => (
-                  <div key={index}>
-                    {item.name} × {item.quantity}
-                  </div>
-                ))}
-              </div>
-            }
-          >
-            <Tag>+{items.length - 2} more</Tag>
-          </Tooltip>
-        )}
-      </div>
-    );
-  };
-
   return (
     <div className="page-wrapper">
+      {selectedDispatch && (
+        <DispatchProductModal
+          dispatch={selectedDispatch}
+          onHide={() => setSelectedDispatch(null)}
+        />
+      )}
       <div className="content">
         <PageHeader
           title="Dispatch History"
           subtitle="Quotation and order dispatch register"
           addLabel="Dispatch from quotation"
-          onAdd={() => navigate('/quotations/list')}
+          onAdd={
+            can('orders', 'write') && can('quotations', 'view') && can('quotations', 'write')
+              ? () => navigate('/quotations/list')
+              : undefined
+          }
           extra={
-            quotationId ? (
-              <Button onClick={() => navigate('/orders/dispatch/all')}>Show all dispatches</Button>
-            ) : null
+            <Space wrap>
+              {quotationId && (
+                <Button onClick={() => navigate('/orders/dispatch/all')}>
+                  Show all dispatches
+                </Button>
+              )}
+              {can('orders', 'write') && (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => navigate('/orders/dispatch/create')}
+                >
+                  <TruckOutlined aria-hidden="true" /> CREATE DISPATCH
+                </button>
+              )}
+            </Space>
           }
         />
 
@@ -294,21 +286,19 @@ const DispatchHistory = () => {
             ) : (
               <>
                 <div className="table-responsive">
-                  <table className="table table-hover align-middle">
+                  <table className="erp-list-table table table-hover align-middle">
                     <thead className="table-light">
                       <tr>
                         <th>S.No.</th>
-                        <th>DISPATCH</th>
+
                         <th>SOURCE</th>
                         <th>PRODUCTS</th>
                         <th>QTY</th>
                         <th>AMOUNT</th>
                         <th>DATE</th>
-                        <th>CARRIER</th>
-                        <th>TRACKING</th>
+
                         <th>DISPATCHED BY</th>
                         <th>STATUS</th>
-                        <th />
                       </tr>
                     </thead>
 
@@ -317,18 +307,11 @@ const DispatchHistory = () => {
                         const serial = (pagination.page - 1) * pagination.limit + index + 1;
 
                         return (
-                          <tr key={dispatch.id}>
+                          <tr
+                            key={dispatch.id}
+                            {...recordProps(() => navigate('/dispatch/' + dispatch.id))}
+                          >
                             <td>{serial}</td>
-
-                            <td>
-                              <div className="fw-semibold">
-                                <Link to={`/dispatch/${dispatch.id}`}>
-                                  #{dispatch.dispatchNumber}
-                                </Link>
-                              </div>
-
-                              <div className="small text-muted">{dispatch.id?.slice(0, 8)}</div>
-                            </td>
 
                             <td>
                               {dispatch.orderId || dispatch.quotationId ? (
@@ -346,11 +329,27 @@ const DispatchHistory = () => {
                                 </Link>
                               ) : (
                                 dispatch.orderNo || '—'
-                              )}
+                              )}{' '}
+                              -{' '}
+                              <Link to={`/dispatch/${dispatch.id}`}>
+                                #{dispatch.dispatchNumber}
+                              </Link>
                             </td>
 
-                            <td className="fv2-dispatchhistory-b28e9695d9">
-                              {renderItems(dispatch.items)}
+                            <td>
+                              {Array.isArray(dispatch.items) && dispatch.items.length ? (
+                                <Button
+                                  type="link"
+                                  size="small"
+                                  className="dispatch-product-count"
+                                  onClick={() => setSelectedDispatch(dispatch)}
+                                >
+                                  {dispatch.items.length}{' '}
+                                  {dispatch.items.length === 1 ? 'item' : 'items'}
+                                </Button>
+                              ) : (
+                                <span className="text-muted">—</span>
+                              )}
                             </td>
 
                             <td>
@@ -376,16 +375,6 @@ const DispatchHistory = () => {
                               </div>
                             </td>
 
-                            <td>{dispatch.carrier || '—'}</td>
-
-                            <td>
-                              {dispatch.trackingNumber ? (
-                                <span className="text-break">{dispatch.trackingNumber}</span>
-                              ) : (
-                                '—'
-                              )}
-                            </td>
-
                             <td>
                               {dispatch.dispatcher?.name || dispatch.dispatcher?.username || '—'}
                             </td>
@@ -402,14 +391,6 @@ const DispatchHistory = () => {
                               >
                                 {dispatch.status}
                               </Tag>
-                            </td>
-
-                            <td>
-                              <Tooltip title="View Dispatch Details">
-                                <Link to={`/dispatch/${dispatch.id}`}>
-                                  <Button type="text" icon={<EyeOutlined />} />
-                                </Link>
-                              </Tooltip>
                             </td>
                           </tr>
                         );

@@ -19,6 +19,13 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: false,
         unique: true,
       },
+      // Keep the catalog suggestion separate from an active quotation line override.
+      savedFlatPrice: {
+        field: 'flatPrice',
+        type: DataTypes.DECIMAL(12, 2),
+        allowNull: true,
+        validate: { min: 0 },
+      },
       quantity: {
         type: DataTypes.INTEGER,
         allowNull: false,

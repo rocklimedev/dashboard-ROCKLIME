@@ -343,7 +343,7 @@ async function getDeal(id) {
   const [d] = await q(`${SELECT} WHERE d.id = :id`, { id });
   if (!d) throw bad('Deal not found', 404);
   const activity = await q(
-    'SELECT a.id, a.kind, a.text, a.createdAt, u.name AS userName FROM crm_activities a LEFT JOIN users u ON u.userId = a.userId WHERE a.dealId = :id ORDER BY a.createdAt DESC LIMIT 200',
+    'SELECT a.id, a.kind, a.text, a.createdAt, u.name AS userName FROM crm_activities a LEFT JOIN users u ON u.userId = a.userId WHERE a.dealId = :id ORDER BY a.createdAt DESC, a.id DESC',
     { id },
   );
   const tasks = await q(
@@ -362,13 +362,14 @@ async function getDeal(id) {
       { c: d.customerId },
     );
   }
-  const others = d.customerId || d.phone
-    ? await q(
-        `SELECT id, title, stage, amount, createdAt FROM crm_deals
+  const others =
+    d.customerId || d.phone
+      ? await q(
+          `SELECT id, title, stage, amount, createdAt FROM crm_deals
          WHERE ${d.customerId ? 'customerId' : 'phone'} = :customer AND id <> :id ORDER BY createdAt DESC LIMIT 10`,
-        { customer: d.customerId || d.phone, id },
-      )
-    : [];
+          { customer: d.customerId || d.phone, id },
+        )
+      : [];
   return {
     deal: toCard(d),
     activity,
@@ -531,9 +532,12 @@ async function setStage(id, stage, { reason, note, userId, auto = false } = {}) 
 
 async function deleteDeal(id, user) {
   const d = await findDeal(id);
-  await run('DELETE FROM crm_tasks WHERE dealId = :id', { id });
-  await run('DELETE FROM crm_activities WHERE dealId = :id', { id });
-  await run('DELETE FROM crm_deals WHERE id = :id', { id });
+  await require('../documents/files').withDealFileCleanup(id, async (transaction) => {
+    const options = { replacements: { id }, transaction };
+    await db().query('DELETE FROM crm_tasks WHERE dealId = :id', options);
+    await db().query('DELETE FROM crm_activities WHERE dealId = :id', options);
+    await db().query('DELETE FROM crm_deals WHERE id = :id', options);
+  });
   // deleting here also deletes the Bigin deal (as INOS does)
   if (d.biginId) bigin.deletePipeline(d.biginId).catch(() => {});
   return { id, by: user?.userId || null };
@@ -632,7 +636,9 @@ async function ensureCustomer(id, user) {
     const [d] = await query('SELECT * FROM crm_deals WHERE id = :id FOR UPDATE', { id });
     if (!d) throw bad('Deal not found', 404);
     if (d.customerId) {
-      const [c] = await query('SELECT customerId FROM customers WHERE customerId = :c', { c: d.customerId });
+      const [c] = await query('SELECT customerId FROM customers WHERE customerId = :c', {
+        c: d.customerId,
+      });
       if (c) return { customerId: d.customerId, created: false, changed: false };
     }
     let found = null;
@@ -642,25 +648,36 @@ async function ensureCustomer(id, user) {
         { p: d.phone },
       );
     if (!found && d.email)
-      [found] = await query('SELECT customerId FROM customers WHERE email = :e LIMIT 1', { e: d.email });
-    const customer = found || await models().Customer.create({
-      name: d.contactName || d.title,
-      mobileNumber: d.phone || null,
-      email: d.email || null,
-      companyName: d.company || null,
-      customerType: CUSTOMER_TYPES.includes(d.customerType) ? d.customerType : 'Retail',
-      notes: `From deal "${d.title}"${d.source ? ` · source ${d.source}` : ''}${d.city ? ` · ${d.city}` : ''}`,
-    }, { transaction });
-    await query('UPDATE crm_deals SET customerId = :c, updatedAt = NOW() WHERE id = :id',
-      { c: customer.customerId, id }, QueryTypes.UPDATE);
+      [found] = await query('SELECT customerId FROM customers WHERE email = :e LIMIT 1', {
+        e: d.email,
+      });
+    const customer =
+      found ||
+      (await models().Customer.create(
+        {
+          name: d.contactName || d.title,
+          mobileNumber: d.phone || null,
+          email: d.email || null,
+          companyName: d.company || null,
+          customerType: CUSTOMER_TYPES.includes(d.customerType) ? d.customerType : 'Retail',
+          notes: `From deal "${d.title}"${d.source ? ` · source ${d.source}` : ''}${d.city ? ` · ${d.city}` : ''}`,
+        },
+        { transaction },
+      ));
+    await query(
+      'UPDATE crm_deals SET customerId = :c, updatedAt = NOW() WHERE id = :id',
+      { c: customer.customerId, id },
+      QueryTypes.UPDATE,
+    );
     return { customerId: customer.customerId, created: !found, changed: true };
   });
-  if (result.changed) await log(
-    id,
-    'system',
-    result.created ? 'Customer created from this deal' : 'Linked to the existing customer',
-    user?.userId,
-  );
+  if (result.changed)
+    await log(
+      id,
+      'system',
+      result.created ? 'Customer created from this deal' : 'Linked to the existing customer',
+      user?.userId,
+    );
   return { customerId: result.customerId, created: result.created };
 }
 
@@ -676,14 +693,17 @@ const linkQuotation = (id, quotationId, user) => linkDocument(id, 'quotation', q
 
 async function linkCustomer(id, customerId, user) {
   if (typeof customerId !== 'string' || !customerId) throw bad('A customer is required');
-  const [customer] = await q('SELECT customerId FROM customers WHERE customerId = :customerId', { customerId });
+  const [customer] = await q('SELECT customerId FROM customers WHERE customerId = :customerId', {
+    customerId,
+  });
   if (!customer) throw bad('Customer not found', 404);
   await run(
     'UPDATE crm_deals SET customerId = :customerId, updatedAt = NOW() WHERE id = :id AND customerId IS NULL',
     { id, customerId },
   );
   const deal = await findDeal(id);
-  if (deal.customerId !== customerId) throw bad('This deal already belongs to another customer', 409);
+  if (deal.customerId !== customerId)
+    throw bad('This deal already belongs to another customer', 409);
   await log(id, 'system', 'Customer linked', user?.userId);
   return { customerId, created: false };
 }

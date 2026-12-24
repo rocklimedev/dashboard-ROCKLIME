@@ -10,12 +10,24 @@ export const orderApi = baseApi.injectEndpoints({
       query: (id) => `/order/delivery-challans/${encodeURIComponent(id)}`,
       providesTags: ['OrderDispatches'],
     }),
+    getGatePassOrders: builder.query({
+      query: (params) => ({ url: '/order/gate-passes/sources/orders', params }),
+      providesTags: ['OrderDispatches', 'Orders'],
+    }),
     getGatePasses: builder.query({
       query: (params) => ({ url: '/order/gate-passes', params }),
       providesTags: ['OrderDispatches'],
     }),
     getGatePass: builder.query({
       query: (id) => `/order/gate-passes/${encodeURIComponent(id)}`,
+      providesTags: ['OrderDispatches'],
+    }),
+    deleteGatePass: builder.mutation({
+      query: (id) => ({ url: '/order/gate-passes/' + encodeURIComponent(id), method: 'DELETE' }),
+      invalidatesTags: (result) => (result ? ['OrderDispatches'] : []),
+    }),
+    getGatePassSource: builder.query({
+      query: (id) => '/order/gate-passes/sources/dispatch/' + encodeURIComponent(id),
       providesTags: ['OrderDispatches'],
     }),
     saveGatePass: builder.mutation({
@@ -144,6 +156,8 @@ export const orderApi = baseApi.injectEndpoints({
         { type: 'Orders', id: orderId },
         { type: 'Orders', id: 'LIST' },
         'Orders',
+        'Stock',
+        'Quotations',
         'Invoices',
         'Payments',
         'OrderDispatches',
@@ -244,6 +258,22 @@ export const orderApi = baseApi.injectEndpoints({
     }),
     /* ──────────────────────── CREDIT NOTE ──────────────────────── */
 
+    creditNoteRegister: builder.query({
+      query: (params) => ({ url: '/order/credit-notes', params }),
+      providesTags: [{ type: 'OrderCreditNotes', id: 'LIST' }],
+    }),
+    creditNoteSources: builder.query({
+      query: (params) => ({ url: '/order/credit-notes/sources', params }),
+      providesTags: ['Orders'],
+    }),
+    creditNoteSource: builder.query({
+      query: (id) => '/order/credit-notes/sources/' + encodeURIComponent(id),
+      providesTags: (_, __, id) => [{ type: 'OrderCreditNotes', id }, { type: 'Orders', id }],
+    }),
+    creditNoteDetails: builder.query({
+      query: (id) => '/order/credit-notes/' + encodeURIComponent(id),
+      providesTags: (_, __, id) => [{ type: 'OrderCreditNotes', id }],
+    }),
     createCreditNote: builder.mutation({
       query: ({ orderId, formData }) => ({
         url: `/order/${orderId}/credit-note`,
@@ -253,6 +283,10 @@ export const orderApi = baseApi.injectEndpoints({
       invalidatesTags: (result, error, { orderId }) => [
         { type: 'Orders', id: orderId },
         { type: 'Orders', id: 'LIST' },
+        { type: 'OrderCreditNotes', id: 'LIST' },
+        'Crm',
+        { type: 'OrderCreditNotes', id: orderId },
+        'ProductInventory',
         { type: 'OrderActivity', id: orderId },
       ],
     }),
@@ -279,6 +313,9 @@ export const orderApi = baseApi.injectEndpoints({
       invalidatesTags: (result, error, { orderId, creditNoteId }) => [
         { type: 'Orders', id: orderId },
         { type: 'Orders', id: 'LIST' },
+        { type: 'OrderCreditNotes', id: 'LIST' },
+        'Crm',
+        'ProductInventory',
         { type: 'OrderCreditNotes', id: creditNoteId },
         { type: 'OrderCreditNotes', id: orderId },
         { type: 'OrderActivity', id: orderId },
@@ -294,6 +331,8 @@ export const orderApi = baseApi.injectEndpoints({
       invalidatesTags: (result, error, { orderId, creditNoteId }) => [
         { type: 'Orders', id: orderId },
         { type: 'Orders', id: 'LIST' },
+        { type: 'OrderCreditNotes', id: 'LIST' },
+        'Crm',
         { type: 'OrderCreditNotes', id: creditNoteId },
         { type: 'OrderCreditNotes', id: orderId },
         { type: 'OrderActivity', id: orderId },
@@ -427,8 +466,11 @@ export const orderApi = baseApi.injectEndpoints({
 export const {
   useGetDeliveryChallansQuery,
   useGetDeliveryChallanQuery,
+  useGetGatePassOrdersQuery,
   useGetGatePassesQuery,
   useGetGatePassQuery,
+  useDeleteGatePassMutation,
+  useGetGatePassSourceQuery,
   useSaveGatePassMutation,
   useMarkDispatchDeliveredMutation,
   useGetOrderStatusCountsQuery,

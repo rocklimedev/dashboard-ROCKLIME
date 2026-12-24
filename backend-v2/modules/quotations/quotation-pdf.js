@@ -660,8 +660,9 @@ async function renderQuotationPdf(
   if (withImages) {
     const urls = {};
     for (const it of totals.lines.concat(totals.optionalLines)) {
-      const url = it.imageUrl || productInfo[it.productId]?.image;
-      if (url && !urls[it.productId]) urls[it.productId] = url;
+      const key = it.snapshotInfoKey || it.productId;
+      const url = it.imageUrl || productInfo[key]?.image;
+      if (url && !urls[key]) urls[key] = url;
     }
     await Promise.all(
       Object.entries(urls).map(async ([pid, url]) => (images[pid] = await loadImage(url))),
@@ -923,7 +924,8 @@ async function renderQuotationPdf(
     };
     head(false);
     group.rows.forEach((r, i) => {
-      const info = productInfo[r.productId] || {};
+      const infoKey = r.snapshotInfoKey || r.productId;
+      const info = productInfo[infoKey] || {};
       const pc = cols.find((c) => c.key === 'product');
       const measures = template === 'tiles' ? tileCoverage(r.qty, info) : {};
       const specs =
@@ -949,9 +951,9 @@ async function renderQuotationPdf(
       for (const c of cols) {
         if (c.key === 'img') {
           let drawn = false;
-          if (images[r.productId]) {
+          if (images[infoKey]) {
             try {
-              doc.image(images[r.productId], c.x + 4, ty + 5, {
+              doc.image(images[infoKey], c.x + 4, ty + 5, {
                 fit: [34, h - 10],
                 align: 'center',
                 valign: 'center',
@@ -1036,7 +1038,7 @@ async function renderQuotationPdf(
         !hidden.has('qty') &&
         (() => {
           const coverage = group.rows.map((line) =>
-            tileCoverage(line.qty, productInfo[line.productId]),
+            tileCoverage(line.qty, productInfo[line.snapshotInfoKey || line.productId]),
           );
           if (!coverage.length) return '';
           const boxes =
@@ -1611,6 +1613,10 @@ async function buildDraftQuotationPdf(draft, { style = 'detailed', cover = null 
 }
 
 module.exports = {
+  documentLayout: {
+    makeDoc, text, heightOf, label, rule, pageTitle, tableHead, loadImage,
+    A4, M, TOP, CONTENT_W, RED, MUTED, LOGO_RED, fmtDate, money,
+  },
   quotationPdfTotals,
   groupByArea,
   enrichQuotation,

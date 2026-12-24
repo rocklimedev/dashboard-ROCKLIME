@@ -1,9 +1,218 @@
-/* Extracted component styles. The unused ID anchors preserve inline-style precedence. */
-:is(#fv2-style-priority, .fv2-login-364251872c) {
-  width: 177px;
-  height: auto;
+.cm-login {
+  --accent: #c91828;
+  --ink: #242222;
+  --muted: #686565;
+  --line: #dcd9d7;
+  display: grid;
+  grid-template-columns: minmax(460px, 46%) 1fr;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: white;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+  color-scheme: light;
 }
 
-:is(#fv2-style-priority, .fv2-login-d5a5186866) {
-  min-height: 44px;
+.cm-login-photo {
+  background: #eee9e3 url('../../assets/img/authentication/e31e24.jpeg') 48% center / cover
+    no-repeat;
+  margin: 16px 16px 16px 0;
+  border-radius: 20px;
+}
+
+.cm-login-panel {
+  display: grid;
+  place-items: center;
+  padding: 36px clamp(24px, 5vw, 88px);
+}
+
+.cm-login form {
+  width: min(100%, 400px);
+}
+.cm-login-logo {
+  display: block;
+  width: 148px;
+  margin-bottom: 36px;
+}
+.cm-login h1 {
+  margin: 0 0 6px;
+  font-size: clamp(30px, 3vw, 36px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+
+.cm-login p {
+  color: var(--muted);
+  margin: 0 0 28px;
+}
+.cm-login a {
+  color: var(--accent);
+  font-weight: 600;
+}
+.cm-login a:hover {
+  text-decoration: underline;
+}
+.cm-login :is(button, a, input[type='checkbox']):focus-visible {
+  outline: 3px solid #9a4953;
+  outline-offset: 3px;
+}
+
+.cm-login-action,
+.cm-login-field {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 12px;
+  min-height: 48px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  transition:
+    border-color 150ms,
+    background-color 150ms,
+    box-shadow 150ms;
+}
+
+.cm-login-action {
+  justify-content: center;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: 0 2px 3px #24171209;
+}
+
+.cm-login-zoho span {
+  display: flex;
+}
+.cm-login-zoho:hover:enabled {
+  background: #faf9f8;
+  border-color: #aaa5a3;
+}
+.cm-login-submit {
+  background: var(--accent);
+  color: white;
+  border: none;
+}
+.cm-login-submit:hover:enabled {
+  background: #aa1220;
+}
+.cm-login-action:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.cm-login-divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--muted);
+  font-size: 13px;
+  margin: 24px 0;
+}
+
+.cm-login-divider::before,
+.cm-login-divider::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: #e8e5e3;
+}
+
+.cm-login label {
+  color: var(--ink);
+  margin: 0 0 7px;
+  font-weight: 600;
+}
+.cm-login-field {
+  color: var(--muted);
+  padding-left: 14px;
+  margin-bottom: 18px;
+  font-size: 17px;
+}
+.cm-login-field:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px #c9182814;
+}
+.cm-login-field input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 10px 0 0;
+  font-size: 15px;
+  background: transparent;
+  color: var(--ink);
+  border: none;
+  outline: none;
+}
+
+.cm-login-field button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-radius: 8px;
+}
+
+.cm-login-options,
+.cm-login-options label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  margin: 0;
+}
+
+.cm-login-options {
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+.cm-login-options label {
+  cursor: pointer;
+}
+.cm-login-options input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+.cm-login .cm-login-signup {
+  text-align: center;
+  margin: 24px 0 0;
+}
+
+@media (max-width: 800px) {
+  .cm-login {
+    grid-template-columns: 100%;
+  }
+  .cm-login-photo {
+    display: none;
+  }
+  .cm-login-panel {
+    padding: 28px 20px;
+  }
+  .cm-login-field input {
+    font-size: 16px;
+  }
+}
+
+@media (max-height: 740px) {
+  .cm-login-panel {
+    padding-block: 20px;
+  }
+  .cm-login-logo {
+    margin-bottom: 20px;
+    width: 130px;
+  }
+  .cm-login-divider {
+    margin-block: 16px;
+  }
+  .cm-login p {
+    margin-bottom: 18px;
+  }
 }

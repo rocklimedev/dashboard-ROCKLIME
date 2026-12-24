@@ -1,24 +1,24 @@
 import './NewQuotation.styles.css';
 // src/pages/quotations/NewQuotation.jsx
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, Space } from 'antd';
+import { Button, Select } from 'antd';
 import { toast } from 'sonner';
-import { PlusOutlined } from '@ant-design/icons';
+import { PlusOutlined, EyeOutlined } from '../../components/Common/AppIcons.js';
 import { v4 as uuidv4 } from 'uuid';
 import moment from 'moment';
 
 import CreateProductModal from '../../components/modals/CreateProductModal';
+import { quotationLine } from '../../components/Quotation/quoteCartEdits';
 import CartLayout from './CartLayout';
 import QuotationForm from '../../components/POS-NEW/QuotationForm';
 import DraftPdfPreview from '../../components/Quotation/DraftPdfPreview';
-import QuotationCartDetails from '../../components/Quotation/QuotationCartDetails';
 import AddAddress from '../../components/Address/AddAddressModal';
 import AddCustomerModal from '../../components/Customers/AddCustomerModal';
 
 import { useCreateQuotationMutation } from '../../api/quotationApi';
 import { useGetCustomersQuery } from '../../api/customerApi';
-import { useGetAllAddressesQuery, useCreateAddressMutation } from '../../api/addressApi';
+import { useGetAllAddressesQuery } from '../../api/addressApi';
 import { useAuth } from '../../context/AuthContext';
 import QuotationWorkspace from './QuotationWorkspace';
 
@@ -76,13 +76,14 @@ const buildFloorsFromProducts = (products) => {
     }));
 };
 
-const NewQuotation = ({ workspace, active, onAction, busy, userId }) => {
+const NewQuotation = ({ workspace, active, onAction, busy }) => {
   const navigate = useNavigate();
   const { auth } = useAuth();
   const initial = active.snapshot?.parent || {};
 
-  const [createQuotation] = useCreateQuotationMutation();
-  const [createAddress] = useCreateAddressMutation();
+  const orderCart = active.documentType === 'order';
+  const [createQuotation, { isLoading: creating }] = useCreateQuotationMutation();
+  const legacy = orderCart ? initial.orderData : null;
 
   // ==================== MODAL STATES ====================
   const [showCreateProductModal, setShowCreateProductModal] = useState(false);
@@ -101,15 +102,23 @@ const NewQuotation = ({ workspace, active, onAction, busy, userId }) => {
     discountType: 'fixed',
     discountAmount: '',
     followupDates: [],
+    ...(legacy && {
+      shipTo: legacy.shipTo,
+      discountAmount: legacy.extraDiscount,
+      discountType: legacy.extraDiscountType,
+      dueDate: legacy.dueDate,
+      followupDates: legacy.followupDates,
+    }),
     ...initial.quotationData,
     discountMode: 'advanced',
   });
 
-  const [selectedCustomer, setSelectedCustomer] = useState(initial.selectedCustomer || '');
   // opened from a CRM deal: /cart/quotation?customer=…&deal=…
   const [searchParams] = useSearchParams();
   const dealId = initial.dealId || searchParams.get('deal');
-  const presetCustomer = searchParams.get('customer');
+  const [selectedCustomer, setSelectedCustomer] = useState(
+    () => initial.selectedCustomer || legacy?.createdFor || searchParams.get('customer') || '',
+  );
   const [useBillingAddress, setUseBillingAddress] = useState(initial.useBillingAddress || false);
   const [billingAddressId, setBillingAddressId] = useState(initial.billingAddressId || null);
 
@@ -123,15 +132,28 @@ const NewQuotation = ({ workspace, active, onAction, busy, userId }) => {
   );
 
   const customers = customersData?.data || [];
+  const customerOptions = useMemo(
+    () =>
+      (customersData?.data || []).map((c) => ({
+        value: c.customerId,
+        label: [c.name || c.companyName || 'Customer', c.mobileNumber].filter(Boolean).join(' / '),
+        search: [c.name, c.companyName, c.mobileNumber].join(' ').toLowerCase(),
+      })),
+    [customersData],
+  );
+  const changeCustomer = (id) => {
+    if (id === selectedCustomer) return;
+    setSelectedCustomer(id);
+    setBillingAddressId(null);
+    setUseBillingAddress(false);
+    setQuotationData((prev) => ({ ...prev, shipTo: null }));
+  };
   const addresses = addressesData || [];
 
   const draftData = useMemo(
     () => ({ quotationData, selectedCustomer, useBillingAddress, billingAddressId, dealId }),
     [quotationData, selectedCustomer, useBillingAddress, billingAddressId, dealId],
   );
-  useEffect(() => {
-    if (presetCustomer && !initial.selectedCustomer) setSelectedCustomer(presetCustomer);
-  }, [presetCustomer]);
   // ==================== QUOTATION DATA CHANGE ====================
   // Shared by both the Checkout form (QuotationForm) and the Cart tab's
   // Site Layout section (CartTab), since floors now live/render there.
@@ -178,7 +200,7 @@ const NewQuotation = ({ workspace, active, onAction, busy, userId }) => {
         Boolean(item.optionType && item.optionType !== 'main');
 
       return {
-        ...item,
+        ...quotationLine({ ...item, productId }, itemDiscounts, itemDiscountTypes),
         productId,
         priority: Number(item.priority ?? index),
 
@@ -187,16 +209,7 @@ const NewQuotation = ({ workspace, active, onAction, busy, userId }) => {
         isOptionFor: isOption ? item.parentProductId || item.isOptionFor : null,
         parentProductId: item.parentProductId || item.isOptionFor || null,
 
-        discount: Number(itemDiscounts[productId] || 0),
-        discountType: itemDiscountTypes[productId] || 'percent',
         tax: Number(itemTaxes[productId] || 0),
-
-        discountAmount: Number(
-          (itemDiscountTypes[productId] === 'percent'
-            ? (item.price * item.quantity * (itemDiscounts[productId] || 0)) / 100
-            : (itemDiscounts[productId] || 0) * item.quantity
-          ).toFixed(2),
-        ),
       };
     });
 
@@ -221,6 +234,7 @@ const NewQuotation = ({ workspace, active, onAction, busy, userId }) => {
       shippingAmount: Number(shipping) || 0,
       discountMode: 'advanced',
       gstBasis: quotationData.gstBasis ?? null,
+      gstInclusive: quotationData.gstBasis === 'inclusive',
       gst: gst === '' || gst == null ? null : Number(gst),
       miscellaneousChargeItems: quotationData.miscellaneousChargeItems || [],
       additionalDiscount: Number(quotationData.additionalDiscount) || 0,
@@ -257,6 +271,11 @@ const NewQuotation = ({ workspace, active, onAction, busy, userId }) => {
           'Quotation created, but its cart could not be removed. Refresh before reusing this draft.',
         );
       }
+      if (orderCart) {
+        const id = result.quotation?.quotationId || quotationPayload.quotationId;
+        navigate('/orders/dispatch/create?quotationId=' + encodeURIComponent(id));
+        return;
+      }
       if (dealId) {
         const quotationId = result.quotation?.quotationId || quotationPayload.quotationId;
         navigate(`/quotation/${quotationId}`);
@@ -271,7 +290,7 @@ const NewQuotation = ({ workspace, active, onAction, busy, userId }) => {
   // ==================== OTHER HANDLERS ====================
   const handleAddCustomer = () => setShowAddCustomerModal(true);
   const handleCustomerSave = (newCustomer) => {
-    setSelectedCustomer(newCustomer.customerId || '');
+    changeCustomer(newCustomer.customerId || '');
     setShowAddCustomerModal(false);
     toast.success('Customer created successfully');
   };
@@ -290,50 +309,75 @@ const NewQuotation = ({ workspace, active, onAction, busy, userId }) => {
 
   return (
     <>
-      <fieldset className="fv2-newquotation-6dc7b339c3" disabled={busy}>
+      <fieldset className="fv2-newquotation-6dc7b339c3" disabled={busy || creating}>
         <CartLayout
           quotationData={quotationData}
+          renderToolbar={({ localCartItems, setActiveTab }) => (
+            <>
+              <Select
+                className="quote-customer"
+                aria-label="Quotation customer"
+                showSearch
+                placeholder="Select customer"
+                options={customerOptions}
+                filterOption={(q, o) => o.search.includes(q.toLowerCase())}
+                value={selectedCustomer || undefined}
+                onChange={changeCustomer}
+              />
+              <Button
+                onClick={() =>
+                  localCartItems.length ? setActiveTab('checkout') : handleAddCustomer()
+                }
+              >
+                {localCartItems.length ? 'Customer & site' : 'New customer'}
+              </Button>
+              <Button
+                disabled={!localCartItems.length}
+                icon={<EyeOutlined />}
+                onClick={() => setPreviewVisible(true)}
+              >
+                Preview
+              </Button>
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={() => setActiveTab('catalog')}
+              >
+                Add products
+              </Button>
+            </>
+          )}
+          onAddOptional={() => setShowCreateProductModal(true)}
+          renderPreview={(layoutProps) => (
+            <DraftPdfPreview
+              open={previewVisible}
+              onClose={() => setPreviewVisible(false)}
+              getDraft={() => buildQuotationPayload(layoutProps)}
+            />
+          )}
           quotationSite={{
             customerId: selectedCustomer,
             shipTo: useBillingAddress && billingAddressId ? billingAddressId : quotationData.shipTo,
           }}
           handleQuotationChange={handleQuotationChange}
-          draftWorkspace={{ workspace, active, onAction, busy, parent: draftData, customers }}
+          draftWorkspace={{ workspace, active, onAction, busy: busy || creating, parent: draftData, customers }}
         >
           {(layoutProps) => (
             <>
-              {/* Header Buttons */}
-              <div className="fv2-newquotation-16f21fc497">
-                <Space>
-                  <Button
-                    icon={<PlusOutlined />}
-                    onClick={() => setShowCreateProductModal(true)}
-                    type="primary"
-                  >
-                    Add Optional Product
-                  </Button>
-                </Space>
-              </div>
-
-              <QuotationCartDetails
-                data={quotationData}
-                onChange={handleQuotationChange}
-                items={layoutProps.localCartItems}
-                setItems={layoutProps.setLocalCartItems}
-              />
               <QuotationForm
+                orderCart={orderCart}
+                creating={creating}
                 {...layoutProps}
                 quotationData={quotationData}
-                setQuotationData={setQuotationData}
                 handleQuotationChange={handleQuotationChange}
                 selectedCustomer={selectedCustomer}
-                setSelectedCustomer={setSelectedCustomer}
+                setSelectedCustomer={changeCustomer}
                 customers={customers}
                 addresses={addresses}
                 useBillingAddress={useBillingAddress}
                 setUseBillingAddress={setUseBillingAddress}
                 setBillingAddressId={setBillingAddressId}
-                previewVisible={previewVisible}
+                billingAddressId={billingAddressId}
                 setPreviewVisible={setPreviewVisible}
                 handleAddCustomer={handleAddCustomer}
                 handleAddAddress={handleAddAddress}
@@ -342,12 +386,6 @@ const NewQuotation = ({ workspace, active, onAction, busy, userId }) => {
                 itemDiscountTypes={layoutProps.itemDiscountTypes}
                 itemTaxes={layoutProps.itemTaxes}
                 handleClearCart={layoutProps.handleClearCart}
-              />
-
-              <DraftPdfPreview
-                open={previewVisible}
-                onClose={() => setPreviewVisible(false)}
-                getDraft={() => buildQuotationPayload(layoutProps)}
               />
             </>
           )}
@@ -381,9 +419,9 @@ const NewQuotation = ({ workspace, active, onAction, busy, userId }) => {
   );
 };
 
-export default function MultipleQuotationCarts() {
+export default function MultipleQuotationCarts({ documentType = 'quotation' }) {
   return (
-    <QuotationWorkspace>
+    <QuotationWorkspace documentType={documentType}>
       {(props) => <NewQuotation key={props.workspace.activeId} {...props} />}
     </QuotationWorkspace>
   );

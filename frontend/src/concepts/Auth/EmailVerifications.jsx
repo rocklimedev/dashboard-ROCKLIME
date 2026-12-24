@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { useResendVerificationEmailMutation } from '../../api/authApi';
 import logo from '../../assets/img/logo.png';
 import logoWhite from '../../assets/img/logo.png';
-import { MailOutlined } from '@ant-design/icons';
+import { MailOutlined } from '../../components/Common/AppIcons.js';
 import { toast } from 'sonner';
 const EmailVerification = () => {
   const [email, setEmail] = useState('');

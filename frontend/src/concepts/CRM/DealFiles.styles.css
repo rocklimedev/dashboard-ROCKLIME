@@ -1,0 +1,50 @@
+.deal-folders {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 265px), 1fr));
+  gap: 12px;
+}
+
+.deal-folder.crm-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  cursor: pointer;
+}
+
+.deal-folder__icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--ant-color-primary-bg, #edf3fc);
+  color: var(--ant-color-primary, #345c93);
+  font-size: 20px;
+}
+
+.deal-folder__details {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.deal-folder .crm-card__who {
+  display: block;
+}
+
+.deal-files .ant-breadcrumb {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.deal-files .crm-filters .deal-files__search {
+  width: 100%;
+  max-width: 340px;
+}
+
+@media (max-width: 640px) {
+  .deal-files .crm-filters .deal-files__search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}

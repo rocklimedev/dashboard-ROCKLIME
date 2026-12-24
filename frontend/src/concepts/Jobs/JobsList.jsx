@@ -1,11 +1,12 @@
+import { recordProps } from '../../components/Common/recordProps';
 import ListToolbar from '../../components/Common/ListToolbar';
 import ListPagination from '../../components/Common/ListPagination';
 import './JobsList.styles.css';
 import React, { useState } from 'react';
-import { EyeOutlined, DeleteOutlined, StopOutlined, MoreOutlined } from '@ant-design/icons';
+import { DeleteOutlined, StopOutlined } from '../../components/Common/AppIcons.js';
 import { useGetAllJobsQuery, useCancelJobMutation, useDeleteJobMutation } from '../../api/jobsApi';
 
-import { Dropdown, Menu, Button, Tooltip } from 'antd';
+import { Button } from 'antd';
 import { toast } from 'sonner';
 
 import PageHeader from '../../components/Common/PageHeader';
@@ -170,7 +171,7 @@ const JobList = () => {
 
             {/* Table */}
             <div className="table-responsive">
-              <table className="table table-hover align-middle">
+              <table className="erp-list-table table table-hover align-middle">
                 <thead className="table-light">
                   <tr>
                     <th>Type</th>
@@ -191,34 +192,13 @@ const JobList = () => {
                     </tr>
                   )}
                   {filteredJobs.map((job) => {
-                    const menu = (
-                      <Menu>
-                        <Menu.Item onClick={() => window.open(`/job/${job.id}`, '_blank')}>
-                          <EyeOutlined /> View
-                        </Menu.Item>
-
-                        {['pending', 'processing'].includes(job.status) && (
-                          <Menu.Item onClick={() => handleCancel(job.id)}>
-                            <StopOutlined /> Cancel
-                          </Menu.Item>
-                        )}
-
-                        {['completed', 'failed', 'cancelled'].includes(job.status) && (
-                          <Menu.Item
-                            danger
-                            onClick={() => {
-                              setDeleteId(job.id);
-                              setDeleteModal(true);
-                            }}
-                          >
-                            <DeleteOutlined /> Delete
-                          </Menu.Item>
-                        )}
-                      </Menu>
-                    );
-
                     return (
-                      <tr key={job.id}>
+                      <tr
+                        key={job.id}
+                        {...recordProps(() =>
+                          window.open('/job/' + job.id, '_blank', 'noopener,noreferrer'),
+                        )}
+                      >
                         <td className="text-capitalize">{job.type?.replace(/-/g, ' ')}</td>
 
                         <td>
@@ -240,9 +220,29 @@ const JobList = () => {
                         <td className="text-muted">{new Date(job.createdAt).toLocaleString()}</td>
 
                         <td>
-                          <Dropdown overlay={menu} trigger={['click']}>
-                            <Button type="text" icon={<MoreOutlined />} />
-                          </Dropdown>
+                          {['pending', 'processing'].includes(job.status) && (
+                            <Button
+                              size="small"
+                              icon={<StopOutlined />}
+                              onClick={() => handleCancel(job.id)}
+                            >
+                              Cancel
+                            </Button>
+                          )}
+                          {['completed', 'failed', 'cancelled'].includes(job.status) && (
+                            <Button
+                              size="small"
+                              type="text"
+                              title="Delete"
+                              aria-label="Delete job"
+                              danger
+                              icon={<DeleteOutlined />}
+                              onClick={() => {
+                                setDeleteId(job.id);
+                                setDeleteModal(true);
+                              }}
+                            />
+                          )}
                         </td>
                       </tr>
                     );

@@ -1,7 +1,7 @@
 import './OrderPaymentsCard.styles.css';
 import { Alert, Button, Card, Input, Modal, Space, Table, Tag, Typography } from 'antd';
 import { toast } from 'sonner';
-import { WalletOutlined } from '@ant-design/icons';
+import { WalletOutlined } from '../Common/AppIcons.js';
 import { useCancelPaymentMutation, useGetOrderPaymentsQuery } from '../../api/paymentsApi';
 import { inr } from '../../utils/quotationMath';
 import useCan from '../../utils/useCan';
@@ -76,6 +76,7 @@ export default function OrderPaymentsCard({ orderId, onRecordPayment }) {
       ) : (
         <>
           <Table
+            className="erp-list-table"
             size="small"
             scroll={{ x: 'max-content' }}
             rowKey="id"

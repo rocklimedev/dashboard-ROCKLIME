@@ -1,3 +1,5 @@
+import { recordProps } from '../../components/Common/recordProps';
+import RecordActions from '../../components/Common/RecordActions';
 import useDocumentExportFilename from '../../utils/useDocumentExportFilename';
 import ListToolbar from '../../components/Common/ListToolbar';
 import ListPagination from '../../components/Common/ListPagination';
@@ -11,18 +13,28 @@ import {
   useLazyDownloadOrderSummaryQuery,
   useGetOrderStatusCountsQuery,
 } from '../../api/orderApi';
-import { Button, Dropdown, Table, Tabs, Tag, Badge, Progress, Tooltip, Typography, Space } from 'antd';
+import {
+  Button,
+  Dropdown,
+  Table,
+  Tabs,
+  Tag,
+  Badge,
+  Progress,
+  Tooltip,
+  Typography,
+  Space,
+} from 'antd';
 import { toast } from 'sonner';
 import {
   EditOutlined,
   FileTextOutlined,
   DeleteOutlined,
-  MoreOutlined,
   DownloadOutlined,
   RollbackOutlined,
   CarOutlined,
   SwapOutlined,
-} from '@ant-design/icons';
+} from '../../components/Common/AppIcons.js';
 import dayjs from 'dayjs';
 import DispatchModal from '../../components/modals/DispatchModal';
 import DeleteModal from '../../components/Common/DeleteModal';
@@ -200,7 +212,13 @@ const OrderWrapper = () => {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = documentExportFilename({ documentType: 'order', customerName: order.customer?.displayName || order.customer?.name || order.customer?.companyName, documentNumber: order.orderNo, date: order.createdAt });
+      a.download = documentExportFilename({
+        documentType: 'order',
+        customerName:
+          order.customer?.displayName || order.customer?.name || order.customer?.companyName,
+        documentNumber: order.orderNo,
+        date: order.createdAt,
+      });
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -331,11 +349,7 @@ const OrderWrapper = () => {
           '—'
         ),
     },
-    {
-      title: 'Assigned to',
-      key: 'assigned',
-      render: (_, o) => <Text type="secondary">{assigned(o)}</Text>,
-    },
+
     {
       title: '',
       key: 'actions',
@@ -344,7 +358,8 @@ const OrderWrapper = () => {
       render: (_, o) => {
         const dispatchable =
           canWrite &&
-          ['PREPARING', 'CHECKING', 'INVOICE', 'PARTIALLY_DISPATCHED'].includes(o.status);
+          (['PREPARING', 'CHECKING', 'INVOICE', 'PARTIALLY_DISPATCHED'].includes(o.status) ||
+            (o.status === 'PARTIALLY_DELIVERED' && o.orderedQty > o.dispatchedQty));
         const shipped = [
           'DISPATCHED',
           'PARTIALLY_DISPATCHED',
@@ -374,9 +389,7 @@ const OrderWrapper = () => {
                 <Button type="text" icon={<CarOutlined />} onClick={() => setOrderToDispatch(o)} />
               </Tooltip>
             )}
-            <Dropdown menu={{ items, onClick: onMenu }} trigger={['click']}>
-              <Button type="text" icon={<MoreOutlined />} />
-            </Dropdown>
+            <RecordActions items={items} onClick={onMenu} />
           </Space>
         );
       },
@@ -393,8 +406,15 @@ const OrderWrapper = () => {
               ? `${counts.toDispatch} to dispatch${counts.late ? ` · ${counts.late} late` : ''}`
               : 'Confirm orders, reserve stock, track status'
           }
-          onAdd={canWrite ? () => setNewOrderOpen(true) : undefined}
-          addLabel="+ New order"
+          onAdd={canWrite && can('quotations', 'write') ? () => setNewOrderOpen(true) : undefined}
+          addLabel="Dispatch from quotation"
+          extra={
+            canWrite && (
+              <Link className="btn btn-outline-primary" to="/orders/dispatch/create">
+                Dispatch workspace
+              </Link>
+            )
+          }
         />
 
         <div className="card-body">
@@ -488,6 +508,8 @@ const OrderWrapper = () => {
           ) : (
             <>
               <Table
+                onRow={(record) => recordProps(() => navigate('/order/' + record.id))}
+                className="erp-list-table"
                 columns={columns}
                 dataSource={orders}
                 rowKey="id"

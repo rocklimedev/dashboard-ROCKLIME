@@ -12,14 +12,14 @@ import { errorRoutes } from './routes/errorRoutes';
 import { otherRoutes } from './routes/otherRoutes';
 
 const masterRoutes = [
-  ...authRoutes,
+  ...authRoutes.map((route) => ({ ...route, publicPage: true })),
   ...userRoutes,
   ...customerRoutes,
   ...productRoutes,
   ...orderRoutes,
   ...quotationRoutes,
   ...purchaseRoutes,
-  ...errorRoutes,
+  ...errorRoutes.map((route) => ({ ...route, publicPage: true })),
   ...otherRoutes,
   ...sidebarRoutes,
 ];

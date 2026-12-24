@@ -1,3 +1,4 @@
+const { normalizeFlatPrice } = require('./flatPrice');
 const {
   sequelize,
   Product,
@@ -116,10 +117,13 @@ async function processProductBatch(productsBatch, t, options = {}) {
       const category = categoryMap.get((p.categoryName?.trim() || 'Uncategorized').toLowerCase());
       const vendor = vendorMap.get((p.vendorName?.trim() || 'Unknown').toLowerCase());
 
+      const savedFlatPrice = normalizeFlatPrice(p.savedFlatPrice ?? p.flatPrice ?? null);
+      if (savedFlatPrice === undefined) throw new Error('Invalid flat price');
       const productData = {
         name: p.name.trim(),
         product_code: p.product_code.trim(),
         description: p.description?.trim() || null,
+        savedFlatPrice,
         quantity: Number(p.quantity) || 0,
         alert_quantity: p.alert_quantity ? Number(p.alert_quantity) : null,
         tax: p.tax ? Number(p.tax) : null,

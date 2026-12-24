@@ -11,7 +11,7 @@ import {
   PlusOutlined,
   RightOutlined,
   SearchOutlined,
-} from '@ant-design/icons';
+} from '../../components/Common/AppIcons.js';
 import { Document, Page } from 'react-pdf';
 import 'react-pdf/dist/Page/TextLayer.css';
 import 'react-pdf/dist/Page/AnnotationLayer.css';

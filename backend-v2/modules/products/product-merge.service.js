@@ -1,3 +1,8 @@
+const {
+  planMongoReferences,
+  transferMongoReferences,
+  restoreMongoReferences,
+} = require('./product-merge.mongo');
 const { createHash } = require('node:crypto');
 const { Op } = require('sequelize');
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -30,15 +35,10 @@ const json = (value, fallback = {}, label = 'Stored product data') => {
   return value ?? fallback;
 };
 const present = (value) => value != null && String(value).trim() !== '';
-const normalized = (value) =>
-  String(value ?? '')
-    .normalize('NFKC')
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, ' ');
 const identifierKeys = new Set([
   'id',
   'productId',
+  'product_id',
   'parentProductId',
   'masterProductId',
   'isOptionFor',
@@ -47,11 +47,52 @@ const identifierKeys = new Set([
 // rather than rewritten before the stock transfer has a chance to combine them.
 const stockTransferModels = new Set(['StockBalance', 'StockReservation', 'StockLedger']);
 
+// Printed dispatches can contain two different sets of catalogue details for
+// the same post-merge ID. Keep a document-local lookup key for the older line.
+function preserveDispatchDetails(snapshot, sourceId, keeperId) {
+  const maps = ['productInfo', 'stockBy'];
+  if (
+    !maps.some(
+      (key) =>
+        Object.hasOwn(snapshot[key] || {}, sourceId) && Object.hasOwn(snapshot[key], keeperId),
+    )
+  )
+    return snapshot;
+  let index = 0;
+  let key;
+  do {
+    key = 'snapshot-' + ++index;
+  } while (maps.some((name) => Object.hasOwn(snapshot[name] || {}, key)));
+  const copy = { ...snapshot };
+  for (const name of maps) {
+    if (!Object.hasOwn(snapshot[name] || {}, sourceId)) continue;
+    const { [sourceId]: details, ...others } = snapshot[name];
+    copy[name] = { ...others, [key]: details };
+  }
+  copy.items = snapshot.items.map((line) =>
+    (line?.productId || line?.id) === sourceId && !line.snapshotInfoKey
+      ? { ...line, snapshotInfoKey: key }
+      : line,
+  );
+  return copy;
+}
+
+function dispatchLineReference(key, value, id) {
+  return (
+    key === 'sourceLineKey' &&
+    typeof value === 'string' &&
+    value.startsWith(id + ':') &&
+    /:.+:\d+$/.test(value)
+  );
+}
+
 // Only exact product identifiers are rewritten. Names, prices, totals and prose stay intact.
 function rewriteProductReferences(value, sourceId, keeperId) {
   if (Array.isArray(value))
     return value.map((item) => rewriteProductReferences(item, sourceId, keeperId));
   if (!value || typeof value !== 'object') return value === sourceId ? keeperId : value;
+  if (Array.isArray(value.items) && (value.productInfo || value.stockBy))
+    value = preserveDispatchDetails(value, sourceId, keeperId);
   if (Object.hasOwn(value, sourceId) && Object.hasOwn(value, keeperId))
     throw error(
       'A record contains both products as keyed entries. Resolve those entries before merging.',
@@ -60,11 +101,13 @@ function rewriteProductReferences(value, sourceId, keeperId) {
   return Object.fromEntries(
     Object.entries(value).map(([key, child]) => [
       key === sourceId ? keeperId : key,
-      identifierKeys.has(key) && child === sourceId
-        ? keeperId
-        : child && typeof child === 'object'
-          ? rewriteProductReferences(child, sourceId, keeperId)
-          : child,
+      dispatchLineReference(key, child, sourceId)
+        ? keeperId + child.slice(sourceId.length)
+        : identifierKeys.has(key) && child === sourceId
+          ? keeperId
+          : child && typeof child === 'object'
+            ? rewriteProductReferences(child, sourceId, keeperId)
+            : child,
     ]),
   );
 }
@@ -77,14 +120,111 @@ function containsReference(value, id) {
     Object.entries(value).some(
       ([key, child]) =>
         key === id ||
+        dispatchLineReference(key, child, id) ||
         (identifierKeys.has(key) && child === id) ||
         (child && typeof child === 'object' && containsReference(child, id)),
     )
   );
 }
 
-function createProductMergeService(models, countMongoReferences, transferStock = mergeStock) {
+function createProductMergeService(
+  models,
+  inspectMongo = planMongoReferences,
+  transferStock = mergeStock,
+) {
   const { Product, ProductMeta, ProductKeyword, InventoryHistory, ActivityLog, sequelize } = models;
+  async function scanDocuments(source, keeperId, transaction, verify = false) {
+    const sourceId = source.productId;
+    const rows = [];
+    const references = [];
+    for (const model of Object.values(sequelize.models).sort((a, b) =>
+      a.name.localeCompare(b.name),
+    )) {
+      if (
+        [Product, ProductMeta, ProductKeyword, ActivityLog].includes(model) ||
+        model.name === 'OrderActivity'
+      )
+        continue;
+      const conditions = [];
+      const attributes = model.rawAttributes || {};
+      const directKeys = [...identifierKeys].filter(
+        (key) => key !== 'id' && attributes[key] && attributes[key].type?.key !== 'JSON',
+      );
+      for (const key of directKeys) conditions.push({ [key]: sourceId });
+      const jsonKeys = Object.entries(attributes)
+        .filter(([, attribute]) => attribute.type?.key === 'JSON')
+        .map(([key]) => key);
+      for (const key of jsonKeys)
+        conditions.push(
+          sequelize.where(sequelize.cast(sequelize.col(attributes[key].field || key), 'CHAR'), {
+            [Op.like]: `%${sourceId}%`,
+          }),
+        );
+      if (!conditions.length) continue;
+      const instances = await model.findAll({
+        where: { [Op.or]: conditions },
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+        limit: 10001,
+        order: model.primaryKeyAttributes.map((key) => [key, 'ASC']),
+      });
+      if (instances.length > 10000)
+        throw error(`Too many ${model.name} references for an interactive merge.`, 409);
+      // Stock counts have a unique (countId, productId) key. Keep the two
+      // original quantities in the audit when a count covers both products.
+      const countTargets = new Map();
+      if (model.name === 'StockCountLine' && instances.length) {
+        const targets = await model.findAll({
+          where: {
+            productId: keeperId,
+            countId: { [Op.in]: instances.map((line) => line.countId) },
+          },
+          transaction,
+          lock: transaction.LOCK.UPDATE,
+        });
+        for (const target of targets) countTargets.set(target.countId, target);
+      }
+      let changedRows = 0;
+      for (const instance of instances) {
+        const before = instance.toJSON(),
+          changes = {};
+        for (const key of directKeys) if (before[key] === sourceId) changes[key] = keeperId;
+        for (const key of jsonKeys) {
+          let value;
+          try {
+            value = json(before[key], null);
+          } catch {
+            value = before[key];
+          }
+          if (!containsReference(value, sourceId)) continue;
+          // Separate commercial lines can share a product ID without sharing a price.
+          changes[key] = rewriteProductReferences(value, sourceId, keeperId);
+        }
+        if (Object.keys(changes).length) {
+          if (verify)
+            throw error(
+              `A ${model.name} reference still points to the removed product. Refresh the preview.`,
+              409,
+            );
+          if (model === InventoryHistory)
+            changes.message =
+              `${before.message || ''}\nMerged from ${source.name} (${sourceId}); original quantity after: ${before.quantityAfter}.`.trim();
+          const target = countTargets.get(before.countId);
+          rows.push({ model, instance, before, changes, target });
+          changedRows++;
+        }
+      }
+      if (changedRows)
+        references.push({
+          storage: 'MySQL',
+          model: model.name,
+          records: changedRows,
+          action: 'transfer',
+        });
+    }
+    return { rows, references };
+  }
+
   async function plan(input, transaction) {
     const { keeperId, sourceId } = input;
     if (
@@ -113,18 +253,21 @@ function createProductMergeService(models, countMongoReferences, transferStock =
         .replace(/[_\s-]/g, '')
         .toLowerCase();
     const codeIds = definitions
-      .filter((field) => slug(field.slug) === 'companycode')
+      .filter((field) => [field.slug, field.title].some((key) => slug(key) === 'companycode'))
       .map((field) => field.id);
+    codeIds.push(
+      'd11da9f9-3f2e-4536-8236-9671200cca4a',
+      'companyCode',
+      'company_code',
+      'companycode',
+    );
     const priceField = definitions.find((field) => slug(field.slug) === 'sellingprice');
     const values = (product) => {
       const meta = json(product.meta);
-      const codes = [
-        ...new Set(
-          [...codeIds.map((id) => meta[id]), meta.companyCode, meta.company_code]
-            .filter(present)
-            .map(normalized),
-        ),
-      ];
+      const rawCodes = codeIds.map((id) => meta[id]).filter(present);
+      const codes = rawCodes.every((code) => ['string', 'number'].includes(typeof code))
+        ? [...new Set(rawCodes.map(String))]
+        : [];
       const rawPrice = [meta[priceField?.id], meta.sellingPrice, meta.selling_price].find(present);
       return {
         meta,
@@ -142,24 +285,20 @@ function createProductMergeService(models, countMongoReferences, transferStock =
       keeperValues.codes[0] !== sourceValues.codes[0]
     )
       blockers.push('Products must have the same unambiguous company code.');
-    if ((keeper.brandId || null) !== (source.brandId || null))
-      blockers.push('Products belong to different brands.');
-    if (
-      keeper.isMaster ||
-      source.isMaster ||
-      (keeper.masterProductId || null) !== (source.masterProductId || null) ||
-      hash(json(keeper.variantOptions)) !== hash(json(source.variantOptions)) ||
-      normalized(keeper.variantKey) !== normalized(source.variantKey) ||
-      normalized(keeper.skuSuffix) !== normalized(source.skuSuffix)
-    )
-      blockers.push('Master products or different variants cannot be merged.');
-    if (
-      await Product.count({
-        where: { masterProductId: { [Op.in]: [keeperId, sourceId] } },
-        transaction,
-      })
-    )
-      blockers.push('A selected product owns variants.');
+    if (!present(keeper.brandId) || keeper.brandId !== source.brandId)
+      blockers.push(
+        'Both products must have the same brand. Missing or different brands cannot be merged.',
+      );
+    // Lock the source's children and include them in the reviewed plan.
+    const children = await Product.findAll({
+      attributes: ['productId'],
+      where: { masterProductId: sourceId, productId: { [Op.notIn]: [sourceId, keeperId] } },
+      order: [['productId', 'ASC']],
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    const childIds = children.map((child) => child.productId);
+    const promote = childIds.length > 0 || keeper.masterProductId === sourceId;
     for (const product of products)
       if (!Number.isSafeInteger(Number(product.quantity)) || Number(product.quantity) < 0)
         blockers.push(`Invalid stock quantity for ${product.name}.`);
@@ -173,87 +312,19 @@ function createProductMergeService(models, countMongoReferences, transferStock =
       transaction,
       lock: transaction.LOCK.UPDATE,
     });
-    const rows = [],
-      references = [];
-    for (const model of Object.values(sequelize.models).sort((a, b) =>
-      a.name.localeCompare(b.name),
-    )) {
-      if (
-        [Product, ProductMeta, ProductKeyword, ActivityLog].includes(model) ||
-        model.name === 'OrderActivity'
-      )
-        continue;
-      const conditions = [];
-      const attributes = model.rawAttributes || {};
-      if (attributes.productId) conditions.push({ productId: sourceId });
-      const jsonKeys = Object.entries(attributes)
-        .filter(([, attribute]) => attribute.type?.key === 'JSON')
-        .map(([key]) => key);
-      for (const key of jsonKeys)
-        conditions.push(
-          sequelize.where(sequelize.cast(sequelize.col(key), 'CHAR'), {
-            [Op.like]: `%${sourceId}%`,
-          }),
-        );
-      if (!conditions.length) continue;
-      const instances = await model.findAll({
-        where: { [Op.or]: conditions },
-        transaction,
-        lock: transaction.LOCK.UPDATE,
-        limit: 10001,
-        order: model.primaryKeyAttributes.map((key) => [key, 'ASC']),
+    const references = [];
+    if (childIds.length)
+      references.push({
+        storage: 'MySQL',
+        model: 'Product variants',
+        records: childIds.length,
+        action: 'transfer',
       });
-      if (instances.length > 10000)
-        throw error(`Too many ${model.name} references for an interactive merge.`, 409);
-      let changedRows = 0;
-      for (const instance of instances) {
-        const before = instance.toJSON(),
-          changes = {};
-        if (attributes.productId && before.productId === sourceId) changes.productId = keeperId;
-        for (const key of jsonKeys) {
-          let value;
-          try {
-            value = json(before[key], null);
-          } catch {
-            value = before[key];
-          }
-          if (!containsReference(value, sourceId)) continue;
-          if (containsReference(value, keeperId)) {
-            blockers.push(
-              `${model.name} already contains both products. Resolve its duplicate lines before merging.`,
-            );
-            continue;
-          }
-          changes[key] = rewriteProductReferences(value, sourceId, keeperId);
-        }
-        if (Object.keys(changes).length) {
-          if (model === InventoryHistory)
-            changes.message =
-              `${before.message || ''}\nMerged from ${source.name} (${sourceId}); original quantity after: ${before.quantityAfter}.`.trim();
-          rows.push({ model, instance, before, changes });
-          changedRows++;
-        }
-      }
-      if (changedRows)
-        references.push({
-          storage: 'MySQL',
-          model: model.name,
-          records: changedRows,
-          action: 'transfer',
-        });
-    }
-    const mongoReferences = await countMongoReferences(sourceId);
-    for (const reference of mongoReferences)
-      if (reference.records) {
-        references.push({
-          ...reference,
-          storage: 'MongoDB',
-          action: 'blocked',
-        });
-        blockers.push(
-          `${reference.model} references the product being removed (${reference.records} records). Keep that referenced product or resolve these references first.`,
-        );
-      }
+    const { rows, references: documents } = await scanDocuments(source, keeperId, transaction);
+    references.push(...documents);
+    const mongoReferences = await inspectMongo(sourceId, keeperId);
+    for (const { model, records } of mongoReferences)
+      if (records) references.push({ model, records, storage: 'MongoDB', action: 'transfer' });
     const ignored = new Set(['productId', 'product_code', 'createdAt', 'updatedAt', 'quantity']);
     const differences = Object.keys({ ...keeperData, ...sourceData })
       .filter(
@@ -267,17 +338,29 @@ function createProductMergeService(models, countMongoReferences, transferStock =
       }));
     const fingerprint = hash({
       keeper: keeperData,
+      childIds,
       source: sourceData,
       definitions,
       keywords,
-      rows: rows.map((row) => ({ model: row.model.name, before: row.before })),
-      mongoReferences,
+      rows: rows.map((row) => ({
+        model: row.model.name,
+        before: row.before,
+        target: row.target?.toJSON(),
+      })),
+      mongoReferences: mongoReferences.map(({ model, records, digest }) => ({
+        model,
+        records,
+        digest,
+      })),
     });
     return {
+      mongoReferences,
       keeper,
       source,
       keeperData,
       sourceData,
+      childIds,
+      promote,
       keeperValues,
       sourceValues,
       priceField,
@@ -292,17 +375,24 @@ function createProductMergeService(models, countMongoReferences, transferStock =
   const publicPlan = (result) => ({
     keeper: {
       ...result.keeperData,
+      companyCode: result.keeperValues.codes.join(' / ') || null,
       sellingPrice: result.keeperValues.sellingPrice,
     },
     source: {
       ...result.sourceData,
+      companyCode: result.sourceValues.codes.join(' / ') || null,
       sellingPrice: result.sourceValues.sellingPrice,
     },
+    promote: result.promote,
+    childCount: result.childIds.length,
     companyCode: result.keeperValues.codes[0] || null,
     fingerprint: result.fingerprint,
     references: result.references,
     blockers: result.blockers,
     differences: result.differences,
+    recounts: result.rows.filter(
+      ({ target, before }) => target && (target.countedQty == null) !== (before.countedQty == null),
+    ).length,
     historyRecordsToTransfer: result.rows.filter((row) => row.model === InventoryHistory).length,
     sourceKeywords: result.keywords.filter((row) => row.productId === result.source.productId)
       .length,
@@ -317,159 +407,238 @@ function createProductMergeService(models, countMongoReferences, transferStock =
       throw error('Choose how to handle stock.');
     if (!['keep', 'source', 'custom'].includes(input.priceMode))
       throw error('Choose which selling price to keep.');
-    return sequelize.transaction(async (transaction) => {
-      const result = await plan(input, transaction);
-      if (result.fingerprint !== input.fingerprint)
-        throw error(
-          'Products or references changed since the preview. Load a fresh preview before merging.',
-          409,
-        );
-      if (result.blockers.length) throw error(result.blockers.join(' '), 409);
-      const name = input.name === undefined ? result.keeper.name : input.name;
-      const description =
-        input.description === undefined ? result.keeper.description : input.description;
-      const imageMode = input.imageMode ?? 'combine';
-      if (typeof name !== 'string' || !name.trim() || name.trim().length > 255)
-        throw error('Product name must contain between 1 and 255 characters.');
-      if (description != null && (typeof description !== 'string' || description.length > 10000))
-        throw error('Product description must be text of at most 10000 characters.');
-      if (!['combine', 'keep', 'source'].includes(imageMode))
-        throw error('Choose which product images to keep.');
-      const keeperQuantity = Number(result.keeper.quantity),
-        sourceQuantity = Number(result.source.quantity);
-      const quantity =
-        input.stockMode === 'sum'
-          ? keeperQuantity + sourceQuantity
-          : input.stockMode === 'source'
-            ? sourceQuantity
-            : input.stockMode === 'custom'
-              ? input.quantity
-              : keeperQuantity;
-      if (!Number.isSafeInteger(quantity) || quantity < 0 || quantity > 2147483647)
-        throw error('Final stock must be a nonnegative whole number within the stock limit.');
-      const sellingPrice =
-        input.priceMode === 'source'
-          ? result.sourceValues.sellingPrice
-          : input.priceMode === 'custom'
-            ? input.sellingPrice
-            : result.keeperValues.sellingPrice;
-      if (
-        sellingPrice != null &&
-        (typeof sellingPrice !== 'number' ||
-          !Number.isFinite(sellingPrice) ||
-          sellingPrice < 0 ||
-          sellingPrice > 999999999999)
-      )
-        throw error('Final selling price must be a valid nonnegative number.');
-      if (input.priceMode !== 'keep' && sellingPrice == null)
-        throw error('Enter a selling price or choose a product with a price set.');
-      if (input.priceMode !== 'keep' && !result.priceField)
-        throw error('Selling price metadata definition is missing.');
-      // Preserve the keeper's identity and business-field choices; only fill absent metadata.
-      const meta = { ...result.keeperValues.meta };
-      for (const [key, value] of Object.entries(result.sourceValues.meta))
-        if (!present(meta[key])) meta[key] = value;
-      if (result.priceField) {
-        if (sellingPrice == null) delete meta[result.priceField.id];
-        else meta[result.priceField.id] = Math.round(sellingPrice * 100) / 100;
-      }
-      for (const key of ['sellingPrice', 'selling_price'])
-        if (Object.hasOwn(meta, key)) {
-          if (sellingPrice == null) delete meta[key];
-          else meta[key] = Math.round(sellingPrice * 100) / 100;
-        }
-      const keeperImages = json(result.keeper.images, [], 'Kept product images'),
-        sourceImages = json(result.source.images, [], 'Removed product images');
-      if (!Array.isArray(keeperImages) || !Array.isArray(sourceImages))
-        throw error('Product images must be valid arrays.');
-      const images = [
-        ...new Map(
-          (imageMode === 'keep'
-            ? keeperImages
-            : imageMode === 'source'
-              ? sourceImages
-              : [...keeperImages, ...sourceImages]
-          ).map((image) => [hash(image), image]),
-        ).values(),
-      ];
-      for (const row of result.rows)
-        if (!stockTransferModels.has(row.model.name))
-          await row.instance.update(row.changes, { transaction, silent: true });
-      const keeperKeywords = new Set(
-        result.keywords
-          .filter((row) => row.productId === input.keeperId)
-          .map((row) => row.keywordId),
-      );
-      for (const keyword of result.keywords.filter((row) => row.productId === input.sourceId))
-        if (!keeperKeywords.has(keyword.keywordId)) {
-          await ProductKeyword.create(
-            { productId: input.keeperId, keywordId: keyword.keywordId },
-            { transaction },
+    const applied = [];
+    let committing = false;
+    try {
+      return await sequelize.transaction(async (transaction) => {
+        const result = await plan(input, transaction);
+        if (result.fingerprint !== input.fingerprint)
+          throw error(
+            'Products or references changed since the preview. Load a fresh preview before merging.',
+            409,
           );
-          keeperKeywords.add(keyword.keywordId);
+        if (result.blockers.length) throw error(result.blockers.join(' '), 409);
+        const name = input.name === undefined ? result.keeper.name : input.name;
+        const description =
+          input.description === undefined ? result.keeper.description : input.description;
+        const imageMode = input.imageMode ?? 'combine';
+        if (typeof name !== 'string' || !name.trim() || name.trim().length > 255)
+          throw error('Product name must contain between 1 and 255 characters.');
+        if (description != null && (typeof description !== 'string' || description.length > 10000))
+          throw error('Product description must be text of at most 10000 characters.');
+        if (!['combine', 'keep', 'source'].includes(imageMode))
+          throw error('Choose which product images to keep.');
+        const keeperQuantity = Number(result.keeper.quantity),
+          sourceQuantity = Number(result.source.quantity);
+        const quantity =
+          input.stockMode === 'sum'
+            ? keeperQuantity + sourceQuantity
+            : input.stockMode === 'source'
+              ? sourceQuantity
+              : input.stockMode === 'custom'
+                ? input.quantity
+                : keeperQuantity;
+        if (!Number.isSafeInteger(quantity) || quantity < 0 || quantity > 2147483647)
+          throw error('Final stock must be a nonnegative whole number within the stock limit.');
+        const sellingPrice =
+          input.priceMode === 'source'
+            ? result.sourceValues.sellingPrice
+            : input.priceMode === 'custom'
+              ? input.sellingPrice
+              : result.keeperValues.sellingPrice;
+        if (
+          sellingPrice != null &&
+          (typeof sellingPrice !== 'number' ||
+            !Number.isFinite(sellingPrice) ||
+            sellingPrice < 0 ||
+            sellingPrice > 999999999999)
+        )
+          throw error('Final selling price must be a valid nonnegative number.');
+        if (input.priceMode !== 'keep' && sellingPrice == null)
+          throw error('Enter a selling price or choose a product with a price set.');
+        if (input.priceMode !== 'keep' && !result.priceField)
+          throw error('Selling price metadata definition is missing.');
+        // Preserve the keeper's identity and business-field choices; only fill absent metadata.
+        const meta = { ...result.keeperValues.meta };
+        for (const [key, value] of Object.entries(result.sourceValues.meta))
+          if (!present(meta[key])) meta[key] = value;
+        if (result.priceField) {
+          if (sellingPrice == null) delete meta[result.priceField.id];
+          else meta[result.priceField.id] = Math.round(sellingPrice * 100) / 100;
         }
-      await ProductKeyword.destroy({
-        where: { productId: input.sourceId },
-        transaction,
-      });
-      await result.keeper.update({ meta, images, name: name.trim(), description }, { transaction });
-      await transferStock(input.sourceId, input.keeperId, quantity, userId, transaction);
-      // Stock synchronization updates through another model instance; audit the saved balance.
-      await result.keeper.reload({ transaction });
-      const history = await InventoryHistory.create(
-        {
-          productId: input.keeperId,
-          change: quantity - keeperQuantity,
-          quantityAfter: quantity,
-          action: 'correction',
-          userId,
-          message: `Merged ${result.source.name} (${input.sourceId}) into ${result.keeper.name}. Stock mode: ${input.stockMode}; old stocks ${keeperQuantity} and ${sourceQuantity}; final stock ${quantity}. Transferred history retains original balances. ${String(input.note || '').slice(0, 2000)}`,
-        },
-        { transaction },
-      );
-      const audit = await ActivityLog.create(
-        {
-          userId,
-          contextTag: 'CATALOG',
-          subContext: 'PRODUCT',
-          action: 'PRODUCTS_MERGED',
-          entityId: input.keeperId,
-          entityName: result.keeper.name,
-          severity: 'warning',
-          description: `Merged ${input.sourceId} into ${input.keeperId}`,
-          oldValues: { keeper: result.keeperData, source: result.sourceData },
-          newValues: result.keeper.toJSON(),
-          metadata: {
-            stockMode: input.stockMode,
-            priceMode: input.priceMode,
-            imageMode,
-            historyRecordId: history.id,
-            movedReferences: result.references,
-            transferredRecords: result.rows.map((row) => ({
-              model: row.model.name,
-              primaryKey: Object.fromEntries(
-                row.model.primaryKeyAttributes.map((key) => [key, row.before[key]]),
-              ),
-            })),
-            originalKeywords: result.keywords,
-            note: String(input.note || '').slice(0, 2000),
+        for (const key of ['sellingPrice', 'selling_price'])
+          if (Object.hasOwn(meta, key)) {
+            if (sellingPrice == null) delete meta[key];
+            else meta[key] = Math.round(sellingPrice * 100) / 100;
+          }
+        const keeperImages = json(result.keeper.images, [], 'Kept product images'),
+          sourceImages = json(result.source.images, [], 'Removed product images');
+        if (!Array.isArray(keeperImages) || !Array.isArray(sourceImages))
+          throw error('Product images must be valid arrays.');
+        const images = [
+          ...new Map(
+            (imageMode === 'keep'
+              ? keeperImages
+              : imageMode === 'source'
+                ? sourceImages
+                : [...keeperImages, ...sourceImages]
+            ).map((image) => [hash(image), image]),
+          ).values(),
+        ];
+        const mergedCounts = [];
+        for (const row of result.rows) {
+          if (stockTransferModels.has(row.model.name)) continue;
+          const { target, before } = row;
+          if (!target) {
+            await row.instance.update(row.changes, { transaction, silent: true });
+            continue;
+          }
+          mergedCounts.push({ source: before, keeper: target.toJSON() });
+          await target.update(
+            {
+              systemQty: Number(target.systemQty) + Number(before.systemQty),
+              countedQty:
+                target.countedQty == null || before.countedQty == null
+                  ? null
+                  : Number(target.countedQty) + Number(before.countedQty),
+            },
+            { transaction, silent: true },
+          );
+          await row.instance.destroy({ transaction });
+        }
+        const keeperKeywords = new Set(
+          result.keywords
+            .filter((row) => row.productId === input.keeperId)
+            .map((row) => row.keywordId),
+        );
+        for (const keyword of result.keywords.filter((row) => row.productId === input.sourceId))
+          if (!keeperKeywords.has(keyword.keywordId)) {
+            await ProductKeyword.create(
+              { productId: input.keeperId, keywordId: keyword.keywordId },
+              { transaction },
+            );
+            keeperKeywords.add(keyword.keywordId);
+          }
+        await ProductKeyword.destroy({
+          where: { productId: input.sourceId },
+          transaction,
+        });
+        await result.keeper.update(
+          {
+            meta,
+            images,
+            name: name.trim(),
+            description,
+            ...(result.promote ? { masterProductId: null, isMaster: true } : {}),
           },
-        },
-        { transaction },
-      );
-      // Foreign keys remain enabled. Unexpected constraints roll back the entire merge.
-      await result.source.destroy({ transaction });
-      return {
-        message: 'Products merged successfully.',
-        keeperId: input.keeperId,
-        removedProductId: input.sourceId,
-        quantity,
-        sellingPrice,
-        auditId: audit.activityLogId,
-        historyRecordsTransferred: result.rows.filter((row) => row.model === InventoryHistory)
-          .length,
-      };
-    });
+          { transaction },
+        );
+        if (result.childIds.length) {
+          await Product.update(
+            { masterProductId: input.keeperId },
+            {
+              where: { productId: { [Op.in]: result.childIds } },
+              transaction,
+            },
+          );
+        }
+        await transferStock(input.sourceId, input.keeperId, quantity, userId, transaction);
+        // Stock synchronization updates through another model instance; audit the saved balance.
+        await result.keeper.reload({ transaction });
+        const history = await InventoryHistory.create(
+          {
+            productId: input.keeperId,
+            change: quantity - keeperQuantity,
+            quantityAfter: quantity,
+            action: 'correction',
+            userId,
+            message: `Merged ${result.source.name} (${input.sourceId}) into ${result.keeper.name}. Stock mode: ${input.stockMode}; old stocks ${keeperQuantity} and ${sourceQuantity}; final stock ${quantity}. Transferred history retains original balances. ${String(input.note || '').slice(0, 2000)}`,
+          },
+          { transaction },
+        );
+        const audit = await ActivityLog.create(
+          {
+            userId,
+            contextTag: 'CATALOG',
+            subContext: 'PRODUCT',
+            action: 'PRODUCTS_MERGED',
+            entityId: input.keeperId,
+            entityName: result.keeper.name,
+            severity: 'warning',
+            description: `Merged ${input.sourceId} into ${input.keeperId}`,
+            oldValues: { keeper: result.keeperData, source: result.sourceData },
+            newValues: result.keeper.toJSON(),
+            metadata: {
+              stockMode: input.stockMode,
+              priceMode: input.priceMode,
+              imageMode,
+              historyRecordId: history.id,
+              reparentedProductIds: result.childIds,
+              mergedCounts,
+              movedReferences: result.references,
+              mongoTransfers: result.mongoReferences.map(({ model, updates }) => ({
+                model,
+                documents: updates.map(({ before, set }) => ({
+                  id: String(before._id),
+                  paths: Object.keys(set),
+                })),
+              })),
+              transferredRecords: result.rows.map((row) => ({
+                model: row.model.name,
+                primaryKey: Object.fromEntries(
+                  row.model.primaryKeyAttributes.map((key) => [key, row.before[key]]),
+                ),
+              })),
+              originalKeywords: result.keywords,
+              note: String(input.note || '').slice(0, 2000),
+            },
+          },
+          { transaction },
+        );
+        // JSON snapshots have no foreign keys. Check persisted rows inside the
+        // transaction before accepting the transfer or deleting the source.
+        await scanDocuments(result.source, input.keeperId, transaction, true);
+        if (
+          (await Product.count({ where: { masterProductId: input.sourceId }, transaction })) ||
+          (await ProductKeyword.count({ where: { productId: input.sourceId }, transaction }))
+        )
+          throw error('Product links changed during the merge. Refresh the preview.', 409);
+        await transferMongoReferences(result.mongoReferences, applied);
+        if ((await inspectMongo(input.sourceId, input.keeperId)).some((group) => group.records))
+          throw error(
+            'New product references appeared during the merge. Refresh the preview.',
+            409,
+          );
+        await result.source.destroy({ transaction });
+        committing = true;
+        return {
+          message: 'Products merged successfully.',
+          keeperId: input.keeperId,
+          removedProductId: input.sourceId,
+          quantity,
+          sellingPrice,
+          auditId: audit.activityLogId,
+          historyRecordsTransferred: result.rows.filter((row) => row.model === InventoryHistory)
+            .length,
+        };
+      });
+    } catch (failure) {
+      // A lost SQL commit acknowledgement must not restore pointers to a deleted product.
+      if (committing && applied.length) {
+        const source = await Product.findByPk(input.sourceId, { useMaster: true }).catch(
+          () => null,
+        );
+        if (!source) {
+          console.error('Verify product merge commit', input.sourceId, input.keeperId, failure);
+          throw error(
+            'SQL commit could not be confirmed. Check the product and merge audit before retrying.',
+            503,
+          );
+        }
+      }
+      if (applied.length) await restoreMongoReferences(applied);
+      throw failure;
+    }
   }
   return { preview, merge };
 }
@@ -556,46 +725,8 @@ async function defaultOnHand(productId, t) {
   return b ? b.onHand : 0;
 }
 
-async function countMongoReferences(sourceId) {
-  const mongoose = require('mongoose');
-  if (mongoose.connection.readyState !== 1)
-    throw error('MongoDB is unavailable. Product reference checks could not complete.', 503);
-  const registry = [
-    ['Cart', require('../cart/models/carts.model'), ['items.productId']],
-    ['OrderItem', require('../orders/models/order-item.model'), ['items.productId']],
-    [
-      'QuotationItem',
-      require('../quotations/models/quotation-item.model'),
-      ['items.productId', 'items.parentProductId', 'items.isOptionFor'],
-    ],
-    [
-      'QuotationVersion',
-      require('../quotations/models/quotation-version.model'),
-      [
-        'quotationItems.productId',
-        'quotationItems.parentProductId',
-        'quotationItems.isOptionFor',
-        'quotationData.products.productId',
-        'quotationData.products.id',
-      ],
-    ],
-    ['PoItem', require('../purchase-order/models/po-item.model'), ['items.productId']],
-    ['FgsItem', require('../purchase-order/models/fgs-item.model'), ['items.productId']],
-  ];
-  const references = [];
-  for (const [model, collection, paths] of registry)
-    references.push({
-      model,
-      records: await collection.collection.countDocuments(
-        { $or: paths.map((path) => ({ [path]: sourceId })) },
-        { maxTimeMS: 10000 },
-      ),
-    });
-  return references;
-}
 module.exports = {
   createProductMergeService,
-  countMongoReferences,
   rewriteProductReferences,
   containsReference,
 };

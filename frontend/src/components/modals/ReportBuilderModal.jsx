@@ -2,9 +2,9 @@ import ModalShell from '../Common/ModalShell';
 import './ReportBuilderModal.styles.css';
 // src/components/inventory/ReportBuilderModal.jsx
 import React, { useState } from 'react';
-import { Input, Table, Button, Space, Typography, Empty, Select } from 'antd';
+import { Table, Button, Space, Typography, Empty, Select } from 'antd';
 import { toast } from 'sonner';
-import { FileTextOutlined, FilePdfOutlined, FileExcelOutlined } from '@ant-design/icons';
+import { FileTextOutlined, FilePdfOutlined, FileExcelOutlined } from '../Common/AppIcons.js';
 
 const { Title, Text } = Typography;
 const { Option } = Select;
@@ -37,7 +37,7 @@ const ReportBuilderModal = ({
 
   const selectedProducts = products.filter((p) => selectedIds.includes(p.productId));
 
-  const generateReport = (format) => {
+  const generateReport = async (format) => {
     const reportData = selectedProducts.map((p) => ({
       Name: p.name || 'Unnamed Product',
       'Product Code': p.product_code || '—',
@@ -50,9 +50,13 @@ const ReportBuilderModal = ({
     }));
 
     const title = `Custom Report - ${new Date().toLocaleDateString('en-IN')}`;
-    format === 'pdf' ? generatePDF(reportData, title) : generateExcel(reportData, title);
-
-    onClose();
+    try {
+      if (format === 'pdf') await generatePDF(reportData, title, 'Selected products');
+      else generateExcel(reportData, title);
+      onClose();
+    } catch {
+      toast.error('Could not generate the report.');
+    }
   };
 
   return (

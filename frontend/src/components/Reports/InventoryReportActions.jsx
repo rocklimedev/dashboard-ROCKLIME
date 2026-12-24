@@ -2,7 +2,7 @@ import './InventoryReportActions.styles.css';
 import { useState } from 'react';
 import { Button, Card, Space } from 'antd';
 import { toast } from 'sonner';
-import { DownloadOutlined, FileTextOutlined } from '@ant-design/icons';
+import { DownloadOutlined, FileTextOutlined } from '../Common/AppIcons.js';
 import ReportBuilderModal from '../modals/ReportBuilderModal';
 import { generatePDF, generateExcel } from '../../utils/helpers';
 

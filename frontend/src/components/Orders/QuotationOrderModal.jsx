@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Alert, Button, Form, Radio, Select, Space, Typography } from 'antd';
-import { PlusOutlined } from '@ant-design/icons';
+import { PlusOutlined } from '../Common/AppIcons.js';
 import { toast } from 'sonner';
 import { useCreateAddressMutation, useGetAllAddressesQuery } from '../../api/addressApi';
 import { useGetCustomerByIdQuery } from '../../api/customerApi';

@@ -2,7 +2,24 @@ import ModalShell from '../../components/Common/ModalShell';
 import './Catalogues.styles.css';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Avatar, Button, Card, Empty, Form, Input, List, Popconfirm, Progress, Segmented, Select, Skeleton, Space, Tag, Typography, Upload } from 'antd';
+import {
+  Avatar,
+  Button,
+  Card,
+  Empty,
+  Form,
+  Input,
+  List,
+  Popconfirm,
+  Progress,
+  Segmented,
+  Select,
+  Skeleton,
+  Space,
+  Tag,
+  Typography,
+  Upload,
+} from 'antd';
 import { toast } from 'sonner';
 import {
   CloudUploadOutlined,
@@ -11,7 +28,7 @@ import {
   FilePdfOutlined,
   InboxOutlined,
   SearchOutlined,
-} from '@ant-design/icons';
+} from '../../components/Common/AppIcons.js';
 import { pdfjs } from '../../utils/pdfjs';
 import {
   catalogueCoverUrl,

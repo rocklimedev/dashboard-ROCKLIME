@@ -9,9 +9,12 @@ export const authApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Auth', 'Users'],
     }),
+    startZohoLogin: builder.mutation({
+      query: () => ({ url: '/auth/login/zoho/start', method: 'POST', body: {} }),
+    }),
     login: builder.mutation({
-      query: (credentials) => ({
-        url: '/auth/login',
+      query: ({ provider, ...credentials }) => ({
+        url: provider === 'zoho' ? '/auth/login/zoho' : '/auth/login',
         method: 'POST',
         body: credentials,
         headers: {
@@ -19,7 +22,7 @@ export const authApi = baseApi.injectEndpoints({
           Authorization: undefined,
         },
       }),
-      invalidatesTags: (result, error) => (result ? ['Auth', 'Users'] : []),
+      invalidatesTags: (result) => (result ? ['Auth', 'Users'] : []),
     }),
     // api/userApi.js  (or authApi.js)
 
@@ -124,6 +127,7 @@ export const {
   useResendVerificationEmailMutation,
   useRegisterMutation,
   useLoginMutation,
+  useStartZohoLoginMutation,
   useValidateTokenQuery,
   useLogoutMutation,
   useForgotPasswordMutation,

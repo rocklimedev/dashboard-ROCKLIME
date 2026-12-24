@@ -17,7 +17,7 @@ function registerPeriod(month) {
 }
 
 async function stockRegister(
-  { month, warehouseId, search, page = 1, limit = 50 },
+  { month, warehouseId, search, direction, sort, page = 1, limit = 50 },
   { exportAll = false } = {},
 ) {
   const { sequelize, Warehouse } = require('../../models');
@@ -59,6 +59,9 @@ async function stockRegister(
     LEFT JOIN customers c ON c.customerId = COALESCE(o.createdFor, q.customerId)
     LEFT JOIN users u ON u.userId = l.userId
     WHERE ${where.join(' AND ')}`;
+  const movement = direction === 'in' ? ' AND l.onHandChange > 0'
+    : direction === 'out' ? ' AND l.onHandChange < 0' : '';
+  const order = sort === 'newest' ? 'DESC' : 'ASC';
   const dbOptions = { replacements, type: QueryTypes.SELECT };
   const [rows, count, warehouse] = await Promise.all([
     sequelize.query(
@@ -66,17 +69,21 @@ async function stockRegister(
         p.name AS productName, p.product_code AS productCode, p.meta, b.brandName AS brand,
         w.name AS warehouse, c.name AS client, ${orderRef} AS orderRef, o.id AS orderId,
         COALESCE(NULLIF(u.name, ''), u.username) AS handledBy
-       ${from}
-       ORDER BY l.createdAt ASC, l.id ASC ${exportAll ? '' : 'LIMIT :limit OFFSET :offset'}`,
+       ${from}${movement}
+       ORDER BY l.createdAt ${order}, l.id ${order} ${exportAll ? '' : 'LIMIT :limit OFFSET :offset'}`,
       dbOptions,
     ),
-    exportAll ? null : sequelize.query(`SELECT COUNT(*) AS total ${from}`, dbOptions),
+    exportAll ? null : sequelize.query(`SELECT COUNT(*) AS total, COUNT(CASE WHEN l.onHandChange > 0 THEN 1 END) AS incoming ${from}`, dbOptions),
     warehouseId ? Warehouse.findByPk(warehouseId, { attributes: ['name', 'code'] }) : null,
   ]);
   if (warehouseId && !warehouse) {
     throw Object.assign(new Error('Godown not found'), { status: 404 });
   }
+  const all = Number(count?.[0]?.total || 0);
+  const incoming = Number(count?.[0]?.incoming || 0);
+  const counts = { all, in: incoming, out: all - incoming };
   return {
+    ...(!exportAll && { counts }),
     month: period.label,
     location: warehouse?.name || 'All godowns',
     sheetNo: `SR-${month.replace('-', '')}${warehouse?.code ? `-${warehouse.code}` : ''}`,
@@ -97,7 +104,7 @@ async function stockRegister(
     pagination: {
       page: pageNum,
       limit: pageSize,
-      total: exportAll ? rows.length : Number(count[0]?.total || 0),
+      total: exportAll ? rows.length : direction === "in" || direction === "out" ? counts[direction] : all,
     },
   };
 }

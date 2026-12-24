@@ -27,15 +27,18 @@ const manualStockChange = (sign) => async (req, res) => {
         },
         { t },
       );
-      if (sign > 0) await stock.allocateBackorders([productId], { t, userId });
+      const reservations = sign > 0
+        ? await stock.reserveIncoming([{ productId, quantity: qty }], { t, userId })
+        : [];
       const product = await Product.findByPk(productId, { transaction: t });
       const totals = (await stock.productStock(productId, { t })).totals;
-      return { posted, product, totals };
+      return { posted, product, totals, reservations };
     });
     res.json({
       message: sign > 0 ? 'Stock added successfully' : 'Stock removed successfully',
       product: result.product,
       stock: result.totals,
+      reservations: result.reservations,
       inventoryHistory: {
         action: sign > 0 ? 'add-stock' : 'remove-stock',
         change: sign * qty,
@@ -228,8 +231,9 @@ exports.bulkInventoryUpdate = async (req, res) => {
       }
     }
 
+    let receipt;
     if (received.length) {
-      await stock.receiveGoods(
+      receipt = await stock.receiveGoods(
         {
           items: received,
           userId: req.user?.userId || null,
@@ -243,6 +247,7 @@ exports.bulkInventoryUpdate = async (req, res) => {
 
     return res.status(200).json({
       message: `Bulk inventory update completed. ${results.successCount} successful, ${results.failedCount} failed.`,
+      reservations: receipt?.reservations || [],
       successCount: results.successCount,
       failedCount: results.failedCount,
       success: results.success,

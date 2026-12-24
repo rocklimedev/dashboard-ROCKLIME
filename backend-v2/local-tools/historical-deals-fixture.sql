@@ -1,0 +1,12 @@
+CREATE TABLE customers(customerId CHAR(36) COLLATE utf8mb4_bin PRIMARY KEY,name VARCHAR(100),mobileNumber VARCHAR(20),email VARCHAR(100),companyName VARCHAR(150),customerType VARCHAR(30));
+CREATE TABLE crm_deals(id CHAR(36) PRIMARY KEY,customerId CHAR(36), title VARCHAR(200), contactName VARCHAR(150),phone VARCHAR(20),email VARCHAR(150),company VARCHAR(150),customerType VARCHAR(30),source VARCHAR(60),stage VARCHAR(20),quotationId CHAR(36),orderId CHAR(36),createdAt DATETIME,stageEnteredAt DATETIME,updatedAt DATETIME);
+CREATE TABLE quotations(quotationId CHAR(36) COLLATE utf8mb4_bin PRIMARY KEY, customerId CHAR(36) COLLATE utf8mb4_bin, dealId CHAR(36), createdAt DATETIME DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE orders(id CHAR(36) COLLATE utf8mb4_bin PRIMARY KEY, createdFor CHAR(36) COLLATE utf8mb4_bin,quotationId CHAR(36) COLLATE utf8mb4_bin,dealId CHAR(36),createdAt DATETIME DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE tax_invoices(orderId CHAR(36),customerId CHAR(36));
+CREATE TABLE order_dispatches(orderId CHAR(36),quotationId CHAR(36));
+INSERT INTO customers(customerId,name) VALUES ('a','Same'),('b','Same'),('c','Chris'),('d','Dan'),('e','Eve'),('f','Fay'),('g','Gil'),('h','Henry'),('i','Ida');
+INSERT INTO crm_deals(id,customerId,title) VALUES ('old','c','Preserve'),('d1','d','D1'),('d2','d','D2');
+INSERT INTO quotations(quotationId,customerId) VALUES ('qa','a'),('qa2','a'),('qb','b'),('qc','c'),('qd','d');
+INSERT INTO orders(id,createdFor,quotationId) VALUES ('oa','a','qa'),('oc','c','qc'),('oe','e','qa'),('of','f',NULL),('og','g',NULL),('oh','h',NULL);
+INSERT INTO tax_invoices VALUES ('of','b');
+INSERT INTO order_dispatches VALUES ('og','qb');

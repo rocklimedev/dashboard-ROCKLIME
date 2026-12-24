@@ -26,7 +26,7 @@ import {
   ClockCircleOutlined,
   HeartOutlined,
   UserOutlined,
-} from '@ant-design/icons';
+} from '../../components/Common/AppIcons.js';
 import moment from 'moment';
 
 const { Title, Text } = Typography;

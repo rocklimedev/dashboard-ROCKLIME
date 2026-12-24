@@ -114,7 +114,8 @@
 /* ---------- app switcher (header) ---------- */
 .app-switcher {
   display: grid;
-  grid-template-columns: repeat(3, 96px);
+  grid-template-columns: repeat(3, minmax(0, 96px));
+  max-width: calc(100vw - 24px);
   gap: 4px;
   padding: 8px;
 }

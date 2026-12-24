@@ -1,3 +1,4 @@
+const { readChange, applyChange } = require('./gate-pass-changes');
 const path = require('path');
 const PDFDocument = require('pdfkit');
 const QRCode = require('qrcode');
@@ -98,29 +99,34 @@ async function dispatchGatePassData(dispatchId, existingDispatch) {
   };
 }
 
-async function getGatePass(id) {
+async function getGatePass(id, { original = false } = {}) {
   const { getManualPass } = require('./manual-gate-pass');
   if (id.startsWith('manual-')) return getManualPass(id.slice(7));
   const { dispatch, lines, invoiceNo, ...context } = await dispatchGatePassData(id);
-  return {
-    ...gatePassMovement(dispatch, context),
-    id,
-    source: 'dispatch',
-    orderId: dispatch.orderId,
-    quotationId: dispatch.quotationId,
-    status: dispatch.status,
-    deliveredAt: dispatch.deliveredAt,
-    receivedBy: dispatch.receivedBy,
-    lrNumber: dispatch.lrNumber || dispatch.trackingNumber,
-    ewayBillNo: dispatch.ewayBillNo,
-    invoiceNo,
-    remarks: dispatch.remarks,
-    items: lines,
-    totalQuantity: Number(dispatch.totalQuantity) || 0,
-    printLink: gatePassLink(dispatch),
-    uploaded: dispatch.gatePassLink && !dispatch.gatePassLink.includes('/public/gp/')
-      ? dispatch.gatePassLink : null,
-  };
+  return applyChange(
+    {
+      ...gatePassMovement(dispatch, context),
+      id,
+      source: 'dispatch',
+      orderId: dispatch.orderId,
+      quotationId: dispatch.quotationId,
+      status: dispatch.status,
+      deliveredAt: dispatch.deliveredAt,
+      receivedBy: dispatch.receivedBy,
+      lrNumber: dispatch.lrNumber || dispatch.trackingNumber,
+      ewayBillNo: dispatch.ewayBillNo,
+      invoiceNo,
+      remarks: dispatch.remarks,
+      items: lines,
+      totalQuantity: Number(dispatch.totalQuantity) || 0,
+      printLink: gatePassLink(dispatch),
+      uploaded:
+        dispatch.gatePassLink && !dispatch.gatePassLink.includes('/public/gp/')
+          ? dispatch.gatePassLink
+          : null,
+    },
+    original ? null : await readChange(id),
+  );
 }
 
 async function buildGatePass(id, source) {
@@ -138,6 +144,12 @@ async function buildGatePass(id, source) {
       lines: data.items,
       link: data.printLink,
     });
+  }
+  const change = await readChange(id);
+  if (change) {
+    data.movement = applyChange(gatePassMovement(data.dispatch, data), change);
+    data.lines = data.movement.items;
+    data.dispatch = { ...data.dispatch, ...data.movement };
   }
   return renderGatePass({ company, ...data, link: gatePassLink(data.dispatch) });
 }

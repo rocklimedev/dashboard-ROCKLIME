@@ -1,8 +1,8 @@
 import './CategoryManagement.styles.css';
 // src/pages/categories/CategoryManagement.jsx
 import React, { useState, useMemo } from 'react';
-import { EditOutlined, DeleteOutlined, MoreOutlined } from '@ant-design/icons';
-import { Dropdown, Menu, Button, Tooltip, Tabs, Input } from 'antd';
+import { EditOutlined, DeleteOutlined } from '../../components/Common/AppIcons.js';
+import { Button, Tooltip, Tabs, Input } from 'antd';
 import { toast } from 'sonner';
 
 import { useSearchParams } from 'react-router-dom';
@@ -231,7 +231,7 @@ const CategoryManagement = () => {
           {/* Tables */}
           {currentTab === 'parent' && (
             <div className="table-responsive">
-              <table className="table table-hover align-middle">
+              <table className="erp-list-table table table-hover align-middle">
                 <thead className="table-light">
                   <tr>
                     <th>Parent Category Name</th>
@@ -252,21 +252,15 @@ const CategoryManagement = () => {
                             onClick={() => openModal('parent', item)}
                           />
                         </Tooltip>
-                        <Dropdown
-                          overlay={
-                            <Menu>
-                              <Menu.Item danger onClick={() => openDeleteModal('parent', item.id)}>
-                                <DeleteOutlined /> Delete
-                              </Menu.Item>
-                            </Menu>
-                          }
-                          trigger={['click']}
-                        >
-                          <Button
-                            type="text"
-                            icon={<MoreOutlined className="fv2-categorymanagement-372898b1b4" />}
-                          />
-                        </Dropdown>
+                        <Button
+                          type="text"
+                          danger
+                          size="small"
+                          title="Delete"
+                          aria-label="Delete"
+                          icon={<DeleteOutlined />}
+                          onClick={() => openDeleteModal('parent', item.id)}
+                        />
                       </td>
                     </tr>
                   ))}
@@ -277,7 +271,7 @@ const CategoryManagement = () => {
 
           {currentTab === 'category' && (
             <div className="table-responsive">
-              <table className="table table-hover align-middle">
+              <table className="erp-list-table table table-hover align-middle">
                 <thead className="table-light">
                   <tr>
                     <th>Category Name</th>
@@ -300,24 +294,15 @@ const CategoryManagement = () => {
                             onClick={() => openModal('category', item)}
                           />
                         </Tooltip>
-                        <Dropdown
-                          overlay={
-                            <Menu>
-                              <Menu.Item
-                                danger
-                                onClick={() => openDeleteModal('category', item.categoryId)}
-                              >
-                                <DeleteOutlined /> Delete
-                              </Menu.Item>
-                            </Menu>
-                          }
-                          trigger={['click']}
-                        >
-                          <Button
-                            type="text"
-                            icon={<MoreOutlined className="fv2-categorymanagement-372898b1b4" />}
-                          />
-                        </Dropdown>
+                        <Button
+                          type="text"
+                          danger
+                          size="small"
+                          title="Delete"
+                          aria-label="Delete"
+                          icon={<DeleteOutlined />}
+                          onClick={() => openDeleteModal('category', item.categoryId)}
+                        />
                       </td>
                     </tr>
                   ))}
@@ -328,7 +313,7 @@ const CategoryManagement = () => {
 
           {currentTab === 'keyword' && (
             <div className="table-responsive">
-              <table className="table table-hover align-middle">
+              <table className="erp-list-table table table-hover align-middle">
                 <thead className="table-light">
                   <tr>
                     <th>Keyword</th>
@@ -353,21 +338,15 @@ const CategoryManagement = () => {
                             onClick={() => openModal('keyword', item)}
                           />
                         </Tooltip>
-                        <Dropdown
-                          overlay={
-                            <Menu>
-                              <Menu.Item danger onClick={() => openDeleteModal('keyword', item.id)}>
-                                <DeleteOutlined /> Delete
-                              </Menu.Item>
-                            </Menu>
-                          }
-                          trigger={['click']}
-                        >
-                          <Button
-                            type="text"
-                            icon={<MoreOutlined className="fv2-categorymanagement-372898b1b4" />}
-                          />
-                        </Dropdown>
+                        <Button
+                          type="text"
+                          danger
+                          size="small"
+                          title="Delete"
+                          aria-label="Delete"
+                          icon={<DeleteOutlined />}
+                          onClick={() => openDeleteModal('keyword', item.id)}
+                        />
                       </td>
                     </tr>
                   ))}

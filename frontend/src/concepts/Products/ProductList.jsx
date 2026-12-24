@@ -1,11 +1,12 @@
+import { recordProps } from '../../components/Common/recordProps';
 import ListToolbar from '../../components/Common/ListToolbar';
 import ListPagination from '../../components/Common/ListPagination';
 import Loader from '../../components/Common/Loader';
 import './ProductList.styles.css';
 import React, { useMemo, useState, useEffect } from 'react';
-import { useParams, Link, useSearchParams } from 'react-router-dom';
+import { useParams, Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { Input, Empty, Table, Button, Tooltip, Dropdown, Menu } from 'antd';
-import { ShoppingCartOutlined, MoreOutlined } from '@ant-design/icons';
+import { ShoppingCartOutlined, MoreOutlined } from '../../components/Common/AppIcons.js';
 import {
   useGetAllProductsQuery,
   useGetAllProductsByCategoryQuery,
@@ -49,6 +50,7 @@ const BRANDS_WITH_SIZE_FILTER = [
 ];
 
 const ProductsList = () => {
+  const navigate = useNavigate();
   const { id, bpcId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -440,9 +442,6 @@ const ProductsList = () => {
 
   const menu = (product) => (
     <Menu>
-      <Menu.Item key="view">
-        <Link to={`/product/${product.productId}`}>View</Link>
-      </Menu.Item>
       <PermissionGate api="edit" module="products">
         <Menu.Item key="edit">
           <Link to={`/product/${product.productId}/edit`}>Edit</Link>
@@ -518,19 +517,19 @@ const ProductsList = () => {
   const breadcrumbItems = isBrandView
     ? [
         { label: 'Home', url: '/' },
-        { label: 'Brands', url: '/category-selector' },
+        { label: 'Brands', url: '/catalogue' },
         { label: pageTitle },
       ]
     : isBpcView
       ? [
           { label: 'Home', url: '/' },
-          { label: 'Categories', url: '/category-selector' },
+          { label: 'Categories', url: '/catalogue' },
           { label: pageTitle },
         ]
       : isCategoryView
         ? [
             { label: 'Home', url: '/' },
-            { label: 'Categories', url: '/category-selector' },
+            { label: 'Categories', url: '/catalogue' },
             { label: pageTitle },
           ]
         : [{ label: 'Home', url: '/' }, { label: 'Products' }];
@@ -675,6 +674,9 @@ const ProductsList = () => {
               </div>
             ) : (
               <Table
+                onRow={(record) => recordProps(() => navigate('/product/' + record.productId))}
+                className="erp-list-table"
+                scroll={{ x: 'max-content' }}
                 columns={columns}
                 dataSource={processedProducts}
                 rowKey="productId"

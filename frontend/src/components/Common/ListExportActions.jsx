@@ -1,6 +1,6 @@
 import { Button, Dropdown } from 'antd';
 import { toast } from 'sonner';
-import { DownloadOutlined } from '@ant-design/icons';
+import { DownloadOutlined } from './AppIcons.js';
 
 /** Export only the explicitly projected rows supplied by a screen, never raw API records. */
 export default function ListExportActions({

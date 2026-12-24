@@ -8,7 +8,7 @@ import {
   PhoneOutlined,
   WhatsAppOutlined,
   ClockCircleOutlined,
-} from '@ant-design/icons';
+} from '../../components/Common/AppIcons.js';
 import dayjs from 'dayjs';
 import {
   useGetCrmMetaQuery,

@@ -1,17 +1,9 @@
+const register = require('./credit-note-register');
 // controllers/order-credit-note.controller.js
 
-const {
-  Order,
-  OrderCreditNote,
-  OrderCreditNoteItem,
-  Product,
-  Customer,
-  User,
-  InventoryHistory,
-} = require('../../models');
+const { Order, OrderCreditNote, OrderCreditNoteItem, Product, Customer } = require('../../models');
 
 const { Op } = require('sequelize');
-const { v7: uuidv7 } = require('uuid');
 
 const logActivity = require('../../utils/activityLogger');
 const logOrderActivity = require('./order-activity-logger');
@@ -159,7 +151,15 @@ exports.createOrderCreditNote = async (req, res) => {
     } = req.body;
 
     const remarks = remarksRaw ?? notesLegacy ?? null;
-    let finalCreditNoteNumber = creditNoteNumberRaw || creditNoteNoLegacy;
+    let finalCreditNoteNumber = String(creditNoteNumberRaw || creditNoteNoLegacy || '').trim();
+    if (
+      finalCreditNoteNumber.length > 100 ||
+      String(reason || '').length > 1000 ||
+      String(remarks || '').length > 4000
+    ) {
+      await transaction.rollback();
+      return sendErrorResponse(res, 400, 'Credit note number, reason or remarks are too long');
+    }
 
     const items = parseItems(req.body.items);
 
@@ -177,30 +177,22 @@ exports.createOrderCreditNote = async (req, res) => {
       return sendErrorResponse(res, 400, 'At least one return item is required');
     }
 
-    if (!req.file) {
+    const generate = req.body.documentMode === 'generate';
+    if (!req.file && !generate) {
       await transaction.rollback();
       return sendErrorResponse(res, 400, 'Credit note document is required');
     }
-
-    let creditNoteLink;
-
-    try {
-      creditNoteLink = await uploadCreditNoteFile(req.file);
-    } catch (uploadErr) {
+    const date = req.body.creditNoteDate;
+    if (
+      date &&
+      (!/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+        !Number.isFinite(Date.parse(date)) ||
+        new Date(date).toISOString().slice(0, 10) !== date)
+    ) {
       await transaction.rollback();
-      console.error('Credit note file upload failed:', uploadErr);
-      return sendErrorResponse(
-        res,
-        500,
-        'Failed to upload credit note document',
-        uploadErr.message,
-      );
+      return sendErrorResponse(res, 400, 'Invalid credit note date');
     }
-
-    if (!creditNoteLink) {
-      await transaction.rollback();
-      return sendErrorResponse(res, 500, 'File upload did not return a URL');
-    }
+    const creditNoteDate = date ? new Date(date + 'T12:00:00.000Z') : new Date();
 
     try {
       await transaction.sequelize.query("SET LOCAL lock_timeout = '10s'", {
@@ -235,13 +227,7 @@ exports.createOrderCreditNote = async (req, res) => {
     // ORDER RETURN VALIDATION
     // --------------------------------------------------------
 
-    const allowedStatuses = [
-      'DELIVERED',
-      'PARTIALLY_DISPATCHED',
-      'PARTIALLY_DELIVERED',
-      'RETURNED',
-      'DISPATCHED',
-    ];
+    const allowedStatuses = register.eligible;
 
     if (!allowedStatuses.includes(order.status)) {
       await transaction.rollback();
@@ -288,6 +274,7 @@ exports.createOrderCreditNote = async (req, res) => {
     // --------------------------------------------------------
 
     const orderedQuantityMap = getOrderedQuantityMap(order);
+    const dispatched = await register.dispatched(order.id, transaction);
 
     // --------------------------------------------------------
     // PREVENT DUPLICATE PRODUCT LINES
@@ -317,7 +304,7 @@ exports.createOrderCreditNote = async (req, res) => {
 
       requestedProductIds.add(String(productId));
 
-      if (!Number.isFinite(quantity) || quantity <= 0) {
+      if (!Number.isSafeInteger(quantity) || quantity <= 0) {
         await transaction.rollback();
         return sendErrorResponse(res, 400, `Invalid return quantity for product ${productId}`);
       }
@@ -329,7 +316,10 @@ exports.createOrderCreditNote = async (req, res) => {
 
       const alreadyReturned = Number(returnedQuantityMap[productId] || 0);
       const orderedQuantity = Number(orderedQuantityMap[productId] || 0);
-      const remainingReturnable = orderedQuantity - alreadyReturned;
+      const remainingReturnable = Math.max(
+        0,
+        Math.min(orderedQuantity, dispatched.get(productId) || 0) - alreadyReturned,
+      );
 
       if (quantity > remainingReturnable) {
         await transaction.rollback();
@@ -386,7 +376,12 @@ exports.createOrderCreditNote = async (req, res) => {
 
       validatedItems.push({
         productId,
-        productCode: orderProduct.productCode || product.productCode || null,
+        productCode:
+          orderProduct.productCode ||
+          orderProduct.product_code ||
+          product.product_code ||
+          product.productCode ||
+          null,
         name: orderProduct.name || product.name || 'Unknown Product',
         quantity,
         price,
@@ -409,7 +404,7 @@ exports.createOrderCreditNote = async (req, res) => {
 
     const totalQuantity = validatedItems.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
 
-    if (creditAmount <= 0) {
+    if (!Number.isFinite(creditAmount) || creditAmount <= 0) {
       await transaction.rollback();
       return sendErrorResponse(res, 400, 'Credit note amount must be greater than zero');
     }
@@ -418,12 +413,45 @@ exports.createOrderCreditNote = async (req, res) => {
     // CREATE CREDIT NOTE HEADER
     // --------------------------------------------------------
 
+    let document = req.file;
+    if (generate) {
+      const company = await require('../settings/settings.service').getSetting('company');
+      const pdf = await require('../documents/generate')({
+        typeCode: 'credit_note',
+        note: {
+          number: finalCreditNoteNumber,
+          date: creditNoteDate.toISOString().slice(0, 10),
+          company: company.legalName || company.name,
+          customer: order.customer?.name || order.customer?.companyName || '',
+          orderNo: order.orderNo,
+          items: validatedItems.map(
+            ({ productCode, name, price, quantity, discount, discountType, total }) => ({
+              productCode,
+              name,
+              price,
+              quantity,
+              discount,
+              discountType,
+              total,
+            }),
+          ),
+          total: creditAmount,
+          reason,
+          remarks,
+        },
+      });
+      document = { buffer: Buffer.from(pdf.buffer), originalname: pdf.filename };
+    }
+    const creditNoteLink = await uploadCreditNoteFile(document);
+    if (!creditNoteLink) throw new Error('Credit note storage failed');
+
     const creditNote = await OrderCreditNote.create(
       {
         orderId: order.id,
         orderNo: order.orderNo,
         creditNoteNumber: finalCreditNoteNumber,
         creditNoteLink,
+        creditNoteDate,
         reason: reason || null,
         remarks,
         totalQuantity,
@@ -629,11 +657,18 @@ exports.createOrderCreditNote = async (req, res) => {
   } catch (err) {
     try {
       await transaction.rollback();
-    } catch (_) {}
+    } catch (rollbackError) {
+      console.error('Credit note rollback failed', rollbackError.message);
+    }
 
     console.error('Create Order Credit Note Error:', err);
 
-    return sendErrorResponse(res, 500, 'Failed to create credit note', err.message);
+    return sendErrorResponse(
+      res,
+      err.status || 500,
+      err.status ? err.message : 'Failed to create credit note',
+      err.message,
+    );
   }
 };
 
@@ -665,13 +700,14 @@ exports.getOrderCreditNoteById = async (req, res) => {
       ],
     });
 
-    if (!creditNote) {
+    if (!creditNote || (req.params.orderId && creditNote.orderId !== req.params.orderId)) {
       return sendErrorResponse(res, 404, 'Credit note not found');
     }
 
     return res.status(200).json({
       message: 'Credit note fetched successfully',
       creditNote,
+      invoices: await register.invoices(creditNote.orderId),
     });
   } catch (err) {
     console.error('Get Order Credit Note Error:', err);
@@ -748,7 +784,7 @@ exports.getOrderReturnableItems = async (req, res) => {
       return sendErrorResponse(res, 404, 'Order not found');
     }
 
-    const allowedStatuses = ['DELIVERED', 'PARTIALLY_DELIVERED', 'RETURNED'];
+    const allowedStatuses = register.eligible;
 
     if (!allowedStatuses.includes(order.status)) {
       await transaction.rollback();
@@ -761,6 +797,9 @@ exports.getOrderReturnableItems = async (req, res) => {
 
     const returnedQuantityMap = await getReturnedQuantityMap(order.id, transaction);
 
+    const dispatched = await register.dispatched(orderId, transaction);
+    const ordered = getOrderedQuantityMap(order);
+    const seen = new Set();
     const returnableItems = [];
 
     for (const product of order.products || []) {
@@ -768,15 +807,23 @@ exports.getOrderReturnableItems = async (req, res) => {
 
       if (!productId) continue;
 
-      const orderedQuantity = Number(product.quantity || 0);
+      if (seen.has(productId)) continue;
+      seen.add(productId);
+      const orderedQuantity = ordered[productId];
+      const dispatchedQuantity = dispatched.get(productId) || 0;
       const returnedQuantity = Number(returnedQuantityMap[productId] || 0);
-      const remainingQuantity = Math.max(0, orderedQuantity - returnedQuantity);
+      const remainingQuantity = Math.max(
+        0,
+        Math.min(orderedQuantity, dispatchedQuantity) - returnedQuantity,
+      );
 
       returnableItems.push({
         productId,
         name: product.name || 'Unknown Product',
         imageUrl: product.imageUrl || product.image || null,
+        productCode: product.productCode || product.product_code,
         orderedQuantity,
+        dispatchedQuantity,
         returnedQuantity,
         remainingQuantity,
         price: Number(product.price || 0),
@@ -790,11 +837,15 @@ exports.getOrderReturnableItems = async (req, res) => {
 
     return res.status(200).json({
       message: 'Returnable items fetched successfully',
+      invoices: await register.invoices(orderId),
       order: {
         id: order.id,
         orderNo: order.orderNo,
         status: order.status,
         customer: order.customer?.name || null,
+        customerId: order.createdFor,
+        company: order.customer?.companyName,
+        phone: order.customer?.mobileNumber,
       },
       items: returnableItems,
       canReturn: returnableItems.some((item) => item.returnable),
@@ -802,7 +853,9 @@ exports.getOrderReturnableItems = async (req, res) => {
   } catch (err) {
     try {
       await transaction.rollback();
-    } catch (_) {}
+    } catch (rollbackError) {
+      console.error('Credit note rollback failed', rollbackError.message);
+    }
 
     console.error('Get Returnable Order Items Error:', err);
 
@@ -836,7 +889,7 @@ exports.cancelOrderCreditNote = async (req, res) => {
       lock: transaction.LOCK.UPDATE,
     });
 
-    if (!creditNote) {
+    if (!creditNote || (req.params.orderId && creditNote.orderId !== req.params.orderId)) {
       await transaction.rollback();
       return sendErrorResponse(res, 404, 'Credit note not found');
     }
@@ -894,8 +947,10 @@ exports.cancelOrderCreditNote = async (req, res) => {
         },
         transaction,
       });
-      const good = earlier.reduce((s, l) => s + l.onHandChange, 0) || item.quantityToReduce;
-      const bad = earlier.reduce((s, l) => s + l.damagedChange, 0);
+      const good = earlier.length
+        ? earlier.reduce((s, l) => s + Number(l.onHandChange), 0)
+        : item.quantityToReduce;
+      const bad = earlier.reduce((s, l) => s + Number(l.damagedChange), 0);
       try {
         await stock.returnOut(
           {
@@ -946,8 +1001,20 @@ exports.cancelOrderCreditNote = async (req, res) => {
 
     if (fullyReturned) {
       order.status = 'RETURNED';
-    } else {
-      order.status = 'DELIVERED';
+    } else if (oldStatus === 'RETURNED' || oldStatus === 'PARTIALLY_DELIVERED') {
+      const { OrderDispatch } = require('../../models');
+      const pending = await OrderDispatch.count({
+        where: { orderId: order.id, status: 'DISPATCHED' },
+        transaction,
+      });
+      const delivered = await OrderDispatch.count({
+        where: { orderId: order.id, status: 'DELIVERED' },
+        transaction,
+      });
+      if (pending && !delivered) order.status = 'DISPATCHED';
+      else if (pending || Object.values(returnedQuantityMap).some((qty) => qty > 0))
+        order.status = 'PARTIALLY_DELIVERED';
+      else order.status = 'DELIVERED';
     }
 
     await order.save({
@@ -996,7 +1063,9 @@ exports.cancelOrderCreditNote = async (req, res) => {
   } catch (err) {
     try {
       await transaction.rollback();
-    } catch (_) {}
+    } catch (rollbackError) {
+      console.error('Credit note rollback failed', rollbackError.message);
+    }
 
     console.error('Cancel Order Credit Note Error:', err);
 
@@ -1033,7 +1102,7 @@ exports.updateCreditNote = async (req, res) => {
       lock: transaction.LOCK.UPDATE,
     });
 
-    if (!creditNote) {
+    if (!creditNote || (req.params.orderId && creditNote.orderId !== req.params.orderId)) {
       await transaction.rollback();
       return sendErrorResponse(res, 404, 'Credit note not found for this order');
     }
@@ -1149,7 +1218,9 @@ exports.updateCreditNote = async (req, res) => {
   } catch (err) {
     try {
       await transaction.rollback();
-    } catch (_) {}
+    } catch (rollbackError) {
+      console.error('Credit note rollback failed', rollbackError.message);
+    }
 
     console.error('Update Credit Note Error:', err);
 
@@ -1175,7 +1246,7 @@ exports.uploadCreditNoteDocument = async (req, res) => {
       },
     });
 
-    if (!creditNote) {
+    if (!creditNote || (req.params.orderId && creditNote.orderId !== req.params.orderId)) {
       return sendErrorResponse(res, 404, 'Credit note not found for this order');
     }
 

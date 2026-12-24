@@ -1,3 +1,15 @@
+// Only catalogue classification identifies a tile. Adhesives and tools also mention tiles.
+export function isTileProduct(product, categories = []) {
+  if (!product) return false;
+  const id = product.brand_parentcategoriesId;
+  const parent = product.brand_parentcategories;
+  const category =
+    parent?.slug || parent?.name ? parent : id && categories?.find((c) => c.id === id);
+  if (id && !category) return false;
+  const type = category?.slug || category?.name || product.productType;
+  return /^tiles?$/i.test(String(type || '').trim());
+}
+
 // Tile area → boxes maths, shared by the cart calculator and its check.
 export function coverageFromProduct(product) {
   const m = (product?.metaDetails || []).find(

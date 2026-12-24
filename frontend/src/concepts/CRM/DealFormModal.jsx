@@ -3,7 +3,7 @@ import './DealFormModal.styles.css';
 import { useEffect } from 'react';
 import { Col, DatePicker, Form, Input, Row, Segmented, Select } from 'antd';
 import { toast } from 'sonner';
-import { PhoneOutlined, UserOutlined } from '@ant-design/icons';
+import { PhoneOutlined, UserOutlined } from '../../components/Common/AppIcons.js';
 import dayjs from 'dayjs';
 import { useCreateDealMutation, useGetCrmMetaQuery, useUpdateDealMutation } from '../../api/crmApi';
 import { parseRupees } from './crmUtils';

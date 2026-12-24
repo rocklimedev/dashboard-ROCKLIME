@@ -2,7 +2,18 @@ import Loader from '../Common/Loader';
 import './CliqDrawer.styles.css';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Alert, Avatar, Badge, Button, Drawer, Empty, Input, Segmented, Space, Tooltip } from 'antd';
+import {
+  Alert,
+  Avatar,
+  Badge,
+  Button,
+  Drawer,
+  Empty,
+  Input,
+  Segmented,
+  Space,
+  Tooltip,
+} from 'antd';
 import { toast } from 'sonner';
 import {
   ArrowLeftOutlined,
@@ -17,7 +28,7 @@ import {
   AppstoreOutlined,
   ReloadOutlined,
   ExportOutlined,
-} from '@ant-design/icons';
+} from '../Common/AppIcons.js';
 import {
   useGetCliqStatusQuery,
   useGetCliqChatsQuery,
@@ -26,7 +37,16 @@ import {
   useGetCliqMessagesQuery,
   useSendCliqMessageMutation,
 } from '../../api/cliqApi';
-import { chatId, chatName, initials, preview, rows, unread } from './cliqHelpers';
+import {
+  chatId,
+  chatName,
+  initials,
+  preview,
+  rows,
+  unread,
+  cliqViewer,
+  isOutgoing,
+} from './cliqHelpers';
 import './cliq.css';
 
 const sections = [
@@ -36,7 +56,7 @@ const sections = [
   { key: 'people', label: 'People', icon: <TeamOutlined /> },
 ];
 
-function Conversation({ conversation, onBack }) {
+function Conversation({ conversation, onBack, viewer }) {
   const id = chatId(conversation);
   const { data, isFetching, error, refetch } = useGetCliqMessagesQuery(id, {
     pollingInterval: 15000,
@@ -89,26 +109,39 @@ function Conversation({ conversation, onBack }) {
             <Empty description="No messages yet" />
           )
         ) : (
-          messages.map((item, index) => (
-            <article className="cliq-message" key={item.id || index}>
-              <strong>{item.sender?.name || item.sender_name || 'Message'}</strong>
-              <p>
-                {item.content?.text ||
-                  item.text ||
-                  `[${item.type || 'Attachment'}] Open in Cliq to view this content.`}
-              </p>
-              {item.time && (
-                <time>
-                  {new Date(item.time).toLocaleString('en-IN', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    day: 'numeric',
-                    month: 'short',
-                  })}
-                </time>
-              )}
-            </article>
-          ))
+          messages.map((item, index) => {
+            const mine = isOutgoing(item, viewer);
+            return (
+              <article
+                className={mine ? 'cliq-message is-mine' : 'cliq-message'}
+                key={item.id || item.message_id || index}
+              >
+                <strong>
+                  {mine
+                    ? 'You'
+                    : item.sender?.name ||
+                      item.from?.name ||
+                      item.sender_name ||
+                      chatName(conversation)}
+                </strong>
+                <p>
+                  {item.content?.text ||
+                    item.text ||
+                    `[${item.type || 'Attachment'}] Open in Cliq to view this content.`}
+                </p>
+                {(item.time || item.created_time) && (
+                  <time>
+                    {new Date(item.time || item.created_time).toLocaleString('en-IN', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                      day: 'numeric',
+                      month: 'short',
+                    })}
+                  </time>
+                )}
+              </article>
+            );
+          })
         )}
         <div ref={end} />
       </div>
@@ -140,7 +173,7 @@ function Conversation({ conversation, onBack }) {
   );
 }
 
-export default function CliqDrawer({ open, onClose, userId }) {
+export default function CliqDrawer({ open, onClose, userId, email }) {
   const [section, setSection] = useState('chats'),
     [filter, setFilter] = useState('Recent'),
     [search, setSearch] = useState(''),
@@ -159,7 +192,9 @@ export default function CliqDrawer({ open, onClose, userId }) {
     pollingInterval: active && ['chats', 'pins'].includes(section) ? 30000 : 0,
   });
   const channels = useGetCliqChannelsQuery(undefined, { skip: !active || section !== 'channels' });
-  const people = useGetCliqPeopleQuery(undefined, { skip: !active || section !== 'people' });
+  const people = useGetCliqPeopleQuery(undefined, {
+    skip: !active || (!selected && section !== 'people'),
+  });
   useEffect(() => {
     if (!open) return;
     const focus = (event) => {
@@ -191,11 +226,13 @@ export default function CliqDrawer({ open, onClose, userId }) {
   return (
     <Drawer
       className="cliq-drawer"
+      rootClassName="cliq-widget"
+      mask={false}
       title={null}
       closable={false}
       open={open}
       onClose={onClose}
-      width={expanded ? 'min(760px, 100vw)' : 'min(380px, 100vw)'}
+      width={expanded ? 'min(520px, 100vw - 32px)' : 'min(350px, 100vw - 32px)'}
       styles={{
         body: { padding: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' },
       }}
@@ -258,6 +295,7 @@ export default function CliqDrawer({ open, onClose, userId }) {
         <Conversation
           key={chatId(selected)}
           conversation={selected}
+          viewer={cliqViewer(rows(people.data, 'users'), email)}
           onBack={() => setSelected(null)}
         />
       ) : (
@@ -371,24 +409,26 @@ export default function CliqDrawer({ open, onClose, userId }) {
           </Tooltip>
         </>
       )}
-      <nav className="cliq-bottom" aria-label="Cliq sections">
-        {sections.map((item) => (
-          <button
-            type="button"
-            key={item.key}
-            className={section === item.key && !selected ? 'is-active' : ''}
-            onClick={() => {
-              setSection(item.key);
-              setSelected(null);
-              setSearch('');
-            }}
-            aria-pressed={section === item.key && !selected}
-          >
-            {item.icon}
-            <span>{item.label}</span>
-          </button>
-        ))}
-      </nav>
+      {!selected && (
+        <nav className="cliq-bottom" aria-label="Cliq sections">
+          {sections.map((item) => (
+            <button
+              type="button"
+              key={item.key}
+              className={section === item.key && !selected ? 'is-active' : ''}
+              onClick={() => {
+                setSection(item.key);
+                setSelected(null);
+                setSearch('');
+              }}
+              aria-pressed={section === item.key && !selected}
+            >
+              {item.icon}
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </nav>
+      )}
     </Drawer>
   );
 }

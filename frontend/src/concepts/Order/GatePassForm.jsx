@@ -15,11 +15,12 @@ import {
   Space,
   Spin,
 } from 'antd';
-import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, DeleteOutlined, PlusOutlined } from '../../components/Common/AppIcons.js';
 import dayjs from 'dayjs';
 import { useGetGatePassQuery, useSaveGatePassMutation } from '../../api/orderApi';
 import useCan from '../../utils/useCan';
-import GatePassLayout from './GatePassLayout';
+import GatePassSource from './GatePassSource';
+import PageHeader from '../../components/Common/PageHeader';
 
 const listPath = '/orders/gate-passes';
 const fields = [
@@ -38,21 +39,19 @@ const required = [{ required: true, whitespace: true, message: 'Enter a value' }
 const dateFields = ['timeOut', 'expectedReturn', 'actualReturn'];
 
 function initialValues(pass) {
-  if (!pass) return { type: 'NON_RETURNABLE', timeOut: dayjs(), items: [{ unit: 'pcs' }] };
   return {
-    ...Object.fromEntries(fields.map(([key]) => [key, pass[key]])),
+    ...Object.fromEntries(fields.map(([key]) => [key, pass[key] ?? ''])),
     ...Object.fromEntries(dateFields.map((key) => [key, pass[key] ? dayjs(pass[key]) : null])),
     type: pass.type,
-    remarks: pass.remarks,
+    remarks: pass.remarks ?? '',
     items: pass.items,
   };
 }
 
-function PassEditor({ id, pass }) {
+function PassEditor({ id, pass, save, isLoading }) {
   const navigate = useNavigate();
   const [form] = Form.useForm();
   const type = Form.useWatch('type', form);
-  const [save, { isLoading }] = useSaveGatePassMutation();
   const [error, setError] = useState('');
   const cancelPath = id ? `${listPath}/${id}` : listPath;
 
@@ -60,6 +59,7 @@ function PassEditor({ id, pass }) {
     setError('');
     const body = {
       ...values,
+      ...(!id ? { orderId: pass.orderId, dispatchId: pass.id } : {}),
       timeOut: values.timeOut.toISOString(),
       expectedReturn:
         values.type === 'RETURNABLE' ? values.expectedReturn?.toISOString() || null : null,
@@ -68,7 +68,7 @@ function PassEditor({ id, pass }) {
     };
     try {
       const saved = await save({ id, body }).unwrap();
-      navigate(`${listPath}/manual-${saved.id}`, { replace: true });
+      navigate(`${listPath}/${id || 'manual-' + saved.id}`, { replace: true });
     } catch (requestError) {
       setError(requestError.data?.message || 'Could not save the gate pass');
     }
@@ -199,12 +199,14 @@ function PassEditor({ id, pass }) {
             )}
           </Form.List>
         </Card>
-        <Space>
+        <div className="gate-pass-actions">
+          <Link to={cancelPath}>
+            <Button disabled={isLoading}>Cancel</Button>
+          </Link>
           <Button type="primary" htmlType="submit" loading={isLoading}>
             Save gate pass
           </Button>
-          <Link to={cancelPath}>Cancel</Link>
-        </Space>
+        </div>
       </Space>
     </Form>
   );
@@ -213,6 +215,7 @@ function PassEditor({ id, pass }) {
 export default function GatePassForm() {
   const { id } = useParams();
   const can = useCan();
+  const [save, { isLoading }] = useSaveGatePassMutation();
   const permitted = can('orders', id ? 'edit' : 'write');
   const {
     currentData: pass,
@@ -221,31 +224,44 @@ export default function GatePassForm() {
   } = useGetGatePassQuery(id, { skip: !id || !permitted });
 
   return (
-    <GatePassLayout
-      title={id ? 'Edit gate pass' : 'New gate pass'}
-      actions={<Link to={listPath}>Back to gate passes</Link>}
-    >
-      {!permitted && (
-        <Alert type="error" showIcon message="You do not have permission to save gate passes." />
-      )}
-      {permitted && !pass && isFetching && <Spin />}
-      {permitted && error && (
-        <Alert
-          type="error"
-          showIcon
-          message={error.data?.message || 'Could not load the gate pass'}
-        />
-      )}
-      {permitted && pass?.source === 'dispatch' && (
-        <Alert
-          type="info"
-          showIcon
-          message="This gate pass is generated from its dispatch record."
-        />
-      )}
-      {permitted && (!id || pass?.source === 'manual') && (
-        <PassEditor key={id || 'new'} id={id} pass={pass} />
-      )}
-    </GatePassLayout>
+    <div className="page-wrapper">
+      <PageHeader
+        title={id ? 'Edit gate pass' : 'New gate pass'}
+        subtitle={
+          id
+            ? 'Review movement details and items'
+            : 'Select an order and dispatch to prepare a gate pass'
+        }
+        extra={
+          <Link to={listPath}>
+            <Button icon={<ArrowLeftOutlined />}>Gate passes</Button>
+          </Link>
+        }
+      />
+      <div className="content">
+        {!permitted && (
+          <Alert type="error" showIcon message="You do not have permission to save gate passes." />
+        )}
+        {permitted && !pass && isFetching && <Spin />}
+        {permitted && error && (
+          <Alert
+            type="error"
+            showIcon
+            message={error.data?.message || 'Could not load the gate pass'}
+          />
+        )}
+
+        {permitted && !id && (
+          <GatePassSource saving={isLoading}>
+            {(source) => (
+              <PassEditor key={source.id} pass={source} save={save} isLoading={isLoading} />
+            )}
+          </GatePassSource>
+        )}
+        {permitted && id && pass && (
+          <PassEditor key={id} id={id} pass={pass} save={save} isLoading={isLoading} />
+        )}
+      </div>
+    </div>
   );
 }

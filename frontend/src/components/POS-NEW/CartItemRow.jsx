@@ -1,16 +1,40 @@
+import FlatPriceInput from '../Quotation/FlatPriceInput';
 import './CartItemRow.styles.css';
 // src/components/POS-NEW/CartItemRow.jsx
 import React, { useMemo } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Row, Col, Typography, Button, InputNumber, Select, Divider, Space, Tag } from 'antd';
+import {
+  Row,
+  Col,
+  Typography,
+  Button,
+  InputNumber,
+  Select,
+  Divider,
+  Space,
+  Tag,
+  Popconfirm,
+} from 'antd';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
-import { DeleteFilled, SplitCellsOutlined } from '@ant-design/icons';
+import { allocationKey } from '../Quotation/quoteRoomGroups';
+import { inr } from '../../utils/quotationMath';
+import {
+  HolderOutlined,
+  PlusOutlined,
+  MinusOutlined,
+  PictureOutlined,
+  DeleteOutlined,
+  MoreOutlined,
+  DeleteFilled,
+  SplitCellsOutlined,
+} from '../Common/AppIcons.js';
 import styled from 'styled-components';
 import { useGetProductByIdQuery } from '../../api/productApi';
 import StockBadge from '../Stock/StockBadge';
+import RoomAllocation from '../Quotation/RoomAllocation';
 import TileCalculator from './TileCalculator';
-import { productCompanyCode } from '../Quotation/productSyncHelpers';
+import { productCompanyCode, productImage } from '../Quotation/productSyncHelpers';
 
 const { Text } = Typography;
 const { Option } = Select;
@@ -96,6 +120,10 @@ const CartItemRow = ({
   documentType,
   dragEnabled = false,
   serialNumber,
+  sectionId,
+  quoteAmount,
+  editPurchaseLine,
+  quoteActions,
 
   /* Option handling */
   mainCartItems = [],
@@ -103,7 +131,6 @@ const CartItemRow = ({
 
   /* Site layout (quotation) */
   floors = [],
-  onSplit,
   onLocationChange, // NEW: assigns item to a floor+room together (replaces drag/drop)
   onUpdateAssignedQuantity, // updates allocated qty for current floor/room view
 }) => {
@@ -118,7 +145,9 @@ const CartItemRow = ({
     transition,
     isDragging: isSorting,
   } = useSortable({
-    id: itemId,
+    id: sectionId
+      ? sectionId + ':' + allocationKey(item, item._viewIndex)
+      : allocationKey(item, item._viewIndex),
     disabled: !dragEnabled,
   });
 
@@ -129,22 +158,34 @@ const CartItemRow = ({
 
   const isDragging = isSorting;
 
-  const { data: product, isLoading } = useGetProductByIdQuery(item?.productId, {
+  const {
+    data: product,
+    isLoading,
+    isFetching,
+    isError,
+  } = useGetProductByIdQuery(item?.productId, {
     skip: !item?.productId,
   });
   const companyCode = item?.companyCode || productCompanyCode(product);
 
-  const imageUrl =
-    item?.imageUrl ||
-    (Array.isArray(product?.images) ? product?.images[0] : null) ||
-    'https://via.placeholder.com/80';
+  const isQuotationMode = (documentType || '').toLowerCase() === 'quotation';
+  const quoteImage =
+    isQuotationMode &&
+    [productImage(item), productImage(product)].find(
+      (url) => typeof url === 'string' && url.trim() && !url.includes('via.placeholder.com'),
+    );
+  const imageUrl = isQuotationMode
+    ? quoteImage
+    : item?.imageUrl ||
+      (Array.isArray(product?.images) ? product.images[0] : null) ||
+      'https://via.placeholder.com/80';
+  const canUpload = item?.productId && !isLoading && !isFetching && !isError && !quoteImage;
 
   const isOption =
     Boolean(item?.isOption) ||
     Boolean(item?.isOptionFor) ||
     Boolean(item?.optionType && item?.optionType !== 'main');
 
-  const isQuotationMode = (documentType || '').toLowerCase() === 'quotation';
   const showDiscountAndTax = ['quotation', 'order'].includes((documentType || '').toLowerCase());
 
   const currentParentName = item?.parentProductId
@@ -193,14 +234,13 @@ const CartItemRow = ({
     return `${floorName} › ${roomName}`;
   };
 
-  const handleSplitClick = () => {
-    onSplit?.(item.productId || item.id);
-  };
-
+  const canSplit = floors.some((f) => f.floorId && !f.implicit && f.rooms?.some((r) => r.roomId));
+  const [allocating, setAllocating] = React.useState(false);
   // Quantity change: edit allocated qty when in a location view, otherwise edit total
   const handleQtyChange = (raw) => {
     const newVal = Math.max(1, Number(raw) || 1);
 
+    if (isQuotationMode && canSplit && newVal > displayQty) setAllocating(true);
     if (isLocationView && typeof onUpdateAssignedQuantity === 'function') {
       onUpdateAssignedQuantity(
         itemId,
@@ -208,6 +248,7 @@ const CartItemRow = ({
         item._viewFloorId ?? null,
         item._viewRoomId ?? null,
         isPartialUnassignedView,
+        item._viewIndex,
       );
     } else {
       handleUpdateQuantity?.(item.productId, newVal);
@@ -237,6 +278,395 @@ const CartItemRow = ({
     onLocationChange?.(itemId, floorId, roomId);
   };
 
+  const [failedImage, setFailedImage] = React.useState(null);
+  const [expanded, setExpanded] = React.useState(false);
+  const purchase = documentType === 'purchase-order';
+  if ((isQuotationMode || purchase) && quoteAmount) {
+    const name = product?.name || item.name || 'Product';
+    const code = companyCode || product?.sku || item.sku || item.barcode;
+    const qtyBusy = updatingItems[itemId];
+    const partialView = isLocationView && displayQty < totalQty;
+    const remove = (e) =>
+      partialView
+        ? onUpdateAssignedQuantity(
+            itemId,
+            0,
+            item._viewFloorId,
+            item._viewRoomId,
+            isPartialUnassignedView,
+            item._viewIndex,
+          )
+        : handleRemoveItem?.(e, itemId);
+    const moveToRoom = (value) => {
+      if (!value) return quoteActions.moveShare(item, null, displayQty);
+      const [floorId, roomId] = value.split('|');
+      const floor = floors.find((f) => f.floorId === floorId);
+      const room = floor?.rooms.find((r) => r.roomId === roomId);
+      if (room)
+        quoteActions.moveShare(
+          item,
+          { floorId, roomId, floorName: floor.floorName, roomName: room.roomName },
+          displayQty,
+        );
+    };
+    return (
+      <div
+        className={[
+          'quote-line',
+          isDragging ? 'is-dragging' : '',
+          isOption ? 'is-optional' : '',
+        ].join(' ')}
+        ref={setSortableRef}
+        style={style}
+      >
+        <div className="quote-card">
+          {dragEnabled && (
+            <button
+              type="button"
+              className="quote-grip"
+              {...sortableAttributes}
+              {...sortableListeners}
+              aria-label={'Reorder ' + name}
+              title="Drag to reorder"
+            >
+              <HolderOutlined />
+            </button>
+          )}
+          <button
+            className="quote-photo"
+            type="button"
+            aria-label={'View ' + name}
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
+          >
+            {imageUrl && failedImage !== imageUrl ? (
+              <img src={imageUrl} alt="" loading="lazy" onError={() => setFailedImage(imageUrl)} />
+            ) : (
+              <PictureOutlined />
+            )}
+          </button>
+          <div className="quote-body">
+            <div className="quote-heading">
+              <button
+                type="button"
+                className="quote-product"
+                aria-expanded={expanded}
+                onClick={() => setExpanded(!expanded)}
+              >
+                <strong title={name}>{name}</strong>
+                <small>
+                  {[
+                    code,
+                    isSplit ? 'Split' : locationLabel,
+                    hasPartialUnassigned ? 'Partly assigned' : null,
+                    item.flatPrice != null && item.flatPrice !== '' ? 'Flat price' : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' / ')}
+                </small>
+              </button>
+              <div className="quote-price">
+                <strong className="quote-net">{inr(quoteAmount(item))}</strong>
+                {isOption && (
+                  <small>Optional{item.optionType ? ' / ' + item.optionType : ''}</small>
+                )}
+              </div>
+            </div>
+            <div className="quote-actions">
+              {purchase ? (
+                <label className="quote-unit purchase-rate">
+                  Rate (₹)
+                  <InputNumber
+                    min={0}
+                    controls={false}
+                    value={item.unitPrice}
+                    aria-label={'Purchase rate for ' + name}
+                    onChange={(v) => editPurchaseLine(itemId, { unitPrice: v ?? 0 })}
+                  />
+                </label>
+              ) : (
+                <span className="quote-unit">{inr(item.price)} each</span>
+              )}
+              <div className="quote-stepper">
+                <Button
+                  type="text"
+                  icon={<MinusOutlined />}
+                  aria-label={'Decrease quantity for ' + name}
+                  disabled={qtyBusy || displayQty <= 1}
+                  onClick={() => handleQtyChange(displayQty - 1)}
+                />
+                <InputNumber
+                  aria-label={'Quantity for ' + name}
+                  min={1}
+                  value={displayQty}
+                  disabled={qtyBusy}
+                  onChange={handleQtyChange}
+                  controls={false}
+                  variant="borderless"
+                />
+                <Button
+                  type="text"
+                  icon={<PlusOutlined />}
+                  aria-label={'Increase quantity for ' + name}
+                  disabled={qtyBusy}
+                  onClick={() => handleQtyChange(displayQty + 1)}
+                />
+              </div>
+              <div className="quote-off">
+                <span>Discount</span>{' '}
+                <Space.Compact className="quote-discount">
+                  <InputNumber
+                    min={0}
+                    aria-label={'Discount for ' + name}
+                    controls={false}
+                    value={itemDiscounts[itemId] ?? 0}
+                    onChange={(v) => handleDiscountChange?.(itemId, v ?? 0)}
+                  />
+                  <Select
+                    aria-label={'Discount unit for ' + name}
+                    value={itemDiscountTypes[itemId] || 'percent'}
+                    onChange={(v) => handleDiscountTypeChange?.(itemId, v)}
+                    options={[
+                      { value: 'percent', label: '%' },
+                      { value: 'fixed', label: purchase ? '₹/pc' : '₹' },
+                    ]}
+                  />
+                </Space.Compact>
+              </div>
+              <div className="quote-links">
+                {canSplit && (
+                  <Button
+                    type={allocating ? 'default' : 'text'}
+                    icon={<SplitCellsOutlined />}
+                    aria-label={'Allocate rooms for ' + name}
+                    aria-expanded={allocating}
+                    onClick={() => setAllocating(!allocating)}
+                  >
+                    {totalQty > 1 ? 'Split' : 'Room'}
+                  </Button>
+                )}
+                <Button
+                  type="text"
+                  icon={<MoreOutlined />}
+                  aria-expanded={expanded}
+                  aria-label={'Details and actions for ' + name}
+                  onClick={() => setExpanded(!expanded)}
+                >
+                  {expanded ? 'Less' : 'Details'}
+                </Button>
+                <Popconfirm
+                  title={
+                    partialView
+                      ? 'Remove only this allocation from the quotation?'
+                      : 'Remove this product from the cart?'
+                  }
+                  okText="Remove"
+                  okButtonProps={{ danger: true }}
+                  onConfirm={remove}
+                  disabled={qtyBusy}
+                >
+                  <Button
+                    danger
+                    type="text"
+                    icon={<DeleteOutlined />}
+                    disabled={qtyBusy}
+                    aria-label={(partialView ? 'Remove allocation for ' : 'Remove ') + name}
+                  />
+                </Popconfirm>
+              </div>
+            </div>
+          </div>
+        </div>
+        {canSplit && allocating && (
+          <RoomAllocation
+            item={item}
+            floors={floors}
+            disabled={!!qtyBusy}
+            onChange={(locations) => quoteActions.setAllocations(itemId, locations)}
+            createRoom={quoteActions.createSplitRoom}
+            onClose={() => setAllocating(false)}
+          />
+        )}
+        {expanded && (
+          <div className="quote-line-details">
+            {purchase ? (
+              <span>
+                MRP {inr(item.mrp)} · Net per unit {inr(quoteAmount(item) / displayQty)}
+              </span>
+            ) : (
+              <div className="quote-line-pricing">
+                <label>
+                  Flat price / unit
+                  <FlatPriceInput productId={itemId}
+                    size="small"
+                    min={0}
+                    placeholder="No override"
+                    value={item.flatPrice ?? null}
+                    onChange={(value) => quoteActions.editItem(itemId, { flatPrice: value })}
+                  />
+                </label>
+                <label>
+                  Extra discount / unit
+                  <InputNumber
+                    size="small"
+                    min={0}
+                    value={item.additionalDiscount ?? 0}
+                    onChange={(value) =>
+                      quoteActions.editItem(itemId, { additionalDiscount: value ?? 0 })
+                    }
+                  />
+                </label>
+                {!isOption && (
+                  <Button size="small" onClick={() => quoteActions.addOption(item)}>
+                    Add option / variant
+                  </Button>
+                )}
+                {canUpload && quoteActions.upload && (
+                  <Button size="small" onClick={() => quoteActions.upload(item)}>
+                    Upload product image
+                  </Button>
+                )}
+              </div>
+            )}
+            {stockInfo && (
+              <div className="fv2-cartitemrow-1fbc87ccc0">
+                <StockBadge
+                  available={stockInfo.available}
+                  reserved={stockInfo.reserved}
+                  incoming={stockInfo.incoming}
+                  lowAt={stockInfo.lowAt}
+                  nextDate={stockInfo.nextIncoming}
+                  need={Number(item?.quantity) || 0}
+                />
+              </div>
+            )}
+
+            {isQuotationMode && viewAssignedQty != null && (
+              <div className="fv2-cartitemrow-1fbc87ccc0">
+                {isPartialUnassignedView ? (
+                  <Tag color="orange">Unassigned portion ×{viewAssignedQty}</Tag>
+                ) : (
+                  <Tag color="cyan">Here ×{viewAssignedQty}</Tag>
+                )}
+              </div>
+            )}
+
+            {isQuotationMode && !isSplit && locationLabel && (
+              <LocationChip color="blue">{locationLabel}</LocationChip>
+            )}
+
+            {isQuotationMode && isSplit && (
+              <SplitTags>
+                {locations.map((l, idx) => (
+                  <Tag key={`${l.floorId}-${l.roomId || 'none'}-${idx}`} color="purple">
+                    {resolveLocLabel(l)} ×{l.assignedQuantity || 1}
+                  </Tag>
+                ))}
+                {hasPartialUnassigned && <Tag color="orange">Unassigned ×{remainingQty}</Tag>}
+              </SplitTags>
+            )}
+
+            {isQuotationMode && !isSplit && hasPartialUnassigned && locations.length === 1 && (
+              <div className="fv2-cartitemrow-1fbc87ccc0">
+                <Tag color="orange">Unassigned ×{remainingQty}</Tag>
+              </div>
+            )}
+
+            {/* ── Room: pick it and the item is assigned ── */}
+            {isLocationView && hasRooms && (
+              <Select
+                size="small"
+                aria-label="Move allocation to room"
+                placeholder="Move allocation to room"
+                className="quote-move-room"
+                options={roomOptions}
+                showSearch
+                optionFilterProp="label"
+                allowClear
+                disabled={qtyBusy}
+                value={item._viewRoomId ? item._viewFloorId + '|' + item._viewRoomId : undefined}
+                onChange={moveToRoom}
+              />
+            )}
+            {canSplit && item._viewRoomId && displayQty >= 2 && (
+              <Button
+                size="small"
+                disabled={qtyBusy}
+                onClick={() => quoteActions.moveShare(item, null, 1)}
+              >
+                Split 1 to unassigned
+              </Button>
+            )}
+            {!isLocationView && onLocationChange && hasRooms && !isSplit && (
+              <AssignRow>
+                <Select
+                  className="fv2-cartitemrow-938dfc111d"
+                  size="small"
+                  allowClear
+                  showSearch
+                  optionFilterProp="label"
+                  placeholder="Choose room"
+
+                  value={assignedValue}
+                  onChange={handleRoomPick}
+                  options={roomOptions}
+                />
+              </AssignRow>
+            )}
+
+            {isQuotationMode && handleMakeOption && (
+              <Space className="fv2-cartitemrow-16aa65c514" wrap>
+                <Select
+                  className="fv2-cartitemrow-fb26dcf3b0"
+                  size="small"
+                  value={item.optionType || 'main'}
+                  onChange={(v) =>
+                    handleMakeOption(item.productId, v === 'main' ? null : v, item.parentProductId)
+                  }
+                >
+                  <Option value="main">Main Product</Option>
+                  <Option value="addon">Add-on</Option>
+                  <Option value="upgrade">Upgrade</Option>
+                  <Option value="variant">Variant</Option>
+                </Select>
+              </Space>
+            )}
+
+            {isOption && isQuotationMode && mainCartItems.length > 0 && (
+              <div className="fv2-cartitemrow-16aa65c514">
+                <Text className="fv2-cartitemrow-f30652ca3e" type="secondary">
+                  Attach to Main Product:
+                </Text>
+                <Select
+                  className="fv2-cartitemrow-0d7e10774a"
+                  size="small"
+                  placeholder="Select main product..."
+                  value={item.parentProductId || item.isOptionFor || undefined}
+                  onChange={(parentId) => handleAssignOptionToParent?.(item.productId, parentId)}
+
+                  allowClear
+                >
+                  {mainCartItems.map((main) => (
+                    <Option key={main.productId} value={main.productId}>
+                      {main.name}
+                    </Option>
+                  ))}
+                </Select>
+
+                {currentParentName && (
+                  <Tag className="fv2-cartitemrow-d8f7c55c9a" color="blue">
+                    Attached to: {currentParentName}
+                  </Tag>
+                )}
+              </div>
+            )}
+
+            <TileCalculator product={product} onApply={handleQtyChange} disabled={qtyBusy} />
+          </div>
+        )}
+      </div>
+    );
+  }
   if (isLoading) return <div className="fv2-cartitemrow-645379e773">Loading...</div>;
 
   return (
@@ -264,7 +694,9 @@ const CartItemRow = ({
 
           <div className="fv2-cartitemrow-1fbc87ccc0">
             {companyCode && (
-              <Text type="secondary" style={{ marginInlineEnd: 8 }}>{companyCode}</Text>
+              <Text type="secondary" style={{ marginInlineEnd: 8 }}>
+                {companyCode}
+              </Text>
             )}
             <Text type="success">₹{Number(item?.price || 0).toLocaleString()}</Text>
             {isOption && (
@@ -288,116 +720,6 @@ const CartItemRow = ({
                 nextDate={stockInfo.nextIncoming}
                 need={Number(item?.quantity) || 0}
               />
-            </div>
-          )}
-
-          {isQuotationMode && viewAssignedQty != null && (
-            <div className="fv2-cartitemrow-1fbc87ccc0">
-              {isPartialUnassignedView ? (
-                <Tag color="orange">Unassigned portion ×{viewAssignedQty}</Tag>
-              ) : (
-                <Tag color="cyan">Here ×{viewAssignedQty}</Tag>
-              )}
-            </div>
-          )}
-
-          {isQuotationMode && !isSplit && locationLabel && (
-            <LocationChip color="blue">{locationLabel}</LocationChip>
-          )}
-
-          {isQuotationMode && isSplit && (
-            <SplitTags>
-              {locations.map((l, idx) => (
-                <Tag key={`${l.floorId}-${l.roomId || 'none'}-${idx}`} color="purple">
-                  {resolveLocLabel(l)} ×{l.assignedQuantity || 1}
-                </Tag>
-              ))}
-              {hasPartialUnassigned && <Tag color="orange">Unassigned ×{remainingQty}</Tag>}
-            </SplitTags>
-          )}
-
-          {isQuotationMode && !isSplit && hasPartialUnassigned && locations.length === 1 && (
-            <div className="fv2-cartitemrow-1fbc87ccc0">
-              <Tag color="orange">Unassigned ×{remainingQty}</Tag>
-            </div>
-          )}
-
-          {/* ── Room: pick it and the item is assigned ── */}
-          {isQuotationMode && onLocationChange && hasRooms && !isSplit && (
-            <AssignRow>
-              <Select
-                className="fv2-cartitemrow-938dfc111d"
-                size="small"
-                allowClear
-                showSearch
-                optionFilterProp="label"
-                placeholder="Choose room"
-
-                value={assignedValue}
-                onChange={handleRoomPick}
-                options={roomOptions}
-              />
-            </AssignRow>
-          )}
-
-          {isQuotationMode && onSplit && (totalQty > 1 || isSplit) && (
-            <div className="fv2-cartitemrow-d8f7c55c9a">
-              <Button
-                className="fv2-cartitemrow-43c85038d7"
-                type="link"
-                size="small"
-                icon={<SplitCellsOutlined />}
-
-                onClick={handleSplitClick}
-              >
-                {isSplit ? 'Edit split' : 'Split across floors/rooms'}
-              </Button>
-            </div>
-          )}
-
-          {isQuotationMode && handleMakeOption && (
-            <Space className="fv2-cartitemrow-16aa65c514" wrap>
-              <Select
-                className="fv2-cartitemrow-fb26dcf3b0"
-                size="small"
-                value={item.optionType || 'main'}
-                onChange={(v) =>
-                  handleMakeOption(item.productId, v === 'main' ? null : v, item.parentProductId)
-                }
-              >
-                <Option value="main">Main Product</Option>
-                <Option value="addon">Add-on</Option>
-                <Option value="upgrade">Upgrade</Option>
-              </Select>
-            </Space>
-          )}
-
-          {isOption && isQuotationMode && mainCartItems.length > 0 && (
-            <div className="fv2-cartitemrow-16aa65c514">
-              <Text className="fv2-cartitemrow-f30652ca3e" type="secondary">
-                Attach to Main Product:
-              </Text>
-              <Select
-                className="fv2-cartitemrow-0d7e10774a"
-                size="small"
-                placeholder="Select main product..."
-                value={item.parentProductId || item.isOptionFor || undefined}
-                onChange={(parentId) => handleAssignOptionToParent?.(item.productId, parentId)}
-
-                allowClear
-              >
-                {mainCartItems.map((main) => (
-                  <Option key={main.productId} value={main.productId}>
-                    {main.name}
-                  </Option>
-                ))}
-              </Select>
-
-              {currentParentName && (
-                <Tag className="fv2-cartitemrow-d8f7c55c9a" color="blue">
-                  Attached to: {currentParentName}
-                </Tag>
-              )}
             </div>
           )}
 

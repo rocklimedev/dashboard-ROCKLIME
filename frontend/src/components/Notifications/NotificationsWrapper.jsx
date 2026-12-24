@@ -1,11 +1,11 @@
 import './NotificationsWrapper.styles.css';
-// src/components/notifications/NotificationsOverlay.jsx  (or wherever you keep it)
+import { Button, Dropdown, Empty, Spin, Tag } from 'antd';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { toast } from 'sonner';
 import { io } from 'socket.io-client';
-import { formatDistanceToNow, parseISO, differenceInSeconds } from 'date-fns';
+import { parseISO, differenceInSeconds } from 'date-fns';
 import { API_URL } from '../../store/config';
 import {
   useGetNotificationsQuery,
@@ -17,32 +17,22 @@ import {
 // Import the extracted component
 import NotificationItem from './NotificationItem'; // adjust path if needed
 
-const NotificationsOverlay = ({ isOpen, onClose }) => {
+const NotificationsOverlay = ({ isOpen, onOpenChange, children }) => {
   const { auth } = useAuth();
   const userId = auth?.user?.userId;
 
-  const { data: notifications = [], refetch } = useGetNotificationsQuery(undefined, {
+  const {
+    data: notifications = [],
+    refetch,
+    isLoading,
+    isError,
+  } = useGetNotificationsQuery(undefined, {
     skip: !userId,
   });
 
   const [markNotificationAsRead] = useMarkNotificationAsReadMutation();
   const [clearAllNotifications, { isLoading: isClearing }] = useClearAllNotificationsMutation();
   const [deleteNotification] = useDeleteNotificationMutation();
-
-  const overlayRef = useRef(null);
-
-  // Close on outside click
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (overlayRef.current && !overlayRef.current.contains(e.target)) {
-        onClose();
-      }
-    };
-    if (isOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isOpen, onClose]);
 
   // Socket.io real-time updates
   useEffect(() => {
@@ -116,84 +106,66 @@ const NotificationsOverlay = ({ isOpen, onClose }) => {
     if (!notification.read) {
       handleMarkRead(notification._id);
     }
-    onClose();
+    onOpenChange(false);
   };
-
-  if (!isOpen) return null;
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
-  return (
-    <>
-      {/* Backdrop */}
-      <div
-        className="position-fixed top-0 start-0 w-100 h-100 fv2-notificationswrapper-3c90fe8978"
-
-        onClick={onClose}
-      />
-
-      {/* Notification Panel */}
-      <div
-        ref={overlayRef}
-        className="position-fixed bg-white shadow-lg d-flex flex-column fv2-notificationswrapper-36cddb7f4f"
-        style={{
-          transform: isOpen ? 'translateX(0)' : 'translateX(100%)',
-          '--notification-mobile-transform': isOpen ? 'translateY(0)' : 'translateY(100%)',
-        }}
-      >
-        {/* Mobile bottom sheet style override */}
-
-        {/* Header */}
-        <div className="border-bottom px-4 py-3 d-flex justify-content-between align-items-center">
-          <div>
-            <h5 className="mb-0 fw-bold">Notifications</h5>
-            {unreadCount > 0 && <small className="text-primary">{unreadCount} new</small>}
-          </div>
-          <div className="d-flex align-items-center gap-3">
-            {notifications.length > 0 && (
-              <button
-                onClick={handleClearAll}
-                disabled={isClearing}
-                className="btn btn-sm btn-outline-danger"
-              >
-                {isClearing ? 'Clearing...' : 'Clear all'}
-              </button>
-            )}
-            <button onClick={onClose} className="btn btn-link text-dark p-0" aria-label="Close">
-              <i className="bi bi-x-lg" />
-            </button>
-          </div>
-        </div>
-
-        {/* Notification List */}
-        <div className="flex-grow-1 overflow-auto">
-          {!userId ? (
-            <div className="text-center py-5 text-muted">Please log in to see notifications</div>
-          ) : notifications.length === 0 ? (
-            <div className="text-center py-5 text-muted">
-              <i className="bi bi-bell fs-1 mb-3 opacity-50" />
-              <p>No notifications yet</p>
-            </div>
-          ) : (
-            notifications.map((n) => {
-              const ageSec = differenceInSeconds(new Date(), parseISO(n.createdAt));
-              const canMarkManually = ageSec < 3600 && !n.read;
-
-              return (
-                <NotificationItem
-                  key={n._id}
-                  notification={n}
-                  onMarkRead={handleMarkRead}
-                  onDelete={handleDelete}
-                  canMarkManually={canMarkManually}
-                  onClickNotification={handleNotificationClick}
-                />
-              );
-            })
-          )}
-        </div>
+  const panel = (
+    <section aria-label="Notifications" className="ant-dropdown-menu notifications-panel">
+      <div className="notifications-heading">
+        <strong>Notifications</strong>
+        {unreadCount > 0 && <Tag color="blue">{unreadCount} unread</Tag>}
+        {notifications.length > 0 && (
+          <Button type="text" danger size="small" loading={isClearing} onClick={handleClearAll}>
+            Clear all
+          </Button>
+        )}
       </div>
-    </>
+      <div className="notifications-list">
+        {!userId ? (
+          <Empty description="Please log in to see notifications" />
+        ) : isLoading ? (
+          <div className="text-center py-5">
+            <Spin />
+          </div>
+        ) : isError ? (
+          <Empty description="Could not load notifications">
+            <Button onClick={() => refetch()}>Retry</Button>
+          </Empty>
+        ) : notifications.length === 0 ? (
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No notifications yet" />
+        ) : (
+          notifications.map((n) => {
+            const ageSec = differenceInSeconds(new Date(), parseISO(n.createdAt));
+            const canMarkManually = ageSec < 3600 && !n.read;
+
+            return (
+              <NotificationItem
+                key={n._id}
+                notification={n}
+                onMarkRead={handleMarkRead}
+                onDelete={handleDelete}
+                canMarkManually={canMarkManually}
+                onClickNotification={handleNotificationClick}
+              />
+            );
+          })
+        )}
+      </div>
+    </section>
+  );
+
+  return (
+    <Dropdown
+      open={isOpen}
+      onOpenChange={onOpenChange}
+      dropdownRender={() => panel}
+      trigger={['click']}
+      placement="bottomRight"
+    >
+      {children}
+    </Dropdown>
   );
 };
 

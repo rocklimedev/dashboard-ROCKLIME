@@ -1,11 +1,11 @@
 import './QuotationForm.styles.css';
 // src/components/Quotation/QuotationForm.jsx
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import {
   Card,
   Button,
   Select,
-  InputNumber,
+  Input,
   Row,
   Col,
   Empty,
@@ -20,7 +20,7 @@ import {
   ArrowLeftOutlined,
   DeleteOutlined,
   PlusOutlined,
-} from '@ant-design/icons';
+} from '../Common/AppIcons.js';
 import styled from 'styled-components';
 import OrderTotal from '../../components/POS-NEW/OrderTotal';
 import moment from 'moment';
@@ -50,7 +50,6 @@ const QuotationForm = ({
   calculationCartItems = [],
   subTotal = 0,
   totalDiscount: discount = 0,
-  tax = 0,
   shipping = 0,
   gst = 0,
   setGst,
@@ -69,7 +68,6 @@ const QuotationForm = ({
   itemDiscountTypes = {},
   itemTaxes = {},
   handleClearCart,
-  setQuotationData,
   handleQuotationChange,
   selectedCustomer = '',
   setSelectedCustomer,
@@ -79,12 +77,13 @@ const QuotationForm = ({
   setUseBillingAddress,
   billingAddressId = null,
   setBillingAddressId,
-  previewVisible = false,
   setPreviewVisible,
   handleAddCustomer,
   handleAddAddress,
   setActiveTab,
   handleCreateDocument,
+  orderCart = false,
+  creating = false,
 }) => {
   // ==================== KEY FIX ====================
   // Use this as the single source of truth for cart items
@@ -189,6 +188,22 @@ const QuotationForm = ({
     <Row gutter={[16, 16]}>
       <Col xs={24} md={16}>
         <CompactCard title={<Title level={5}>Quotation Details</Title>}>
+          <label className="quote-review-field">
+            Quotation title
+            <Input
+              value={quotationData.documentTitle || ''}
+              placeholder="Use customer and date"
+              onChange={(e) => handleQuotationChange('documentTitle', e.target.value)}
+            />
+          </label>
+          <label className="quote-review-field">
+            Quotation date
+            <Input
+              type="date"
+              value={quotationData.quotationDate || ''}
+              onChange={(e) => handleQuotationChange('quotationDate', e.target.value)}
+            />
+          </label>
           <Collapse defaultActiveKey={['1', '2']} ghost>
             {/* Customer & Address Panel */}
             <Panel header="Customer & Address" key="1">
@@ -321,7 +336,7 @@ const QuotationForm = ({
 
       {/* Summary Sidebar */}
       <Col xs={24} md={8}>
-        <CompactCard className="fv2-quotationform-6cf7b44543" title="Order Summary">
+        <CompactCard className="fv2-quotationform-6cf7b44543" title="Quotation summary">
           <OrderTotal
             showGstCalculation
             items={localCartItems.map((item) => ({
@@ -352,6 +367,7 @@ const QuotationForm = ({
           </Button>
 
           <CheckoutBtn
+            loading={creating}
             block
             size="large"
             icon={<CheckCircleOutlined />}
@@ -373,7 +389,7 @@ const QuotationForm = ({
               });
             }}
           >
-            Create Quotation
+            {orderCart ? 'Save quotation and open dispatch' : 'Create Quotation'}
           </CheckoutBtn>
         </CompactCard>
       </Col>

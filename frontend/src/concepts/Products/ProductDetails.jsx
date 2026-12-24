@@ -1,9 +1,10 @@
+import PageHeader from '../../components/Common/PageHeader';
 import Loader from '../../components/Common/Loader';
 import ModalShell from '../../components/Common/ModalShell';
 import './ProductDetails.styles.css';
 // ProductDetails.jsx
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import {
   useGetProductByIdQuery,
   useGetAllProductsByCategoryQuery,
@@ -15,7 +16,7 @@ import { useGetBrandByIdQuery } from '../../api/brandsApi';
 import { useAddProductToCartMutation } from '../../api/cartApi';
 import { useGetProfileQuery } from '../../api/userApi';
 import JsBarcode from 'jsbarcode';
-import { Breadcrumb, Button, InputNumber, Tabs, Menu, Tooltip } from 'antd';
+import { Card, Button, InputNumber, Tabs, Space, Typography } from 'antd';
 import { toast } from 'sonner';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import {
@@ -25,7 +26,7 @@ import {
   RightOutlined,
   CloseOutlined,
   ZoomInOutlined,
-} from '@ant-design/icons';
+} from '../../components/Common/AppIcons.js';
 import ProductCard from '../../components/Product/ProductCard';
 import styles from '../../components/Product/productdetails.module.css';
 import noimage from '../../assets/img/default.png';
@@ -37,6 +38,7 @@ import useStockAvailability from '../../components/Stock/useStockAvailability';
 
 const ProductDetails = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
 
   const {
     data: product,
@@ -68,7 +70,7 @@ const ProductDetails = () => {
     skip: !!recommendedProducts?.length,
   });
 
-  const allProducts = allProductsResponse?.data || [];
+  const allProducts = allProductsResponse?.data;
 
   const { data: user } = useGetProfileQuery();
   const userId = user?.user?.userId;
@@ -79,7 +81,7 @@ const ProductDetails = () => {
   const [stockOpen, setStockOpen] = useState(false);
   const [activeImage, setActiveImage] = useState(0);
   const barcodeRef = useRef(null);
-  const [cartLoadingStates, setCartLoadingStates] = useState({});
+  const [cartLoadingStates] = useState({});
 
   // ── Image gallery modal state ───────────────────────────────
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
@@ -231,7 +233,7 @@ const ProductDetails = () => {
   if (isProductLoading) {
     return (
       <div className={styles.loadingContainer}>
-        <Loader size="large" />
+        <Loader />
       </div>
     );
   }
@@ -257,184 +259,175 @@ const ProductDetails = () => {
             </title>
           </Helmet>
 
-          <Breadcrumb className={styles.breadcrumb}>
-            <Breadcrumb.Item>
-              <Link to="/">Home</Link>
-            </Breadcrumb.Item>
-            <Breadcrumb.Item>
-              <Link to="/category-selector">Shop</Link>
-            </Breadcrumb.Item>
-            <Breadcrumb.Item>{product.name}</Breadcrumb.Item>
-          </Breadcrumb>
-
-          <div className={styles.mainGrid}>
-            {/* Gallery */}
-            <div className={styles.gallery}>
-              <div
-                className={styles.heroImageWrapper + ' fv2-productdetails-fe1eff22de'}
-                onClick={() => openGallery(activeImage)}
-              >
-                <LazyLoadImage
-                  src={images[activeImage] || noimage}
-                  alt={product.name}
-                  effect="blur"
-                  placeholderSrc={noimage}
-                  className={styles.heroImage}
-                  onError={(e) => (e.target.src = noimage)}
-                />
-                <div className="fv2-productdetails-39bb780eeb">
-                  <ZoomInOutlined />
-                </div>
-              </div>
-
-              {images.length > 1 && (
-                <div className={styles.thumbnails}>
-                  {images.map((img, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      className={`${styles.thumbnailBtn} ${activeImage === idx ? styles.active : ''}`}
-                      onClick={() => setActiveImage(idx)}
-                      onDoubleClick={() => openGallery(idx)}
-                      aria-label={`View image ${idx + 1}`}
-                    >
-                      <LazyLoadImage
-                        src={img}
-                        alt={`Thumbnail ${idx + 1}`}
-                        className={styles.thumbnailImg}
-                        onError={(e) => (e.target.src = noimage)}
-                      />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Summary */}
-            <div className={styles.summary}>
-              <div className="fv2-productdetails-bee6010100">
-                <h1 className={styles.title}>{product.name}</h1>
-
-                {/* EDIT BUTTON */}
-                <PermissionGate api="edit" module="products">
-                  <Tooltip title="Edit Product">
-                    <Link to={`/product/${product.productId}/edit`}>
-                      <Button
-                        className="fv2-productdetails-8ab571a07a"
-                        type="default"
-                        icon={<EditOutlined />}
-                        size="large"
-                      >
-                        Edit
-                      </Button>
-                    </Link>
-                  </Tooltip>
-                </PermissionGate>
-              </div>
-
-              <div className={styles.priceContainer}>
-                {mrp && mrp !== sellingPrice && (
-                  <span className={styles.mrp}>₹{mrp.toFixed(2)}</span>
-                )}
-                <span className={styles.currentPrice}>₹{sellingPrice.toFixed(2)}</span>
-              </div>
-
-              {stockInfo && (
-                <div className="fv2-productdetails-14567f87dd">
-                  <StockBadge
-                    available={stockInfo.available}
-                    reserved={stockInfo.reserved}
-                    incoming={stockInfo.incoming}
-                    lowAt={stockInfo.lowAt}
-                    nextDate={stockInfo.nextIncoming}
-                    need={quantity}
-                  />
-                  <Button type="link" size="small" onClick={() => setStockOpen(true)}>
-                    Stock details
-                  </Button>
-                </div>
-              )}
-
-              <p className={styles.description}>
-                {product.description || 'No description provided.'}
-              </p>
-
-              <div className={styles.actionRow}>
-                <span className={styles.quantityLabel}>Quantity:</span>
-                <InputNumber
-                  min={1}
-                  value={quantity}
-                  onChange={(v) => setQuantity(v || 1)}
-                  className={styles.quantityInput}
-                />
-                <Button
-                  type="primary"
-
-                  icon={<ShoppingCartOutlined />}
-                  size="large"
-                  onClick={handleAddToCart}
-                  loading={isCartLoading}
-                  disabled={!sellingPrice || isNaN(sellingPrice) || sellingPrice <= 0}
-                  className={styles.addToCartBtn + ' fv2-productdetails-5a2f72b20c'}
-                >
-                  Add to Cart
+          <PageHeader
+            title="Product details"
+            subtitle="Product information, pricing and availability"
+            extra={
+              <Space wrap>
+                <Button onClick={() => navigate('/catalogue')}>Shop</Button>
+                <Button onClick={() => navigate(`/product/${encodeURIComponent(id)}/inventory`)}>
+                  Stock history
                 </Button>
+                <Button onClick={() => navigate(`/inventory/${encodeURIComponent(id)}/references`)}>
+                  References
+                </Button>
+                <PermissionGate api="edit" module="products">
+                  <Button
+                    icon={<EditOutlined />}
+                    onClick={() => navigate(`/product/${product.productId}/edit`)}
+                  >
+                    Edit
+                  </Button>
+                </PermissionGate>
+              </Space>
+            }
+          />
+          <Card size="small" className="mb-3">
+            <div className={styles.mainGrid}>
+              {/* Gallery */}
+              <div className={styles.gallery}>
+                <div
+                  className={styles.heroImageWrapper + ' fv2-productdetails-fe1eff22de'}
+                  onClick={() => openGallery(activeImage)}
+                >
+                  <LazyLoadImage
+                    src={images[activeImage] || noimage}
+                    alt={product.name}
+                    effect="blur"
+                    placeholderSrc={noimage}
+                    className={styles.heroImage}
+                    onError={(e) => (e.target.src = noimage)}
+                  />
+                  <div className="fv2-productdetails-39bb780eeb">
+                    <ZoomInOutlined />
+                  </div>
+                </div>
+
+                {images.length > 1 && (
+                  <div className={styles.thumbnails}>
+                    {images.map((img, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        className={`${styles.thumbnailBtn} ${activeImage === idx ? styles.active : ''}`}
+                        onClick={() => setActiveImage(idx)}
+                        onDoubleClick={() => openGallery(idx)}
+                        aria-label={`View image ${idx + 1}`}
+                      >
+                        <LazyLoadImage
+                          src={img}
+                          alt={`Thumbnail ${idx + 1}`}
+                          className={styles.thumbnailImg}
+                          onError={(e) => (e.target.src = noimage)}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
-              {/* Barcode */}
-              <div className={styles.barcodeSection}>
-                <svg className="fv2-productdetails-d8feae884f" ref={barcodeRef} />
-                <div className={styles.barcodeActions}>
-                  <Button onClick={handlePrintBarcode} disabled={!product.product_code}>
-                    Print Barcode
+              {/* Summary */}
+              <div className={styles.summary}>
+                <Typography.Title level={5} className="mb-0">
+                  {product.name}
+                </Typography.Title>
+                {/* Meta */}
+                <div className={styles.metaGrid}>
+                  <div className={styles.metaLabel}>Product Code</div>
+                  <div>{product.product_code || '—'}</div>
+
+                  <div className={styles.metaLabel}>Brand</div>
+                  <div>{brandData?.brandName || '—'}</div>
+
+                  <div className={styles.metaLabel}>Category</div>
+                  <div>{parentCategoryData?.data?.name || categoryData?.category?.name || '—'}</div>
+                </div>
+                <div className={styles.priceContainer}>
+                  {mrp != null && mrp !== sellingPrice && (
+                    <span className={styles.mrp}>₹{mrp.toFixed(2)}</span>
+                  )}
+                  {product.savedFlatPrice != null && (
+                    <span>Flat price / unit ₹{Number(product.savedFlatPrice).toFixed(2)}</span>
+                  )}
+                  <span className={styles.currentPrice}>₹{sellingPrice.toFixed(2)}</span>
+                </div>
+
+                {stockInfo && (
+                  <div className={styles.actionRow}>
+                    <StockBadge
+                      available={stockInfo.available}
+                      reserved={stockInfo.reserved}
+                      incoming={stockInfo.incoming}
+                      lowAt={stockInfo.lowAt}
+                      nextDate={stockInfo.nextIncoming}
+                      need={quantity}
+                    />
+                    <Button type="link" size="small" onClick={() => setStockOpen(true)}>
+                      Stock details
+                    </Button>
+                  </div>
+                )}
+
+                <div className={styles.actionRow}>
+                  <span>Quantity:</span>
+                  <InputNumber
+                    min={1}
+                    value={quantity}
+                    onChange={(v) => setQuantity(v || 1)}
+                    aria-label="Quantity"
+                  />
+                  <Button
+                    type="primary"
+
+                    icon={<ShoppingCartOutlined />}
+
+                    onClick={handleAddToCart}
+                    loading={isCartLoading}
+                    disabled={!sellingPrice || isNaN(sellingPrice) || sellingPrice <= 0}
+                  >
+                    Add to Cart
                   </Button>
                 </div>
-              </div>
 
-              {/* Meta */}
-              <div className={styles.metaGrid}>
-                <div className={styles.metaLabel}>Product Code</div>
-                <div>{product.product_code || '—'}</div>
-
-                <div className={styles.metaLabel}>Brand</div>
-                <div>{brandData?.brandName || '—'}</div>
-
-                <div className={styles.metaLabel}>Category</div>
-                <div>{parentCategoryData?.data?.name || categoryData?.category?.name || '—'}</div>
+                {/* Barcode */}
+                <div className={styles.barcodeSection}>
+                  <svg className="fv2-productdetails-d8feae884f" ref={barcodeRef} />
+                  <div>
+                    <Button onClick={handlePrintBarcode} disabled={!product.product_code}>
+                      Print Barcode
+                    </Button>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-
-          {/* Tabs */}
-          <Tabs
-            defaultActiveKey="1"
-            items={[
-              {
-                key: '1',
-                label: 'Description',
-                children: <p>{product.description || 'No additional details.'}</p>,
-              },
-              {
-                key: '2',
-                label: 'Additional Information',
-                children: (
-                  <ul className="fv2-productdetails-149f5c81ab">
-                    {Array.isArray(product.metaDetails) &&
-                      product.metaDetails.map((m) => (
-                        <li className="fv2-productdetails-bf6baf9219" key={m.id}>
-                          <strong>{m.title || m.slug}:</strong> {m.value} {m.unit || ''}
-                        </li>
-                      ))}
-                  </ul>
-                ),
-              },
-            ]}
-          />
-
-          {/* Related Products */}
-          <section className={styles.relatedSection}>
-            <h2 className={styles.relatedHeader}>Related Products</h2>
-
+          </Card>
+          <Card size="small" className="mb-3">
+            <Tabs
+              defaultActiveKey="1"
+              items={[
+                {
+                  key: '1',
+                  label: 'Description',
+                  children: <p>{product.description || 'No additional details.'}</p>,
+                },
+                {
+                  key: '2',
+                  label: 'Additional Information',
+                  children: (
+                    <ul className="fv2-productdetails-149f5c81ab">
+                      {Array.isArray(product.metaDetails) &&
+                        product.metaDetails.map((m) => (
+                          <li className="fv2-productdetails-bf6baf9219" key={m.id}>
+                            <strong>{m.title || m.slug}:</strong> {m.value} {m.unit || ''}
+                          </li>
+                        ))}
+                    </ul>
+                  ),
+                },
+              ]}
+            />
+          </Card>
+          <Card size="small" title="Related products">
             {relatedProducts.length > 0 ? (
               <div className={styles.relatedGrid}>
                 {relatedProducts.map((p) => (
@@ -452,20 +445,13 @@ const ProductDetails = () => {
                     getCompanyCode={getCompanyCode}
                     handleAddToCart={handleAddToCart}
                     cartLoadingStates={cartLoadingStates}
-                    menu={(p) => (
-                      <Menu>
-                        <Menu.Item key="view">
-                          <Link to={`/product/${p.productId}`}>View</Link>
-                        </Menu.Item>
-                      </Menu>
-                    )}
                   />
                 ))}
               </div>
             ) : (
               <p className="fv2-productdetails-0cad270001">No related products found.</p>
             )}
-          </section>
+          </Card>
         </div>
       </div>
 

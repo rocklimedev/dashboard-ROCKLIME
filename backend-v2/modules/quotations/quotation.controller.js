@@ -20,6 +20,8 @@ const {
 } = require('../../lib/quotationMath');
 const { sendNotification } = require('../engagement/notification.controller');
 const pipeline = require('./pipeline');
+const { createListScope } = require('./quotation-list-scope');
+const quotationListScope = createListScope({ Quotation, Product, QuotationItem });
 const { resolveQuotationType } = require('./quotation-type');
 const { saveSiteLayout, latestSiteLayout, layoutFloors } = require('./quotation-site-layout');
 const { quotationProducts } = require('../../lib/quotationProducts');
@@ -1592,7 +1594,8 @@ exports.getAllQuotations = async (req, res) => {
     // =====================================
     // WHERE Conditions
     // =====================================
-    const where = {};
+    const scope = await quotationListScope(req.query.quotationType);
+    const where = scope ? { [Op.and]: [scope.where] } : {};
 
     const search = req.query.search?.trim();
     if (search) {
@@ -1664,6 +1667,7 @@ exports.getAllQuotations = async (req, res) => {
 
     if (quotations.length === 0) {
       return res.status(200).json({
+        quotationType: scope?.type,
         data: [],
         pagination: {
           total: totalQuotations,
@@ -1697,6 +1701,7 @@ exports.getAllQuotations = async (req, res) => {
 
       return {
         ...plain,
+        quotationType: scope ? scope.resolve(plain) : plain.quotationType,
         validTill: pipeline.validTill(plain, validDays),
         items: itemsMap[plain.quotationId] || [],
 
@@ -1712,6 +1717,7 @@ exports.getAllQuotations = async (req, res) => {
     });
 
     return res.status(200).json({
+      quotationType: scope?.type,
       data: enrichedQuotations,
       pagination: {
         total: totalQuotations,
@@ -1721,6 +1727,7 @@ exports.getAllQuotations = async (req, res) => {
       },
     });
   } catch (error) {
+    if (error.status === 400) return res.status(400).json({ message: error.message });
     console.error('Get All Quotations Error:', error);
     return res.status(500).json({
       message: 'Error fetching quotations',
@@ -1950,9 +1957,11 @@ const pipelineFail = (res, err) =>
 // GET /api/quotation/pipeline/summary?mine=1
 exports.pipelineSummary = async (req, res) => {
   try {
-    const data = await pipeline.summary({ createdBy: req.query.mine ? req.user?.userId : null });
+    const scope = await quotationListScope(req.query.quotationType);
+    const data = await pipeline.summary({ createdBy: req.query.mine ? req.user?.userId : null, scope });
     res.json({
       ...data,
+      quotationType: scope?.type,
       statuses: pipeline.STATUSES,
       lostReasons: pipeline.LOST_REASONS,
       channels: pipeline.CHANNELS,

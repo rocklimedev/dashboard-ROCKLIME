@@ -40,7 +40,13 @@ function savedTransition(workspace, body) {
   // Existing nonempty drafts remain available when upgrading from autosaved carts.
   if (next.version !== 2) next.drafts = next.drafts.filter((d) => hasContent(d.snapshot));
   const { action, snapshot, documentType, savedDraftId, targetId, name } = body;
-  if (!labels[documentType]) throw bad('Invalid document type');
+  if (!Object.hasOwn(labels, documentType)) throw bad('Invalid document type');
+  // A saved cart belongs to its original document tab, even when editors are shared.
+  if (savedDraftId && ['save', 'new', 'complete'].includes(action)) {
+    const saved = next.drafts.find((draft) => draft.id === savedDraftId);
+    if (saved && (saved.documentType || 'quotation') !== documentType)
+      throw bad('Open this draft in its original cart before continuing.');
+  }
   if (
     snapshot != null &&
     (typeof snapshot !== 'object' ||

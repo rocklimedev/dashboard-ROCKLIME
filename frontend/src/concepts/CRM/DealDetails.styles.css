@@ -16,11 +16,11 @@
 }
 
 :is(#fv2-style-priority, .fv2-dealdrawer-92af5aba04) {
-  font-size: var(--fv2-font-16px);
+  font-size: 21px;
 }
 
 :is(#fv2-style-priority, .fv2-dealdrawer-4f17684b92) {
-  margin-bottom: 12px;
+  margin-bottom: 0;
 }
 
 :is(#fv2-style-priority, .fv2-dealdrawer-36c67568f6) {
@@ -70,40 +70,277 @@
   text-align: right;
   margin: 6px 0 12px;
 }
+.deal-details {
+  container-type: inline-size;
+  color: var(--deal-text);
+}
 .deal-details .ant-breadcrumb {
   margin-bottom: 16px;
+  overflow-wrap: anywhere;
 }
-
 .deal-details__header,
-.deal-details__section-header {
+.deal-details__section-header,
+.deal-actions {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: flex-start;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 12px;
+  gap: 10px;
 }
-
+.deal-details__header {
+  margin-bottom: 20px;
+  gap: 18px;
+}
+.deal-details__header > :first-child {
+  flex: 1 1 300px;
+  max-width: 100%;
+}
+.deal-details__header h2.ant-typography {
+  font-size: clamp(21px, 2.3cqi, 28px);
+  letter-spacing: -0.025em;
+}
+.deal-actions {
+  justify-content: flex-start;
+  gap: 8px;
+}
+.deal-value {
+  display: grid;
+  line-height: 1.3;
+  border-right: 1px solid var(--deal-line);
+  padding-right: 20px;
+  margin-right: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.deal-value > span:first-child {
+  color: var(--deal-muted);
+  font-size: 12px;
+}
+.deal-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(345px, 1fr);
+  gap: 16px;
+  margin-top: 16px;
+}
+.deal-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
 .deal-details .crm-section {
-  padding: 16px 0 4px;
-  margin: 0 0 14px;
+  margin: 0;
+  padding: 18px 20px;
+  background: var(--deal-bg);
+  border: 1px solid var(--deal-line);
+  border-radius: var(--deal-radius);
+  box-shadow: 0 2px 5px #10182805;
+  overflow-wrap: anywhere;
 }
-
-.deal-details h3.crm-section__title {
+.deal-details .crm-section__title {
   font-size: 16px;
+  font-weight: 600;
+  color: var(--deal-text);
+  margin: 0 0 15px;
+  line-height: 1.5;
 }
-
+.deal-details__section-header {
+  margin-bottom: 15px;
+}
+.deal-details__section-header .crm-section__title {
+  margin: 0;
+}
 .deal-details .crm-steps {
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(132px, 100%), 1fr));
+  gap: 6px;
+  margin: 0;
 }
-
 .deal-details .crm-step {
-  min-width: 112px;
-  border-radius: 6px;
-  padding: 10px 8px;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 8px;
+  padding: 9px;
   white-space: normal;
+  background: var(--deal-soft);
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--deal-muted);
+  font-weight: 500;
+  line-height: 1.35;
 }
-
+.deal-details .crm-step span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--deal-bg);
+  border: 1px solid var(--deal-line);
+  font-weight: 600;
+}
+.deal-details .crm-step.is-done {
+  color: var(--deal-text);
+}
+.deal-details .crm-step.is-done span {
+  background: color-mix(in srgb, var(--c) 16%, var(--deal-bg));
+  color: var(--deal-text);
+}
+.deal-details .crm-step.is-current,
+.deal-details .crm-step:not(:disabled):not(.is-current):hover {
+  background: color-mix(in srgb, var(--c) 9%, var(--deal-bg));
+  border-color: var(--c);
+  color: var(--deal-text);
+}
+.deal-details .crm-step.is-current {
+  font-weight: 650;
+}
+.deal-details .crm-step.is-current span {
+  background: var(--deal-text);
+  color: var(--deal-bg);
+}
+.deal-details .crm-links {
+  margin: 10px 0 0;
+}
 .deal-details .crm-links:empty {
   display: none;
+}
+.deal-details .crm-links .ant-select {
+  flex: 1 1 210px;
+  max-width: 100%;
+}
+.deal-details .ant-descriptions-item-label {
+  width: 116px;
+  color: var(--deal-muted);
+}
+.deal-details .ant-descriptions-item-content {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.deal-details .crm-task {
+  padding: 12px 0;
+  flex-wrap: wrap;
+  border-color: var(--deal-line);
+}
+.deal-details .crm-task:last-child {
+  padding-bottom: 0;
+  border: none;
+}
+.deal-details .crm-req {
+  margin: 0;
+  padding: 0;
+  background: none;
+  line-height: 1.65;
+}
+.deal-details .crm-act__meta {
+  color: var(--deal-muted);
+}
+.deal-details .crm-act__text {
+  margin-top: 5px;
+  line-height: 1.6;
+}
+.deal-details .ant-timeline {
+  margin-top: 22px;
+}
+.deal-details .ant-empty {
+  margin: 18px auto 4px;
+}
+.deal-details .ant-segmented {
+  max-width: 100%;
+  overflow-x: auto;
+}
+@container (max-width:830px) {
+  .deal-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .deal-details__header > :first-child {
+    flex-basis: 100%;
+  }
+}
+@container (max-width:520px) {
+  .deal-details .crm-section {
+    padding: 14px;
+  }
+  .deal-actions {
+    width: 100%;
+  }
+  .deal-value {
+    width: 100%;
+    border: 0;
+    margin: 0 0 4px;
+  }
+  .deal-details .crm-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .deal-details .ant-space-compact {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .deal-details .ant-space-compact > .ant-input {
+    flex-basis: 100%;
+    border-radius: 6px;
+  }
+  .deal-details .ant-space-compact > .ant-picker {
+    flex: 1;
+  }
+}
+
+.deal-tabs {
+  margin-top: 14px;
+}
+.deal-tabs .deal-columns {
+  margin-top: 0;
+}
+.deal-tabs .ant-tabs-tab {
+  font-weight: 500;
+}
+.deal-doc-tools,
+.deal-doc-links,
+.deal-doc-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.deal-doc-tools .crm-section__title {
+  margin: 0 auto 0 0;
+}
+.deal-doc-tools .ant-input-affix-wrapper {
+  max-width: 265px;
+  flex: 1 1 205px;
+}
+.deal-doc-tools .ant-select {
+  min-width: 145px;
+}
+.deal-doc-links {
+  margin: 12px 0 16px;
+  gap: 16px;
+}
+.deal-doc-links .crm-links {
+  margin: 0;
+}
+.deal-doc-expanded {
+  display: grid;
+  gap: 12px;
+  padding: 4px 8px;
+}
+.deal-doc-line {
+  justify-content: space-between;
+}
+.deal-documents .ant-table-row {
+  cursor: pointer;
+}
+.deal-documents .ant-table-expanded-row > td > div {
+  max-width: min(100%, calc(100vw - 110px));
+}
+@media (max-width: 640px) {
+  .deal-doc-tools .crm-section__title,
+  .deal-doc-tools .ant-input-affix-wrapper {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .deal-tabs .ant-tabs-tab + .ant-tabs-tab {
+    margin-left: 16px;
+  }
 }

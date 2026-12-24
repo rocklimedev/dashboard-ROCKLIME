@@ -1,6 +1,6 @@
 const { can } = require('../../middleware/permission');
 const { Op } = require('sequelize');
-const { Quotation, Order, OrderDispatch } = require('../../models');
+const { Quotation, Order, OrderDispatch, Product } = require('../../models');
 const sequelize = require('../../config/database');
 const stock = require('../stock/stock.service');
 const { getSetting } = require('../settings/settings.service');
@@ -58,6 +58,19 @@ exports.list = async (req, res) => {
       order: [['createdAt', 'ASC']],
     });
     const lines = remainingLines(quotation.products, dispatches);
+    const productIds = [...new Set(lines.map((line) => line.productId || line.id).filter(Boolean))];
+    const products = productIds.length
+      ? await Product.findAll({
+          attributes: ['productId', 'quantity'],
+          where: { productId: { [Op.in]: productIds } },
+          raw: true,
+        })
+      : [];
+    // Stock service keeps product quantity in sync with on-hand stock less reservations.
+    const available = new Map(products.map((p) => [String(p.productId), p.quantity]));
+    for (const line of lines) {
+      line.availableQuantity = available.get(String(line.productId || line.id)) ?? null;
+    }
     res.json({
       dispatches,
       lines,

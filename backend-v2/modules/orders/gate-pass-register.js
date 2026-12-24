@@ -1,6 +1,7 @@
+const { applyChange } = require('./gate-pass-changes');
 const { QueryTypes } = require('sequelize');
 
-async function gatePasses({ from, to, search, page = 1, limit = 50 } = {}) {
+async function gatePasses({ from, to, search, orderId, page = 1, limit = 50 } = {}) {
   const { sequelize, Product } = require('../../models');
   const {
     gatePassMovement,
@@ -9,16 +10,21 @@ async function gatePasses({ from, to, search, page = 1, limit = 50 } = {}) {
     gatePassProducts,
   } = require('./gate-pass-data');
   const { manualPass } = require('./manual-gate-pass');
-  const where = ['1=1'];
+  const where = ['gp.deletedAt IS NULL'];
   const manualWhere = ['1=1'];
   const r = {};
+  if (orderId) {
+    where.push('d.orderId = :orderId');
+    manualWhere.push("JSON_UNQUOTE(JSON_EXTRACT(m.document, '$.orderId')) = :orderId");
+    r.orderId = String(orderId);
+  }
   if (from) {
-    where.push('DATE(COALESCE(d.dispatchDate, d.createdAt)) >= :from');
+    where.push('DATE(COALESCE(gp.timeOut, d.dispatchDate, d.createdAt)) >= :from');
     manualWhere.push('DATE(m.timeOut) >= :from');
     r.from = from;
   }
   if (to) {
-    where.push('DATE(COALESCE(d.dispatchDate, d.createdAt)) <= :to');
+    where.push('DATE(COALESCE(gp.timeOut, d.dispatchDate, d.createdAt)) <= :to');
     manualWhere.push('DATE(m.timeOut) <= :to');
     r.to = to;
   }
@@ -26,7 +32,7 @@ async function gatePasses({ from, to, search, page = 1, limit = 50 } = {}) {
     where.push(
       `(CONCAT('GP-', d.orderNo, '-', d.dispatchNumber) LIKE :s OR q.reference_number LIKE :s
         OR c.name LIKE :s OR c.companyName LIKE :s OR d.vehicleNo LIKE :s OR d.driverName LIKE :s
-        OR d.lrNumber LIKE :s OR d.trackingNumber LIKE :s)`,
+        OR d.lrNumber LIKE :s OR d.trackingNumber LIKE :s OR CAST(gp.document AS CHAR) LIKE :s)`,
     );
     manualWhere.push(
       `(CONCAT('GP-M-', m.id) LIKE :s OR ${[
@@ -48,13 +54,14 @@ async function gatePasses({ from, to, search, page = 1, limit = 50 } = {}) {
       ? Math.min(currentPage - 1, Math.floor(Number.MAX_SAFE_INTEGER / lim)) * lim
       : 0;
   const sql = `FROM order_dispatches d
+    LEFT JOIN dispatch_gate_passes gp ON gp.dispatchId = d.id
     LEFT JOIN orders o ON o.id = d.orderId
     LEFT JOIN quotations q ON q.quotationId = COALESCE(d.quotationId, o.quotationId)
     LEFT JOIN customers c ON c.customerId = COALESCE(o.createdFor, q.customerId)
     LEFT JOIN addresses a ON a.addressId = COALESCE(o.shipTo, q.shipTo)
     LEFT JOIN users u ON u.userId = d.dispatchedBy`;
   const candidates = `
-    SELECT d.id, 'dispatch' AS source, COALESCE(d.dispatchDate, d.createdAt) AS timeOut
+    SELECT d.id, 'dispatch' AS source, COALESCE(gp.timeOut, d.dispatchDate, d.createdAt) AS timeOut
     ${sql} WHERE ${where.join(' AND ')}
     UNION ALL
     SELECT m.id, 'manual' AS source, m.timeOut
@@ -76,14 +83,14 @@ async function gatePasses({ from, to, search, page = 1, limit = 50 } = {}) {
   const [rows, manuals] = await Promise.all([
     dispatchIds.length
       ? sequelize.query(
-          `SELECT d.id, d.orderId, d.orderNo, d.dispatchNumber, d.totalQuantity, d.status, d.vehicleNo,
+          `SELECT gp.document AS passDocument, d.id, d.orderId, d.orderNo, d.dispatchNumber, d.totalQuantity, d.status, d.vehicleNo,
               d.driverName, d.driverPhone, d.transporter, d.carrier, d.lrNumber, d.receivedBy,
               d.dispatchDate, d.createdAt, d.deliveredAt, d.gatePassLink, d.invoiceLink, d.remarks,
               d.items, d.documentSnapshot, q.quotationId, COALESCE(d.quotationRef, q.reference_number) AS quotationRef,
               c.name AS customer, c.companyName, c.mobileNumber, c.phone2,
               a.street, a.city, a.state, a.postalCode, COALESCE(NULLIF(u.name, ''), u.username) AS issuedBy
        ${sql}
-       WHERE d.id IN (:ids)`,
+       WHERE gp.deletedAt IS NULL AND d.id IN (:ids)`,
           { replacements: { ids: dispatchIds }, type: QueryTypes.SELECT },
         )
       : [],
@@ -98,6 +105,7 @@ async function gatePasses({ from, to, search, page = 1, limit = 50 } = {}) {
   const products = await gatePassProducts(Product, rows);
   const dispatches = rows.map(
     ({
+      passDocument,
       documentSnapshot,
       companyName,
       mobileNumber,
@@ -116,16 +124,21 @@ async function gatePasses({ from, to, search, page = 1, limit = 50 } = {}) {
         issuedBy,
         quotationRef: d.quotationRef,
       });
-      return {
-        ...d,
-        ...movement,
-        source: 'dispatch',
-        items: gatePassItems(d, snapshot, products),
-        totalQuantity: Number(d.totalQuantity) || 0,
-        printLink: gatePassLink(d),
-        uploaded:
-          d.gatePassLink && !String(d.gatePassLink).includes('/public/gp/') ? d.gatePassLink : null,
-      };
+      return applyChange(
+        {
+          ...d,
+          ...movement,
+          source: 'dispatch',
+          items: gatePassItems(d, snapshot, products),
+          totalQuantity: Number(d.totalQuantity) || 0,
+          printLink: gatePassLink(d),
+          uploaded:
+            d.gatePassLink && !String(d.gatePassLink).includes('/public/gp/')
+              ? d.gatePassLink
+              : null,
+        },
+        passDocument,
+      );
     },
   );
   const byKey = new Map(

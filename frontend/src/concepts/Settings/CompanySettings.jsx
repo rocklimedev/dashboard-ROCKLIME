@@ -17,7 +17,7 @@ import {
   Typography,
 } from 'antd';
 import { toast } from 'sonner';
-import { MinusCircleOutlined, PlusOutlined } from '@ant-design/icons';
+import { MinusCircleOutlined, PlusOutlined } from '../../components/Common/AppIcons.js';
 import { useGetSettingsQuery, useSaveSettingMutation } from '../../api/settingsApi';
 import { useRoles } from '../../utils/useCan';
 import { useLazyGetDailySummaryQuery, useSendDailySummaryMutation } from '../../api/dashboardApi';

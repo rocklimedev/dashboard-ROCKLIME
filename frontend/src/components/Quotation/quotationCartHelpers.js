@@ -9,9 +9,9 @@ export function reconcileQuotationItems(serverItems, localItems = []) {
       ...(server.companyCode ? { companyCode: server.companyCode } : {}),
       id: local?.id || server.id || server.productId,
       productId: server.productId,
-      price: server.price,
+      price: local?.quotationPrice ?? server.price,
       quantity: server.quantity,
-      total: server.total,
+      total: local?.quotationPrice != null ? local.quotationPrice * server.quantity : server.total,
       locations: local?.locations ?? server.locations ?? [],
       priority: local?.priority ?? server.priority ?? 0,
     };

@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { useResendVerificationEmailMutation } from '../../api/authApi';
 import { useGetProfileQuery } from '../../api/userApi';
 import { useAuth } from '../../context/AuthContext';
-import { LogoutOutlined, MailOutlined, ReloadOutlined } from '@ant-design/icons';
+import { LogoutOutlined, MailOutlined, ReloadOutlined } from '../../components/Common/AppIcons.js';
 import './NoAccess.css';
 
 const { Title, Paragraph, Text } = Typography;

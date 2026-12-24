@@ -1,3 +1,4 @@
+import showReservations from '../../components/Stock/showReservations';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Empty, Skeleton, Tag } from 'antd';
 import {
@@ -7,9 +8,10 @@ import {
   MinusCircleOutlined,
   PlusCircleOutlined,
   SwapOutlined,
-} from '@ant-design/icons';
+} from '../../components/Common/AppIcons.js';
 import { toast } from 'sonner';
 import {
+  useCreateStockCountMutation,
   useGetStockOverviewQuery,
   useGetProductStockQuery,
   useGetWarehousesQuery,
@@ -122,7 +124,9 @@ export default function StockEntry({ countId, warehouseId, onRecorded }) {
   const { currentData: detail, isFetching: loadingStock } = useGetProductStockQuery(product?.productId, {
     skip: !product,
   });
-  const [save, { isLoading: saving }] = useStockEntryMutation();
+  const [openCount, { isLoading: opening }] = useCreateStockCountMutation();
+  const [save, { isLoading: recording }] = useStockEntryMutation();
+  const saving = opening || recording;
 
   const action = ACTIONS.find((a) => a.value === actionType);
   const totals = useMemo(() => {
@@ -194,7 +198,7 @@ export default function StockEntry({ countId, warehouseId, onRecorded }) {
     if (!canSave) return;
     try {
       const body = {
-        countId,
+        countId: countId || (await openCount({ warehouseId }).unwrap()).data.id,
         type: actionType,
         productId: product.productId,
         quantity: qty,
@@ -207,6 +211,7 @@ export default function StockEntry({ countId, warehouseId, onRecorded }) {
       }
       const r = await save({ ...body, entryId: pendingEntry.current.id }).unwrap();
       pendingEntry.current = null;
+      showReservations(r);
       toast.success(r?.message || `Saved: ${action.label.toLowerCase()} · ${fmtQty(qty)} pcs`);
       // Keep the product and action so repeated entries for one item are quick.
       setQty(null);

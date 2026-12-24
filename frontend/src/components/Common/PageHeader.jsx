@@ -2,7 +2,7 @@ import './PageHeader.styles.css';
 import React from 'react';
 import { Tooltip, Switch } from 'antd';
 import ListExportActions from './ListExportActions';
-import { AppstoreOutlined, UnorderedListOutlined } from '@ant-design/icons';
+import { AppstoreOutlined, UnorderedListOutlined } from './AppIcons.js';
 const PageHeader = ({
   title,
   subtitle,

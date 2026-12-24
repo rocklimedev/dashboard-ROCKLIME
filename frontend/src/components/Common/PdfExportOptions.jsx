@@ -1,6 +1,6 @@
 import './PdfExportOptions.styles.css';
 import { Button, Checkbox, Dropdown, Typography } from 'antd';
-import { SettingOutlined } from '@ant-design/icons';
+import { SettingOutlined } from './AppIcons.js';
 
 export default function PdfExportOptions({ fields, hidden, onHiddenChange, onReset }) {
   return (

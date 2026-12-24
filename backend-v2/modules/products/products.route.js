@@ -1,3 +1,4 @@
+const { normalizeFlatPrice } = require('./flatPrice');
 const express = require('express');
 const router = express.Router();
 const productController = require('./product.controller');
@@ -10,6 +11,7 @@ router.use(auth);
 // "products" permission by HTTP method; stock changes need "inventory" edit.
 router.use(
   guardModule('products', [
+    { path: /^\/pricing\//i, action: 'edit' },
     { path: /^\/inventory-bulk\//, skip: true }, // checks its own permissions
     { method: 'POST', path: /^\/by-ids$/, action: 'view' },
     {
@@ -22,6 +24,7 @@ router.use(
     { method: 'GET', path: /^\/[^/]+\/history$/, module: 'inventory', action: 'view' },
   ]),
 );
+router.use('/pricing', requireDeveloper, require('./pricing.route'));
 router.use('/onboard-brand', require('./brandOnboarding.route'));
 router.use('/inventory-bulk', require('./inventory-bulk.route'));
 
@@ -50,6 +53,11 @@ const withUpload = (handler) => (req, res) => {
       return res.status(400).json({ message: err.message });
     }
     try {
+      if (req.body?.savedFlatPrice !== undefined) {
+        const price = normalizeFlatPrice(req.body.savedFlatPrice);
+        if (price === undefined) return res.status(400).json({ message: 'Invalid flat price' });
+        req.body.savedFlatPrice = price;
+      }
       await handler(req, res);
     } catch (error) {
       console.error('Controller error:', error);
@@ -89,6 +97,7 @@ router.get('/:productId', productController.getProductById);
 // 5. UPDATE & DELETE
 router.put('/:productId', withUpload(productController.updateProduct));
 router.delete('/:productId', productController.deleteProduct);
+router.patch('/:productId/flat-price', productController.saveFlatPrice);
 router.patch('/:productId/featured', productController.updateProductFeatured);
 router.patch('/:productId/primary-image', withUpload(productController.uploadPrimaryImage));
 

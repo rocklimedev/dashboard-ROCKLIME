@@ -1,7 +1,8 @@
+import { recordProps } from '../../components/Common/recordProps';
 import './AccountsPage.styles.css';
 import { useMemo, useState } from 'react';
 import TaxInvoices from '../../components/Accounts/TaxInvoices';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Alert,
   Button,
@@ -20,7 +21,11 @@ import {
   Tooltip,
   Typography,
 } from 'antd';
-import { ReloadOutlined, SearchOutlined, WhatsAppOutlined } from '@ant-design/icons';
+import {
+  ReloadOutlined,
+  SearchOutlined,
+  WhatsAppOutlined,
+} from '../../components/Common/AppIcons.js';
 import { useGetMoneyDueQuery, useGetPaymentsQuery } from '../../api/paymentsApi';
 import RecordPaymentModal from '../../components/Accounts/RecordPaymentModal';
 import { modeLabel } from '../../components/Accounts/paymentModes';
@@ -42,6 +47,7 @@ function reminderLink(c) {
 }
 
 function MoneyDue({ onRecord }) {
+  const navigate = useNavigate();
   const { data, isFetching, error, refetch } = useGetMoneyDueQuery(undefined, {
     refetchOnMountOrArgChange: true,
   });
@@ -140,6 +146,10 @@ function MoneyDue({ onRecord }) {
         />
       )}
       <Table
+        className="erp-list-table"
+        onRow={(c) =>
+          recordProps(c.customerId ? () => navigate('/customer/' + c.customerId) : null)
+        }
         rowKey={(c) => c.customerId || 'none'}
         loading={isFetching}
         dataSource={rows}
@@ -148,10 +158,13 @@ function MoneyDue({ onRecord }) {
         expandable={{
           expandedRowRender: (c) => (
             <Table
+              className="erp-list-table"
+              scroll={{ x: 'max-content' }}
               size="small"
               rowKey="id"
               pagination={false}
               dataSource={c.orders}
+              onRow={(o) => recordProps(() => navigate('/order/' + o.id))}
               columns={[
                 {
                   title: 'Order',
@@ -277,6 +290,7 @@ function MoneyDue({ onRecord }) {
 }
 
 function Payments() {
+  const navigate = useNavigate();
   const [range, setRange] = useState(null);
   const [page, setPage] = useState(1);
   const { data, isFetching } = useGetPaymentsQuery(
@@ -307,10 +321,12 @@ function Payments() {
         </Text>
       </Space>
       <Table
+        className="erp-list-table"
         rowKey="id"
         size="middle"
         loading={isFetching}
         dataSource={data?.data || []}
+        onRow={(p) => recordProps(p.orderId ? () => navigate('/order/' + p.orderId) : null)}
         scroll={{ x: 900 }}
         pagination={{
           current: page,

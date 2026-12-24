@@ -162,6 +162,7 @@ async function entry(body, userId, countId) {
       throw new stock.StockError('This count workspace is closed.', 409);
     const wh = await stock.resolveWarehouseId(count?.warehouseId || body.warehouseId || null, t);
     const ref = { type: 'STOCK_ENTRY', id: count?.id, no: ENTRY_TYPES[type] };
+    let reservations = [];
     let r;
     if (type === 'IN' || type === 'OUT') {
       r = await stock.adjust(
@@ -176,7 +177,7 @@ async function entry(body, userId, countId) {
         },
         { t },
       );
-      if (type === 'IN') await stock.allocateBackorders([body.productId], { t, userId });
+      if (type === 'IN') reservations = await stock.reserveIncoming([{ productId: body.productId, quantity: qty }], { t, userId });
     } else if (type === 'DAMAGE') {
       r = await stock.post(t, {
         productId: body.productId,
@@ -201,7 +202,7 @@ async function entry(body, userId, countId) {
         userId,
         reason,
       });
-      await stock.allocateBackorders([body.productId], { t, userId });
+      reservations = await stock.reserveIncoming([{ productId: body.productId, quantity: qty }], { t, userId });
     } else if (type === 'WRITE_OFF') {
       r = await stock.post(t, {
         productId: body.productId,
@@ -230,23 +231,25 @@ async function entry(body, userId, countId) {
       );
       return { message: `${qty} moved`, type };
     }
-    return { message: `${ENTRY_TYPES[type]}: ${qty} pcs`, type, balance: r.balance };
+    return { message: `${ENTRY_TYPES[type]}: ${qty} pcs`, type, reservations, balance: r.balance };
   });
 }
 
-async function receivable() {
+async function receivable(includeCompleted = false) {
   const { sequelize } = m();
   const rows = await sequelize.query(
     `SELECT p.id, p.poNumber, p.status, p.orderDate, p.expectDeliveryDate, p.totalAmount, v.vendorName AS vendor
      FROM purchase_orders p LEFT JOIN vendors v ON v.id = p.vendorId
-     WHERE p.status IN ('confirmed','partial_delivered')
-     ORDER BY (p.expectDeliveryDate IS NULL), p.expectDeliveryDate ASC, p.orderDate ASC`,
-    { type: QueryTypes.SELECT },
+     WHERE p.status IN ('confirmed','partial_delivered') OR (:includeCompleted AND p.status = 'delivered')
+     ORDER BY (p.status = 'delivered'),
+              CASE WHEN p.status = 'delivered' THEN p.updatedAt END DESC,
+              (p.expectDeliveryDate IS NULL), p.expectDeliveryDate ASC, p.orderDate ASC`,
+    { type: QueryTypes.SELECT, replacements: { includeCompleted } },
   );
   const t = today();
   return rows.map((r) => ({
     ...r,
-    late: !!r.expectDeliveryDate && String(r.expectDeliveryDate).slice(0, 10) < t,
+    late: r.status !== 'delivered' && !!r.expectDeliveryDate && String(r.expectDeliveryDate).slice(0, 10) < t,
   }));
 }
 

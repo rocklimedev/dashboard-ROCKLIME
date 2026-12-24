@@ -1,3 +1,4 @@
+import { recordProps } from '../../components/Common/recordProps';
 import Loader from '../../components/Common/Loader';
 import './CustomerDetails.styles.css';
 import React, { useState, useMemo } from 'react';
@@ -27,9 +28,25 @@ import {
   AuditOutlined,
   TeamOutlined,
   WhatsAppOutlined,
-} from '@ant-design/icons';
+} from '../../components/Common/AppIcons.js';
 
-import { Card, Table, Tag, Space, Typography, Avatar, Button, Modal, Tabs, Statistic, Row, Col, Timeline, Empty, Alert } from 'antd';
+import {
+  Card,
+  Table,
+  Tag,
+  Space,
+  Typography,
+  Avatar,
+  Button,
+  Modal,
+  Tabs,
+  Statistic,
+  Row,
+  Col,
+  Timeline,
+  Empty,
+  Alert,
+} from 'antd';
 import { toast } from 'sonner';
 import { Helmet } from 'react-helmet';
 import moment from 'moment';
@@ -221,7 +238,10 @@ const CustomerDetails = () => {
           <Empty description="No quotations yet" />
         ) : (
           <Table
+            className="erp-list-table"
+            scroll={{ x: 'max-content' }}
             dataSource={quotations}
+            onRow={(r) => recordProps(() => navigate('/quotation/' + r.quotationId))}
             rowKey="quotationId"
             size="small"
             pagination={{ pageSize: 10 }}
@@ -269,7 +289,10 @@ const CustomerDetails = () => {
             <Empty description="No deals for this customer" />
           ) : (
             <Table
+              className="erp-list-table"
+              scroll={{ x: 'max-content' }}
               dataSource={deals}
+              onRow={(r) => recordProps(() => navigate('/crm/deals/' + encodeURIComponent(r.id)))}
               rowKey="id"
               size="small"
               pagination={false}
@@ -323,7 +346,10 @@ const CustomerDetails = () => {
           <Empty description="No orders yet" />
         ) : (
           <Table
+            className="erp-list-table"
+            scroll={{ x: 'max-content' }}
             dataSource={orders}
+            onRow={(r) => recordProps(() => navigate('/order/' + r.id))}
             rowKey="id"
             size="small"
             pagination={{ pageSize: 10 }}
@@ -353,6 +379,8 @@ const CustomerDetails = () => {
           <Empty description="No payments recorded" />
         ) : (
           <Table
+            className="erp-list-table"
+            scroll={{ x: 'max-content' }}
             dataSource={payments}
             rowKey="id"
             size="small"
@@ -392,7 +420,10 @@ const CustomerDetails = () => {
           <Empty description="No tax invoices yet" />
         ) : (
           <Table
+            className="erp-list-table"
+            scroll={{ x: 'max-content' }}
             dataSource={invoices}
+            onRow={(r) => recordProps(() => navigate('/order/invoices/' + r.id))}
             rowKey="id"
             size="small"
             pagination={{ pageSize: 10 }}

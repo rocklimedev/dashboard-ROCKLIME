@@ -27,7 +27,6 @@
 }
 
 .role-workspace-crumbs,
-.role-workspace-tabs,
 .role-workspace-title,
 .role-workspace-grid {
   max-width: 1280px;
@@ -50,26 +49,6 @@
 }
 .role-workspace-crumbs .anticon {
   font-size: 8px;
-}
-
-.role-workspace-tabs {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-block: 12px;
-  border-bottom: 1px solid var(--role-border);
-}
-
-.role-workspace-tabs a {
-  padding: 8px 4px;
-  color: var(--role-muted);
-  border-bottom: 2px solid transparent;
-}
-
-.role-workspace-tabs a[aria-current='page'] {
-  color: var(--role-accent);
-  border-bottom-color: currentColor;
-  font-weight: 600;
 }
 
 .role-workspace-title {
@@ -169,6 +148,26 @@
 }
 
 .role-workspace-list > button,
+.role-workspace-app-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.role-workspace-app-header > button[role='switch'] {
+  flex: none;
+}
+
+.role-workspace-app-settings {
+  margin-top: 16px;
+}
+
+.role-workspace-app-settings > summary {
+  cursor: pointer;
+  margin-bottom: 8px;
+}
+
 .role-workspace-expand {
   border: 0;
   background: transparent;
@@ -304,6 +303,12 @@
   opacity: 0.75;
 }
 
+.role-workspace-module-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .role-workspace-actions {
   display: flex;
   flex-wrap: wrap;
@@ -317,6 +322,7 @@
   align-items: center;
   font-size: 11px;
 }
+.role-workspace-module-toggle input,
 .role-workspace-actions input {
   accent-color: var(--role-primary);
 }

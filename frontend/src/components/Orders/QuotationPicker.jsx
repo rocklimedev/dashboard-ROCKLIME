@@ -5,18 +5,16 @@ import { useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { Alert, Button, Input, List, Pagination, Segmented, Space, Typography } from 'antd';
 import { toast } from 'sonner';
-import { FileTextOutlined, ArrowRightOutlined } from '@ant-design/icons';
+import { FileTextOutlined, ArrowRightOutlined } from '../Common/AppIcons.js';
 import dayjs from 'dayjs';
 import { quotationApi, useGetAllQuotationsQuery } from '../../api/quotationApi';
-import { orderStateFromQuotation } from '../Quotation/convertToOrder';
 import { QuotationStatusTag } from '../Quotation/QuotationPipeline';
-import QuotationOrderModal from './QuotationOrderModal';
+import DispatchModal from '../modals/DispatchModal';
 
 const { Text } = Typography;
 const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
 const OPEN = 'DRAFT,SENT,NEGOTIATION';
 
-/** List of quotations to turn into an order: search, pick, the order form opens filled in. */
 export function QuotationPickList({ onPicked }) {
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -42,7 +40,7 @@ export function QuotationPickList({ onPicked }) {
   const rows = data?.data || [];
 
   const convert = async (row) => {
-    if (busy || isFetching || row.status === 'WON') return;
+    if (busy || isFetching || ['LOST', 'EXPIRED'].includes(row.status)) return;
     setBusy(row.quotationId);
     try {
       const full = await dispatch(
@@ -52,7 +50,7 @@ export function QuotationPickList({ onPicked }) {
         }),
       ).unwrap();
       if (onPicked) onPicked(full);
-      else navigate('/order/add', { state: orderStateFromQuotation(full) });
+      else navigate('/orders/dispatch/create?quotationId=' + encodeURIComponent(full.quotationId));
     } catch (e) {
       toast.error(e?.data?.message || 'Could not open the quotation');
     } finally {
@@ -110,9 +108,9 @@ export function QuotationPickList({ onPicked }) {
                     size="small"
                     loading={busy === r.quotationId}
                     icon={<ArrowRightOutlined />}
-                    disabled={r.status === 'WON'}
+                    disabled={['LOST', 'EXPIRED'].includes(r.status)}
                   >
-                    Make order
+                    Start dispatch
                   </Button>,
                 ]}
               >
@@ -167,34 +165,19 @@ function NewOrderPicker({ onClose }) {
 
   if (quotation) {
     return (
-      <QuotationOrderModal
+      <DispatchModal
+        open
         quotation={quotation}
-        onBack={() => setQuotation(null)}
+        onSuccess={({ dispatch }) => navigate('/dispatch/' + dispatch.id)}
         onClose={onClose}
       />
     );
   }
 
   return (
-    <ModalShell
-      open
-      onCancel={onClose}
-      width={760}
-      title="New order"
-      footer={null}
-    >
-      <div className="fv2-quotationpicker-3c2182b967">
-        <Button
-          onClick={() => {
-            onClose?.();
-            navigate('/cart/order');
-          }}
-        >
-          Start without a quotation
-        </Button>
-      </div>
+    <ModalShell open onCancel={onClose} width={760} title="Dispatch from quotation" footer={null}>
       <Text className="fv2-quotationpicker-f1abcbada3" type="secondary">
-        Pick the agreed quotation, then choose the assignees and shipping address.
+        Choose a quotation. Confirming dispatch creates an order if one is needed.
       </Text>
       <QuotationPickList onPicked={setQuotation} />
     </ModalShell>

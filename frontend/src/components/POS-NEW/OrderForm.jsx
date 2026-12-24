@@ -1,7 +1,21 @@
 import './OrderForm.styles.css';
 // src/components/Orders/OrderForm.jsx
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Card, Button, Select, Input, Row, Col, Empty, Typography, Radio, Space, Divider, InputNumber, Collapse } from 'antd';
+import {
+  Card,
+  Button,
+  Select,
+  Input,
+  Row,
+  Col,
+  Empty,
+  Typography,
+  Radio,
+  Space,
+  Divider,
+  InputNumber,
+  Collapse,
+} from 'antd';
 import { toast } from 'sonner';
 import {
   UserAddOutlined,
@@ -9,7 +23,7 @@ import {
   ArrowLeftOutlined,
   DeleteOutlined,
   PlusOutlined,
-} from '@ant-design/icons';
+} from '../Common/AppIcons.js';
 import styled from 'styled-components';
 import OrderTotal from '../../components/POS-NEW/OrderTotal';
 import moment from 'moment';

@@ -1,3 +1,8 @@
+import { recordProps } from '../../components/Common/recordProps';
+import RecordActions from '../../components/Common/RecordActions';
+import { useGetOrderInvoicesQuery } from '../../api/invoicesApi';
+import { orderDocumentCards } from './orderDocumentCards.js';
+import PageHeader from '../../components/Common/PageHeader';
 import useDocumentExportFilename from '../../utils/useDocumentExportFilename';
 import Loader from '../../components/Common/Loader';
 import './Orderpage.styles.css';
@@ -7,6 +12,7 @@ import { Link, useParams, useNavigate } from 'react-router-dom';
 import DocumentDealLink from '../CRM/DocumentDealLink';
 import {
   useGetOrderDetailsQuery,
+  useGetGatePassesQuery,
   useAddCommentMutation,
   useGetCommentsQuery,
   useDeleteCommentMutation,
@@ -31,10 +37,7 @@ import {
   Table,
   Typography,
   Badge,
-  Breadcrumb,
   Space,
-  Dropdown,
-  Divider,
   Progress,
   Statistic,
   Tabs,
@@ -50,7 +53,6 @@ import {
 } from 'antd';
 import { toast } from 'sonner';
 import {
-  EllipsisOutlined,
   EditOutlined,
   DownloadOutlined,
   FilePdfOutlined,
@@ -59,7 +61,7 @@ import {
   HistoryOutlined,
   RollbackOutlined, // ← NEW
   PrinterOutlined,
-} from '@ant-design/icons';
+} from '../../components/Common/AppIcons.js';
 import noimg from '../../assets/img/noimg.jpg';
 import useProductsData from '../../utils/useProductdata';
 import AddAddress from '../../components/Address/AddAddressModal';
@@ -85,7 +87,7 @@ import DeliveryChallanButton from '../../components/Orders/DeliveryChallanButton
 import { useGetOrderPaymentsQuery } from '../../api/paymentsApi';
 import '../../utils/pdfjs'; // local worker matching the installed pdf.js
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 // Maps order_activity "action" values to a Tag color so the timeline is
 // scannable at a glance.
@@ -192,6 +194,11 @@ const OrderPage = () => {
     refetch: refetchOrder,
   } = useGetOrderDetailsQuery(id);
   const order = orderData?.order || {};
+  const invoiceQuery = useGetOrderInvoicesQuery(id, { skip: !id, refetchOnMountOrArgChange: true });
+  const passQuery = useGetGatePassesQuery(
+    { orderId: id, limit: 200 },
+    { skip: !id, refetchOnMountOrArgChange: true },
+  );
 
   const { data: commentData, isLoading: commentLoading } = useGetCommentsQuery(
     {
@@ -205,7 +212,7 @@ const OrderPage = () => {
 
   // ← NEW: dispatch history
   const {
-    data: dispatchesData,
+    currentData: dispatchesData,
     isLoading: dispatchesLoading,
     refetch: refetchDispatches,
   } = useGetOrderDispatchesQuery(id, { skip: !id });
@@ -363,23 +370,17 @@ const OrderPage = () => {
     order.shippingAddress ||
     null;
 
-  const invoiceUrl = order.invoiceLink ? `${order.invoiceLink}` : null;
-  const gatePassUrl = order.gatePassLink ? `${order.gatePassLink}` : null;
+  const { invoice, gatePass } = orderDocumentCards(order, invoiceQuery, passQuery);
   const receivingDocUrl = order.receivingDocumentLink // ← NEW
     ? `${order.receivingDocumentLink}`
     : null;
 
   const isDispatched = order.status === 'DISPATCHED';
 
-  // Dispatch is only meaningful once the order is past drafting/prep and
-  // hasn't already been closed out or returned.
-  // Nothing to dispatch once everything has gone out.
-  const canDispatchThisOrder = [
-    'PREPARING',
-    'CHECKING',
-    'INVOICE',
-    'PARTIALLY_DISPATCHED',
-  ].includes(order.status);
+  const { ordered, shipped, remainingQty } = getOrderDispatchProgress(mergedProducts, dispatches);
+  const canDispatchThisOrder =
+    ['PREPARING', 'CHECKING', 'INVOICE', 'PARTIALLY_DISPATCHED'].includes(order.status) ||
+    (order.status === 'PARTIALLY_DELIVERED' && !!dispatchesData && remainingQty > 0);
 
   // Credit notes only make sense once the order has actually moved past
   // drafting and hasn't been canceled outright.
@@ -568,7 +569,7 @@ const OrderPage = () => {
 
   if (orderLoading || productsLoading) {
     return (
-      <div className="page-loading">
+      <div className="order-page-loading">
         <Loader size="large" />
         <Text>Loading order details...</Text>
       </div>
@@ -589,6 +590,7 @@ const OrderPage = () => {
   const itemsPanel = (
     <Table
       dataSource={mergedProducts}
+      size="middle"
       rowKey="productId"
       scroll={{ x: 'max-content' }}
       pagination={{
@@ -720,20 +722,13 @@ const OrderPage = () => {
       <OrderInvoicesCard orderId={id} />
       {/* Dispatch History */}
       <Card
+        size="small"
         title={
           <span>
             <CarOutlined /> Dispatch History
           </span>
         }
-        extra={
-          <DownloadDispatchListButton
-            order={order}
-            dispatches={dispatches}
-            products={mergedProducts}
-            customer={customer}
-            // detailed // uncomment to also print each dispatch's line items
-          />
-        }
+        extra={<DownloadDispatchListButton order={order} />}
         className="section-card"
       >
         {dispatchesLoading ? (
@@ -745,6 +740,7 @@ const OrderPage = () => {
         ) : (
           <Table
             dataSource={dispatches}
+            onRow={(r) => recordProps(() => navigate('/dispatch/' + r.id))}
             rowKey="id"
             pagination={false}
             size="small"
@@ -1216,9 +1212,7 @@ const OrderPage = () => {
                 width: 170,
                 render: (_, r) =>
                   r.sourceQuotationDispatch ? (
-                    <Button type="link" onClick={() => navigate(`/dispatch/${r.id}`)}>
-                      Open dispatch
-                    </Button>
+                    <span>{r.status || '—'}</span>
                   ) : r.status === 'DELIVERED' ? (
                     <div className="fv2-orderpage-c06ffaac1f">
                       <div>
@@ -1294,6 +1288,7 @@ const OrderPage = () => {
       </Card>
       {/* Credit Note History */}
       <Card
+        size="small"
         title={
           <span>
             <RollbackOutlined /> Credit Notes
@@ -1310,6 +1305,7 @@ const OrderPage = () => {
         ) : (
           <Table
             dataSource={creditNotes}
+            onRow={(r) => recordProps(() => navigate('/orders/credit-notes/' + r.id))}
             rowKey="id"
             pagination={false}
             size="small"
@@ -1502,7 +1498,9 @@ const OrderPage = () => {
                 dataIndex: 'creditNoteNumber',
                 key: 'creditNoteNumber',
                 width: 180,
-                render: (value) => <strong>#{value || '—'}</strong>,
+                render: (value, record) => (
+                  <Link to={`/orders/credit-notes/${record.id}`}>#{value || '—'}</Link>
+                ),
               },
 
               {
@@ -1590,6 +1588,7 @@ const OrderPage = () => {
   const activityPanel = (
     <div className="order-detail-stack">
       <Card
+        size="small"
         title={
           <span>
             <HistoryOutlined /> Order Activity
@@ -1637,10 +1636,9 @@ const OrderPage = () => {
         )}
       </Card>
       <Card
+        size="small"
         title={<span className="fv2-orderpage-276616ef8e">Comments</span>}
         className="comments-section"
-
-        bodyStyle={{ padding: 16 }}
       >
         {/* Input Section */}
         <div className="fv2-orderpage-9d737679a0">
@@ -1690,96 +1688,140 @@ const OrderPage = () => {
   );
 
   const documentsPanel = (
-    <Card title="Documents" className="documents-card">
-      <div className="document-item">
-        <div className="document-label">
-          <FilePdfOutlined /> Invoice
-        </div>
-        {invoiceUrl ? (
+    <div className="order-detail-cards">
+      <Card
+        size="small"
+        title={
           <Space>
-            <a href={invoiceUrl} target="_blank" rel="noopener noreferrer">
-              View
-            </a>
-            <Button
-              icon={<DownloadOutlined />}
-              size="small"
-              onClick={() => handleDownloadFile('invoice')}
-            >
-              Download
-            </Button>
+            <FilePdfOutlined /> Invoice
           </Space>
-        ) : (
-          <Upload
-            accept="application/pdf"
-            beforeUpload={() => false}
-            onChange={handleInvoiceChange}
-            fileList={invoiceFile ? [{ name: invoiceFile.name, status: 'done' }] : []}
-          >
-            <Button size="small">Upload Invoice</Button>
-          </Upload>
-        )}
-        {invoiceFile && (
-          <Button
-            className="fv2-orderpage-152e04ca83"
-            type="primary"
-            size="small"
-            onClick={handleInvoiceSubmit}
-            loading={isUploading}
-          >
-            Confirm Upload
-          </Button>
-        )}
-      </div>
+        }
+      >
+        <Space direction="vertical" className="w-100">
+          {invoice.records.map(({ id, path, label }) => (
+            <Link key={id} to={path}>
+              {label}
+            </Link>
+          ))}
+          {invoice.url && (
+            <Space wrap>
+              <a href={invoice.url} target="_blank" rel="noopener noreferrer">
+                View
+              </a>
+              <Button
+                icon={<DownloadOutlined />}
+                size="small"
+                onClick={() => handleDownloadFile('invoice')}
+              >
+                Download
+              </Button>
+            </Space>
+          )}
+          {invoice.checking ? (
+            <Text type="secondary">Checking documents...</Text>
+          ) : invoice.failed ? (
+            <Button size="small" onClick={() => invoiceQuery.refetch()}>
+              Retry document check
+            </Button>
+          ) : (
+            invoice.missing && (
+              <Upload
+                accept="application/pdf"
+                beforeUpload={() => false}
+                onChange={handleInvoiceChange}
+                fileList={invoiceFile ? [{ name: invoiceFile.name, status: 'done' }] : []}
+              >
+                <Button size="small">Upload Invoice</Button>
+              </Upload>
+            )
+          )}
+          {invoice.missing && invoiceFile && (
+            <Button
+              className="fv2-orderpage-152e04ca83"
+              type="primary"
+              size="small"
+              onClick={handleInvoiceSubmit}
+              loading={isUploading}
+            >
+              Confirm Upload
+            </Button>
+          )}
+        </Space>
+      </Card>
 
-      <div className="document-item fv2-orderpage-5bdf204e0a">
-        <div className="document-label">
-          <FilePdfOutlined /> Gate Pass
-        </div>
-        {gatePassUrl ? (
+      <Card
+        size="small"
+        title={
           <Space>
-            <a href={gatePassUrl} target="_blank" rel="noopener noreferrer">
-              View
-            </a>
-            <Button
-              icon={<DownloadOutlined />}
-              size="small"
-              onClick={() => handleDownloadFile('gatepass')}
-            >
-              Download
-            </Button>
+            <FilePdfOutlined /> Gate Pass
           </Space>
-        ) : isDispatched ? (
-          <Text type="secondary">Dispatched – cannot modify</Text>
-        ) : (
-          <Upload
-            accept="application/pdf,image/*"
-            beforeUpload={() => false}
-            onChange={handleGatePassChange}
-            fileList={gatePassFile ? [{ name: gatePassFile.name, status: 'done' }] : []}
-          >
-            <Button size="small">Upload Gate Pass</Button>
-          </Upload>
-        )}
-        {gatePassFile && !isDispatched && (
-          <Button
-            className="fv2-orderpage-152e04ca83"
-            type="primary"
-            size="small"
-            onClick={handleGatePassSubmit}
-            loading={isGatePassUploading}
-          >
-            Confirm Upload
-          </Button>
-        )}
-      </div>
+        }
+      >
+        <Space direction="vertical" className="w-100">
+          {gatePass.records.map(({ id, path, label }) => (
+            <Link key={id} to={path}>
+              {label}
+            </Link>
+          ))}
+          {gatePass.url && (
+            <Space wrap>
+              <a href={gatePass.url} target="_blank" rel="noopener noreferrer">
+                View
+              </a>
+              <Button
+                icon={<DownloadOutlined />}
+                size="small"
+                onClick={() => handleDownloadFile('gatepass')}
+              >
+                Download
+              </Button>
+            </Space>
+          )}
+          {gatePass.checking ? (
+            <Text type="secondary">Checking documents...</Text>
+          ) : gatePass.failed ? (
+            <Button size="small" onClick={() => passQuery.refetch()}>
+              Retry document check
+            </Button>
+          ) : (
+            gatePass.missing &&
+            (isDispatched ? (
+              <Text type="secondary">Dispatched - cannot modify</Text>
+            ) : (
+              <Upload
+                accept="application/pdf,image/*"
+                beforeUpload={() => false}
+                onChange={handleGatePassChange}
+                fileList={gatePassFile ? [{ name: gatePassFile.name, status: 'done' }] : []}
+              >
+                <Button size="small">Upload Gate Pass</Button>
+              </Upload>
+            ))
+          )}
+          {gatePass.missing && gatePassFile && !isDispatched && (
+            <Button
+              className="fv2-orderpage-152e04ca83"
+              type="primary"
+              size="small"
+              onClick={handleGatePassSubmit}
+              loading={isGatePassUploading}
+            >
+              Confirm Upload
+            </Button>
+          )}
+        </Space>
+      </Card>
 
-      {/* ← NEW: Receiving Document */}
-      <div className="document-item fv2-orderpage-5bdf204e0a">
-        <div className="document-label">
-          <FilePdfOutlined /> Receiving Document
-        </div>
+      <Card
+        size="small"
+        title={
+          <Space>
+            <FilePdfOutlined /> Receiving Document
+          </Space>
+        }
+      >
         {receivingDocUrl ? (
-          <Space>
+          <Space wrap>
             <a href={receivingDocUrl} target="_blank" rel="noopener noreferrer">
               View
             </a>
@@ -1805,12 +1847,11 @@ const OrderPage = () => {
             Confirm Upload
           </Button>
         )}
-      </div>
-    </Card>
+      </Card>
+    </div>
   );
 
   const customerName = customer.name || order.customer?.name || '—';
-  const { ordered, shipped, remainingQty } = getOrderDispatchProgress(mergedProducts, dispatches);
   const canRecordPayment = can('orders', 'edit') && balance?.billable && balance.due > 0;
   const moreActions = [
     ...(canDispatchThisOrder
@@ -1862,52 +1903,12 @@ const OrderPage = () => {
         <Helmet>
           <title>Order #{order.orderNo} | CM Trading</title>
         </Helmet>
-        <Breadcrumb
-          items={[
-            { title: <Link to="/orders/list">Orders</Link> },
-            { title: 'Order #' + order.orderNo },
-          ]}
-        />
-
-        <Card>
-          <div className="fv2-orderpage-64c054e2c7">
-            <div>
-              <Space wrap size="middle">
-                <Title level={3} className="fv2-orderpage-4c1b226847">
-                  Order #{order.orderNo}
-                </Title>
-                <DocumentDealLink type="order" documentId={id} customerId={order.createdFor} />
-                <Badge
-                  status={
-                    order.status === 'ONHOLD'
-                      ? 'warning'
-                      : order.status === 'CANCELED'
-                        ? 'error'
-                        : order.status === 'DRAFT'
-                          ? 'default'
-                          : order.status === 'CLOSED'
-                            ? 'success'
-                            : 'processing'
-                  }
-                  text={order.status?.replace(/_/g, ' ')}
-                />
-              </Space>
-              <Space className="order-details-meta" wrap size="middle">
-                <Text type="secondary">
-                  Customer <Text strong>{customerName}</Text>
-                </Text>
-                <Text type="secondary">
-                  Created{' '}
-                  <Text strong>
-                    {order.createdAt ? new Date(order.createdAt).toLocaleDateString() : '—'}
-                  </Text>
-                </Text>
-                <Text type="secondary">
-                  Final amount <Text strong>{inr(finalAmount)}</Text>
-                </Text>
-              </Space>
-            </div>
+        <PageHeader
+          title={`Order #${order.orderNo}`}
+          subtitle={`${customerName} · Created ${order.createdAt ? new Date(order.createdAt).toLocaleDateString('en-IN') : '—'}`}
+          extra={
             <Space wrap>
+              <Button onClick={() => navigate('/orders/list')}>Orders</Button>
               {canDispatchThisOrder && (
                 <Button
                   type="primary"
@@ -1920,20 +1921,42 @@ const OrderPage = () => {
               {canRecordPayment && (
                 <Button onClick={() => setShowPaymentModal(true)}>Record payment</Button>
               )}
-              <Dropdown menu={{ items: moreActions }} trigger={['click']}>
-                <Button icon={<EllipsisOutlined />}>More</Button>
-              </Dropdown>
+              <RecordActions items={moreActions} size="middle" />
             </Space>
+          }
+        />
+        <Card size="small">
+          <div className="order-overview">
+            <Space wrap>
+              <DocumentDealLink type="order" documentId={id} customerId={order.createdFor} />
+              <Badge
+                status={
+                  order.status === 'ONHOLD'
+                    ? 'warning'
+                    : order.status === 'CANCELED'
+                      ? 'error'
+                      : order.status === 'DRAFT'
+                        ? 'default'
+                        : order.status === 'CLOSED'
+                          ? 'success'
+                          : 'processing'
+                }
+                text={order.status?.replace(/_/g, ' ')}
+              />
+            </Space>
+            <Text type="secondary">
+              Final amount <Text strong>{inr(finalAmount)}</Text>
+            </Text>
           </div>
           <OrderProgress order={order} ordered={ordered} shipped={shipped} />
         </Card>
 
         <OrderNextSteps order={order} remainingQty={remainingQty} due={balance?.due || 0} />
 
-        <Row gutter={[12, 12]} aria-label="Order summary" className="order-details-summary">
-          {['Billed', 'Paid', 'Due'].map((label) => (
-            <Col xs={12} lg={6} key={label}>
-              <Card size="small">
+        <Card size="small" className="order-details-summary">
+          <Row gutter={[16, 12]} aria-label="Order summary">
+            {['Billed', 'Paid', 'Due'].map((label) => (
+              <Col xs={12} lg={6} key={label}>
                 <Statistic
                   title={label}
                   value={balance ? inr(balance[label.toLowerCase()]) : '—'}
@@ -1941,89 +1964,91 @@ const OrderPage = () => {
                 {label === 'Billed' && balance?.credited > 0 && (
                   <Text type="secondary">After credit notes of {inr(balance.credited)}</Text>
                 )}
-              </Card>
-            </Col>
-          ))}
-          <Col xs={12} lg={6}>
-            <Card size="small">
+              </Col>
+            ))}
+            <Col xs={12} lg={6}>
               <Statistic title="Items dispatched" value={shipped + ' of ' + ordered} />
               <Progress
                 percent={ordered ? Math.round((shipped / ordered) * 100) : 0}
                 size="small"
                 showInfo={false}
               />
-            </Card>
-          </Col>
-        </Row>
+            </Col>
+          </Row>
+        </Card>
 
-        <Row gutter={[16, 16]} align="top">
-          <Col xs={24} lg={16} xl={18}>
-            <Card className="order-detail-workspace">
-              <Tabs
-                items={[
-                  { key: 'items', label: 'Items', children: itemsPanel },
-                  {
-                    key: 'stock',
-                    label: 'Stock',
-                    children: <OrderStockPanel orderId={id} status={order.status} />,
-                  },
-                  {
-                    key: 'payments',
-                    label: 'Payments',
-                    children: (
-                      <OrderPaymentsCard
-                        orderId={id}
-                        onRecordPayment={() => setShowPaymentModal(true)}
+        <Card size="small" className="order-detail-workspace">
+          <Tabs
+            items={[
+              { key: 'items', label: 'Items', children: itemsPanel },
+              {
+                key: 'stock',
+                label: 'Stock',
+                children: <OrderStockPanel orderId={id} status={order.status} />,
+              },
+              {
+                key: 'payments',
+                label: 'Payments',
+                children: (
+                  <OrderPaymentsCard
+                    orderId={id}
+                    onRecordPayment={() => setShowPaymentModal(true)}
+                  />
+                ),
+              },
+              {
+                key: 'invoice-dispatch',
+                label: 'Invoice & dispatch',
+                children: invoiceDispatchPanel,
+              },
+              { key: 'activity', label: 'Activity', children: activityPanel },
+              {
+                key: 'customer',
+                label: 'Customer & addresses',
+                children: (
+                  <div className="order-detail-cards">
+                    <Card size="small" title="Customer" className="info-card">
+                      <div className="customer-info">
+                        <div className="avatar-circle">
+                          {customerName === '—' ? '?' : customerName[0].toUpperCase()}
+                        </div>
+                        <div className="order-details-customer">
+                          <div className="customer-name">{customerName}</div>
+                          {customer.email && (
+                            <div className="customer-contact">{customer.email}</div>
+                          )}
+                          {customer.mobileNumber && (
+                            <div className="customer-contact">{customer.mobileNumber}</div>
+                          )}
+                        </div>
+                      </div>
+                    </Card>
+                    <Card size="small">
+                      <OrderAddress
+                        title="Billing address"
+                        address={billingAddress}
+                        customerName={customerName}
+                        onEdit={() => setIsBillingModalVisible(true)}
                       />
-                    ),
-                  },
-                  {
-                    key: 'invoice-dispatch',
-                    label: 'Invoice & dispatch',
-                    children: invoiceDispatchPanel,
-                  },
-                  { key: 'activity', label: 'Activity', children: activityPanel },
-                ]}
-              />
-            </Card>
-          </Col>
-          <Col xs={24} lg={8} xl={6}>
-            <aside className="order-detail-stack" aria-label="Customer and documents">
-              <Card title="Customer" className="info-card">
-                <div className="customer-info">
-                  <div className="avatar-circle">
-                    {customerName === '—' ? '?' : customerName[0].toUpperCase()}
+                    </Card>
+                    <Card size="small">
+                      <OrderAddress
+                        title="Shipping address"
+                        address={shippingAddress}
+                        customerName={customerName}
+                        onEdit={() => {
+                          if (shippingAddress?.addressId) setIsShippingModalVisible(true);
+                          else navigate(`/order/${id}/edit`);
+                        }}
+                      />
+                    </Card>
                   </div>
-                  <div className="order-details-customer">
-                    <div className="customer-name">{customerName}</div>
-                    {customer.email && <div className="customer-contact">{customer.email}</div>}
-                    {customer.mobileNumber && (
-                      <div className="customer-contact">{customer.mobileNumber}</div>
-                    )}
-                  </div>
-                </div>
-                <Divider />
-                <OrderAddress
-                  title="Billing address"
-                  address={billingAddress}
-                  customerName={customerName}
-                  onEdit={() => setIsBillingModalVisible(true)}
-                />
-                <Divider />
-                <OrderAddress
-                  title="Shipping address"
-                  address={shippingAddress}
-                  customerName={customerName}
-                  onEdit={() => {
-                    if (shippingAddress?.addressId) setIsShippingModalVisible(true);
-                    else navigate(`/order/${id}/edit`);
-                  }}
-                />
-              </Card>
-              {documentsPanel}
-            </aside>
-          </Col>
-        </Row>
+                ),
+              },
+              { key: 'documents', label: 'Documents', children: documentsPanel },
+            ]}
+          />
+        </Card>
 
         {showPaymentModal && balance && (
           <RecordPaymentModal

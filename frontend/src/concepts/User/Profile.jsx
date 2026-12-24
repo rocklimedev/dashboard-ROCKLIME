@@ -10,7 +10,7 @@ import {
   MailOutlined,
   PhoneOutlined,
   HomeOutlined,
-} from '@ant-design/icons';
+} from '../../components/Common/AppIcons.js';
 import moment from 'moment';
 import Cropper from 'react-easy-crop';
 

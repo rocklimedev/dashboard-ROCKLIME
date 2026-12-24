@@ -1,10 +1,27 @@
+import { recordProps } from '../../components/Common/recordProps';
 import './CrmBoard.styles.css';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, Empty, Input, Segmented, Select, Space, Table, Tag, Tooltip, Typography } from 'antd';
+import {
+  Button,
+  Empty,
+  Input,
+  Segmented,
+  Select,
+  Space,
+  Table,
+  Tag,
+  Tooltip,
+  Typography,
+} from 'antd';
 import { toast } from 'sonner';
 import {
   PlusOutlined,
+  FilterOutlined,
+  CheckCircleOutlined,
+  CloseCircleOutlined,
+  WalletOutlined,
+  FileAddOutlined,
   SearchOutlined,
   AppstoreOutlined,
   UnorderedListOutlined,
@@ -13,7 +30,7 @@ import {
   CalendarOutlined,
   WarningOutlined,
   PhoneOutlined,
-} from '@ant-design/icons';
+} from '../../components/Common/AppIcons.js';
 import {
   DndContext,
   DragOverlay,
@@ -98,7 +115,7 @@ function CardBody({ deal, onOpen, dragging, ...rest }) {
       </div>
       <div className="crm-card__meta">
         <span title="Days in this stage">
-          <ClockCircleOutlined /> {deal.daysInStage}d
+          <ClockCircleOutlined /> {deal.daysInStage}d in stage
         </span>
         {deal.expectedClose && (
           <span
@@ -118,7 +135,7 @@ function CardBody({ deal, onOpen, dragging, ...rest }) {
       </div>
       {next && (
         <div className={`crm-card__next ${isLate(next.dueDate) ? 'is-late' : ''}`}>
-          {next.dueDate ? `${dueText(next.dueDate)} · ` : ''}
+          <CalendarOutlined /> {next.dueDate ? `${dueText(next.dueDate)} · ` : ''}
           {next.title}
         </div>
       )}
@@ -152,18 +169,24 @@ function Column({ stage, deals, total, onOpen, canEdit, onAdd }) {
         <span className="crm-col__name">{stage.label}</span>
         <span className="crm-col__count">{total?.count || 0}</span>
       </div>
-      <div className="crm-col__sum">{total?.amount ? lakh(total.amount) : '—'}</div>
+      <div className="crm-col__sum">{lakh(total?.amount ?? 0)}</div>
+      {canEdit && !stage.closed && (
+        <button
+          className="crm-col__add"
+          aria-label={`Add deal in ${stage.label}`}
+          onClick={() => onAdd(stage.id)}
+        >
+          <PlusOutlined /> Add deal
+        </button>
+      )}
       <div className="crm-col__cards">
         {deals.map((d) => (
           <DraggableCard key={d.id} deal={d} onOpen={onOpen} disabled={!canEdit} />
         ))}
-        {!deals.length && <div className="crm-col__empty">Drop a deal here</div>}
+        {!deals.length && (
+          <div className="crm-col__empty">{canEdit ? 'Drop a deal here' : 'No deals'}</div>
+        )}
       </div>
-      {canEdit && !stage.closed && (
-        <button className="crm-col__add" onClick={() => onAdd(stage.id)}>
-          <PlusOutlined /> Add
-        </button>
-      )}
     </div>
   );
 }
@@ -184,6 +207,8 @@ export default function CrmBoard() {
     [params],
   );
   const [search, setSearch] = useState(filters.q || '');
+  const boardRef = useRef(null);
+  const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(1);
 
   const { data: meta } = useGetCrmMetaQuery();
@@ -231,7 +256,7 @@ export default function CrmBoard() {
 
   const bigin = board?.bigin;
   const s = board?.summary;
-  const activeFilters = FILTER_KEYS.filter((k) => k !== 'q' && k !== 'sort' && filters[k]).length;
+  const activeFilters = Object.keys(filters).filter((k) => !['q', 'sort'].includes(k)).length;
   const openDeal = (id) => navigate(`/crm/deals/${encodeURIComponent(id)}`);
 
   const columns = [
@@ -240,9 +265,7 @@ export default function CrmBoard() {
       dataIndex: 'title',
       render: (t, d) => (
         <div>
-          <Link to={`/crm/deals/${encodeURIComponent(d.id)}`}>
-            {t}
-          </Link>{' '}
+          <Link to={`/crm/deals/${encodeURIComponent(d.id)}`}>{t}</Link>{' '}
           {d.tag && <Tag color={TAG_COLOR[d.tag]}>{d.tag}</Tag>}
           <div className="fv2-crmboard-6e66c29847">
             {[d.customerName || d.contactName, d.phone, d.city].filter(Boolean).join(' · ')}
@@ -302,264 +325,315 @@ export default function CrmBoard() {
     },
   ];
 
-  if (legacyDealId) return <Navigate to={`/crm/deals/${encodeURIComponent(legacyDealId)}`} replace />;
+  if (legacyDealId)
+    return <Navigate to={`/crm/deals/${encodeURIComponent(legacyDealId)}`} replace />;
   return (
     <div className="page-wrapper crm-page">
-      <div className="crm-head">
-        <div>
-          <Title className="fv2-crmboard-e58961b461" level={3}>
-            Pipeline
-          </Title>
-          <Text type="secondary">
-            Enquiries to orders. Drag a card to move it; click it to call, note or quote.
-          </Text>
-        </div>
-        <Space wrap>
-          {bigin?.connected ? (
-            <Tooltip
-              title={
-                bigin.lastSyncAt
-                  ? `Last sync ${dayjs(bigin.lastSyncAt).format('D MMM, h:mm a')}`
-                  : 'Not synced yet'
-              }
-            >
-              <Button
-                icon={<CloudSyncOutlined />}
-                loading={syncing}
-                onClick={() =>
-                  sync()
-                    .unwrap()
-                    .then(({ result: r }) =>
-                      toast.success(
-                        `Bigin: ${r.created} new, ${r.updated} updated, ${r.pushed} sent`,
-                      ),
-                    )
-                    .catch((e) => toast.error(e?.data?.message || 'Sync failed'))
+      <div className="content crm-pipeline">
+        <div className="crm-head">
+          <div>
+            <Title className="fv2-crmboard-e58961b461" level={3}>
+              Sales pipeline
+            </Title>
+            <Text type="secondary">
+              {canEdit
+                ? 'Drag deals between stages or open a deal to log activity.'
+                : 'Open a deal to see its history and next steps.'}
+            </Text>
+          </div>
+          <Space wrap>
+            {bigin?.connected ? (
+              <Tooltip
+                title={
+                  bigin.lastSyncAt
+                    ? `Last sync ${dayjs(bigin.lastSyncAt).format('D MMM, h:mm a')}`
+                    : 'Not synced yet'
                 }
               >
-                Sync Bigin
+                <Button
+                  icon={<CloudSyncOutlined />}
+                  loading={syncing}
+                  onClick={() =>
+                    sync()
+                      .unwrap()
+                      .then(({ result: r }) =>
+                        toast.success(
+                          `Bigin: ${r.created} new, ${r.updated} updated, ${r.pushed} sent`,
+                        ),
+                      )
+                      .catch((e) => toast.error(e?.data?.message || 'Sync failed'))
+                  }
+                >
+                  Sync Bigin
+                </Button>
+              </Tooltip>
+            ) : null}
+            {canEdit || can('crm', 'write') ? (
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={() => {
+                  setNewStage('capture');
+                  setNewOpen(true);
+                }}
+              >
+                New deal
               </Button>
-            </Tooltip>
-          ) : null}
-          {canEdit || can('crm', 'write') ? (
-            <Button
-              type="primary"
-              icon={<PlusOutlined />}
-              onClick={() => {
-                setNewStage('capture');
-                setNewOpen(true);
-              }}
-            >
-              New deal
-            </Button>
-          ) : null}
-        </Space>
-      </div>
-
-      {s && view === 'board' && (
-        <div className="crm-stats">
-          <div className="crm-stat">
-            <div className="crm-stat__v">{lakh(s.open.amount)}</div>
-            <div className="crm-stat__l">{s.open.count} open deals</div>
-          </div>
-          <div className="crm-stat is-good">
-            <div className="crm-stat__v">{lakh(s.wonThisMonth.amount)}</div>
-            <div className="crm-stat__l">{s.wonThisMonth.count} won this month</div>
-          </div>
-          <button
-            className={`crm-stat ${s.followUpsDue ? 'is-warn' : ''}`}
-            onClick={() => setFilter('followUp', filters.followUp ? '' : 'due')}
-          >
-            <div className="crm-stat__v">{s.followUpsDue}</div>
-            <div className="crm-stat__l">follow-ups due</div>
-          </button>
-          <div className="crm-stat">
-            <div className="crm-stat__v">{s.newThisMonth}</div>
-            <div className="crm-stat__l">new this month</div>
-          </div>
-          <div className="crm-stat">
-            <div className="crm-stat__v">{s.lostThisMonth}</div>
-            <div className="crm-stat__l">lost this month</div>
-          </div>
+            ) : null}
+          </Space>
         </div>
-      )}
 
-      <div className="crm-filters">
-        <Input
-          className="fv2-crmboard-6a3bc3b7f9"
-          allowClear
-          prefix={<SearchOutlined />}
-          placeholder="Name, mobile, city, company"
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            if (!e.target.value) setFilter('q', '');
-          }}
-          onPressEnter={() => setFilter('q', search.trim())}
-        />
-        <Segmented
-          value={filters.owner === 'me' ? 'me' : 'all'}
-          options={[
-            { label: 'All deals', value: 'all' },
-            { label: 'Mine', value: 'me' },
-          ]}
-          onChange={(v) => setFilter('owner', v === 'me' ? 'me' : '')}
-        />
-        <Select
-          className="fv2-crmboard-4cddd8e1c8"
-          allowClear
-          placeholder="Owner"
+        {s && view === 'board' && (
+          <div className="crm-stats">
+            <div className="crm-stat">
+              <WalletOutlined />
+              <div className="crm-stat__v">{lakh(s.open.amount)}</div>
+              <div className="crm-stat__l">{s.open.count} open deals</div>
+            </div>
+            <div className="crm-stat is-good">
+              <CheckCircleOutlined />
+              <div className="crm-stat__v">{lakh(s.wonThisMonth.amount)}</div>
+              <div className="crm-stat__l">{s.wonThisMonth.count} won this month</div>
+            </div>
+            <button
+              className={`crm-stat ${s.followUpsDue ? 'is-warn' : ''}`}
+              aria-pressed={filters.followUp === 'due'}
+              onClick={() => setFilter('followUp', filters.followUp === 'due' ? '' : 'due')}
+            >
+              <ClockCircleOutlined />
+              <div className="crm-stat__v">{s.followUpsDue}</div>
+              <div className="crm-stat__l">follow-ups due</div>
+            </button>
+            <div className="crm-stat">
+              <FileAddOutlined />
+              <div className="crm-stat__v">{s.newThisMonth}</div>
+              <div className="crm-stat__l">new this month</div>
+            </div>
+            <div className="crm-stat">
+              <CloseCircleOutlined />
+              <div className="crm-stat__v">{s.lostThisMonth}</div>
+              <div className="crm-stat__l">lost this month</div>
+            </div>
+          </div>
+        )}
 
-          value={filters.owner && filters.owner !== 'me' ? filters.owner : undefined}
-          onChange={(v) => setFilter('owner', v)}
-          showSearch
-          optionFilterProp="label"
-          options={(meta?.owners || []).map((o) => ({ value: o.id, label: o.name }))}
-        />
-        <Select
-          className="fv2-crmboard-4cddd8e1c8"
-          allowClear
-          placeholder="Source"
-
-          value={filters.source}
-          onChange={(v) => setFilter('source', v)}
-          options={(meta?.sources || []).map((x) => ({ value: x, label: x }))}
-        />
-        <Select
-          className="fv2-crmboard-fe5ce2fb80"
-          allowClear
-          placeholder="Tag"
-
-          value={filters.tag}
-          onChange={(v) => setFilter('tag', v)}
-          options={(meta?.tags || []).map((x) => ({ value: x, label: x }))}
-        />
-        <Select
-          className="fv2-crmboard-c4cd0b7261"
-          allowClear
-          placeholder="Type"
-
-          value={filters.customerType}
-          onChange={(v) => setFilter('customerType', v)}
-          options={(meta?.customerTypes || []).map((x) => ({ value: x, label: x }))}
-        />
-        <Select
-          className="fv2-crmboard-b0fcc76536"
-          allowClear
-          placeholder="Closing"
-
-          value={filters.closing}
-          onChange={(v) => setFilter('closing', v)}
-          options={[
-            { value: 'month', label: 'Closing this month' },
-            { value: 'late', label: 'Past close date' },
-          ]}
-        />
-        {bigin?.connected && (
-          <Select
-            className="fv2-crmboard-e197aee742"
+        <div className="crm-filters">
+          <Input
+            className="fv2-crmboard-6a3bc3b7f9"
             allowClear
-            placeholder="Bigin"
-
-            value={filters.bigin}
-            onChange={(v) => setFilter('bigin', v)}
+            prefix={<SearchOutlined />}
+            aria-label="Search deals"
+            placeholder="Search deals, contacts or city"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              if (!e.target.value) setFilter('q', '');
+            }}
+            onPressEnter={() => setFilter('q', search.trim())}
+          />
+          <Segmented
+            value={filters.owner === 'me' ? 'me' : 'all'}
             options={[
-              { value: 'linked', label: 'In Bigin' },
-              { value: 'local', label: 'Not in Bigin' },
-              { value: 'error', label: 'Bigin errors' },
+              { label: 'All deals', value: 'all' },
+              { label: 'Mine', value: 'me' },
+            ]}
+            onChange={(v) => setFilter('owner', v === 'me' ? 'me' : '')}
+          />
+          <Button
+            icon={<FilterOutlined />}
+            aria-expanded={showFilters}
+            aria-controls="deal-filters"
+            onClick={() => setShowFilters(!showFilters)}
+          >
+            Filters{activeFilters ? ` (${activeFilters})` : ''}
+          </Button>
+          <Select
+            className="fv2-crmboard-d7c7d5ab2a"
+            placeholder="Sort"
+
+            value={filters.sort || 'updated'}
+            onChange={(v) => setFilter('sort', v === 'updated' ? '' : v)}
+            options={[
+              { value: 'updated', label: 'Recently updated' },
+              { value: 'newest', label: 'Newest first' },
+              { value: 'value-desc', label: 'Value: high to low' },
+              { value: 'close', label: 'Closing soonest' },
+              { value: 'stuck', label: 'Longest in stage' },
+              { value: 'name', label: 'Name A–Z' },
             ]}
           />
-        )}
-        <Select
-          className="fv2-crmboard-d7c7d5ab2a"
-          placeholder="Sort"
+          {Object.keys(filters).length > 0 && (
+            <Button
+              type="link"
+              onClick={() => {
+                setSearch('');
+                setPage(1);
+                setParams(view === 'list' ? { view: 'list' } : {}, { replace: true });
+              }}
+            >
+              Clear filters
+            </Button>
+          )}
+          <div className="fv2-crmboard-f839121e90" />
+          <Segmented
+            value={view}
+            onChange={(v) => setFilter('view', v === 'list' ? 'list' : '')}
+            options={[
+              { value: 'board', icon: <AppstoreOutlined />, label: 'Board' },
+              { value: 'list', icon: <UnorderedListOutlined />, label: 'List' },
+            ]}
+          />
+        </div>
 
-          value={filters.sort || 'updated'}
-          onChange={(v) => setFilter('sort', v === 'updated' ? '' : v)}
-          options={[
-            { value: 'updated', label: 'Recently updated' },
-            { value: 'newest', label: 'Newest first' },
-            { value: 'value-desc', label: 'Value: high to low' },
-            { value: 'close', label: 'Closing soonest' },
-            { value: 'stuck', label: 'Longest in stage' },
-            { value: 'name', label: 'Name A–Z' },
-          ]}
-        />
-        {activeFilters > 0 && (
-          <Button
-            type="link"
-            onClick={() => setParams(view === 'list' ? { view: 'list' } : {}, { replace: true })}
-          >
-            Clear filters
-          </Button>
-        )}
-        <div className="fv2-crmboard-f839121e90" />
-        <Segmented
-          value={view}
-          onChange={(v) => setFilter('view', v === 'list' ? 'list' : '')}
-          options={[
-            { value: 'board', icon: <AppstoreOutlined />, label: 'Board' },
-            { value: 'list', icon: <UnorderedListOutlined />, label: 'List' },
-          ]}
-        />
-      </div>
+        <div id="deal-filters" className="crm-extra" hidden={!showFilters}>
+          <Select
+            className="fv2-crmboard-4cddd8e1c8"
+            allowClear
+            placeholder="Owner"
 
-      {view === 'board' ? (
-        isLoading ? (
-          <div className="crm-board">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <div key={i} className="crm-col is-loading" />
+            value={filters.owner && filters.owner !== 'me' ? filters.owner : undefined}
+            onChange={(v) => setFilter('owner', v)}
+            showSearch
+            optionFilterProp="label"
+            options={(meta?.owners || []).map((o) => ({ value: o.id, label: o.name }))}
+          />
+          <Select
+            className="fv2-crmboard-4cddd8e1c8"
+            allowClear
+            placeholder="Source"
+
+            value={filters.source}
+            onChange={(v) => setFilter('source', v)}
+            options={(meta?.sources || []).map((x) => ({ value: x, label: x }))}
+          />
+          <Select
+            className="fv2-crmboard-fe5ce2fb80"
+            allowClear
+            placeholder="Tag"
+
+            value={filters.tag}
+            onChange={(v) => setFilter('tag', v)}
+            options={(meta?.tags || []).map((x) => ({ value: x, label: x }))}
+          />
+          <Select
+            className="fv2-crmboard-c4cd0b7261"
+            allowClear
+            placeholder="Type"
+
+            value={filters.customerType}
+            onChange={(v) => setFilter('customerType', v)}
+            options={(meta?.customerTypes || []).map((x) => ({ value: x, label: x }))}
+          />
+          <Select
+            className="fv2-crmboard-b0fcc76536"
+            allowClear
+            placeholder="Closing"
+
+            value={filters.closing}
+            onChange={(v) => setFilter('closing', v)}
+            options={[
+              { value: 'month', label: 'Closing this month' },
+              { value: 'late', label: 'Past close date' },
+            ]}
+          />
+          {bigin?.connected && (
+            <Select
+              className="fv2-crmboard-e197aee742"
+              allowClear
+              placeholder="Bigin"
+
+              value={filters.bigin}
+              onChange={(v) => setFilter('bigin', v)}
+              options={[
+                { value: 'linked', label: 'In Bigin' },
+                { value: 'local', label: 'Not in Bigin' },
+                { value: 'error', label: 'Bigin errors' },
+              ]}
+            />
+          )}
+        </div>
+        {view === 'board' && board?.stages?.length > 0 && (
+          <nav className="crm-stages" aria-label="Jump to pipeline stage">
+            {board.stages.map((stage, i) => (
+              <button
+                key={stage.id}
+                style={{ '--c': stage.color }}
+                title={stage.label}
+                onClick={() => {
+                  const boardElement = boardRef.current;
+                  const column = boardElement?.children[i];
+                  if (column)
+                    boardElement.scrollTo({ left: column.offsetLeft, behavior: 'smooth' });
+                }}
+              >
+                {stage.short || stage.label} <strong>{board.totals[stage.id]?.count ?? 0}</strong>
+              </button>
             ))}
-          </div>
-        ) : (
-          <DndContext
-            sensors={sensors}
-            onDragStart={(e) => setDragDeal(e.active.data.current?.deal)}
-            onDragCancel={() => setDragDeal(null)}
-            onDragEnd={(e) => {
-              setDragDeal(null);
-              if (e.over) move(e.active.data.current?.deal, e.over.id);
-            }}
-          >
+          </nav>
+        )}
+        {view === 'board' ? (
+          isLoading ? (
             <div className="crm-board">
-              {(board?.stages || []).map((st) => (
-                <Column
-                  key={st.id}
-                  stage={st}
-                  deals={board.columns[st.id] || []}
-                  total={board.totals[st.id]}
-                  onOpen={openDeal}
-                  canEdit={canEdit}
-                  onAdd={(id) => {
-                    setNewStage(id);
-                    setNewOpen(true);
-                  }}
-                />
+              {[0, 1, 2, 3, 4].map((i) => (
+                <div key={i} className="crm-col is-loading" />
               ))}
             </div>
-            <DragOverlay>{dragDeal ? <CardBody deal={dragDeal} dragging /> : null}</DragOverlay>
-          </DndContext>
-        )
-      ) : (
-        <Table
-          rowKey="id"
-          size="middle"
-          loading={listLoading}
-          columns={columns}
-          dataSource={listData?.data || []}
-          onRow={(d) => ({ onDoubleClick: () => openDeal(d.id) })}
-          pagination={{
-            current: page,
-            pageSize: 50,
-            total: listData?.total || 0,
-            onChange: setPage,
-            showSizeChanger: false,
-          }}
-          locale={{ emptyText: <Empty description="No deals match" /> }}
-          scroll={{ x: 900 }}
-        />
-      )}
-
+          ) : (
+            <DndContext
+              sensors={sensors}
+              onDragStart={(e) => setDragDeal(e.active.data.current?.deal)}
+              onDragCancel={() => setDragDeal(null)}
+              onDragEnd={(e) => {
+                setDragDeal(null);
+                if (e.over) move(e.active.data.current?.deal, e.over.id);
+              }}
+            >
+              <div
+                className="crm-board"
+                ref={boardRef}
+                role="region"
+                aria-label="Deal stages"
+                tabIndex={0}
+              >
+                {(board?.stages || []).map((st) => (
+                  <Column
+                    key={st.id}
+                    stage={st}
+                    deals={board.columns[st.id] || []}
+                    total={board.totals[st.id]}
+                    onOpen={openDeal}
+                    canEdit={canEdit}
+                    onAdd={(id) => {
+                      setNewStage(id);
+                      setNewOpen(true);
+                    }}
+                  />
+                ))}
+              </div>
+              <DragOverlay>{dragDeal ? <CardBody deal={dragDeal} dragging /> : null}</DragOverlay>
+            </DndContext>
+          )
+        ) : (
+          <Table
+            className="erp-list-table"
+            rowKey="id"
+            size="middle"
+            loading={listLoading}
+            columns={columns}
+            dataSource={listData?.data || []}
+            onRow={(d) => recordProps(() => openDeal(d.id))}
+            pagination={{
+              current: page,
+              pageSize: 50,
+              total: listData?.total || 0,
+              onChange: setPage,
+              showSizeChanger: false,
+            }}
+            locale={{ emptyText: <Empty description="No deals match" /> }}
+            scroll={{ x: 900 }}
+          />
+        )}
+      </div>
       <DealFormModal
         open={newOpen}
         defaults={{ stage: newStage }}

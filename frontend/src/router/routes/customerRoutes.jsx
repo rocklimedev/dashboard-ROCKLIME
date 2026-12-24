@@ -1,6 +1,6 @@
 import { lazy } from 'react';
 // src/routes/customerRoutes.js
-import { FaUsers } from 'react-icons/fa';
+import { FaUsers } from '../../components/Common/AppIcons.js';
 const CustomerDetails = lazy(() => import('../../concepts/Customers/CustomerDetails'));
 const AddCustomer = lazy(() => import('../../concepts/Customers/AddCustomer'));
 

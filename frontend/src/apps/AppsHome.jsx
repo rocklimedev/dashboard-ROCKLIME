@@ -1,6 +1,6 @@
 import useApps from './useApps';
 import { Link } from 'react-router-dom';
-import { LockFilled } from '@ant-design/icons';
+import { LockFilled } from '../components/Common/AppIcons.js';
 import { useGetBiginStatusQuery } from '../api/crmApi';
 import './apps.css';
 

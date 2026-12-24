@@ -1,3 +1,4 @@
+import FlatPriceInput from './FlatPriceInput';
 import { duplicateQuotationLocation } from './duplicateQuotationLocation';
 import Loader from '../Common/Loader';
 import QuotationProductImageModal from './QuotationProductImageModal';
@@ -46,7 +47,7 @@ import {
   ScissorOutlined,
   UploadOutlined,
   CloseOutlined,
-} from '@ant-design/icons';
+} from '../Common/AppIcons.js';
 import {
   DndContext,
   closestCenter,
@@ -107,7 +108,13 @@ function TabLabel({ text, onEdit, onDelete, onDuplicate }) {
       <Tooltip title="Rename">
         <EditOutlined className="fv2-quotationproductsheet-2e0996d2d9" onClick={handle(onEdit)} />
       </Tooltip>
-      <Tooltip title="Duplicate"><CopyOutlined aria-label="Duplicate" className="fv2-quotationproductsheet-2e0996d2d9" onClick={handle(onDuplicate)} /></Tooltip>
+      <Tooltip title="Duplicate">
+        <CopyOutlined
+          aria-label="Duplicate"
+          className="fv2-quotationproductsheet-2e0996d2d9"
+          onClick={handle(onDuplicate)}
+        />
+      </Tooltip>
       <Tooltip title="Delete">
         <DeleteOutlined
           className="fv2-quotationproductsheet-cc5cfcaf91"
@@ -315,7 +322,7 @@ function ProductRow({
             onOpenChange={setFlatPriceOpen}
             destroyOnHidden
             content={
-              <InputNumber
+              <FlatPriceInput productId={product.productId}
                 autoFocus
                 size="small"
                 min={0}
@@ -330,7 +337,11 @@ function ProductRow({
               />
             }
           >
-            <Button size="small" aria-label="Edit flat price per unit" aria-expanded={flatPriceOpen}>
+            <Button
+              size="small"
+              aria-label="Edit flat price per unit"
+              aria-expanded={flatPriceOpen}
+            >
               F
             </Button>
           </Popover>
@@ -504,7 +515,11 @@ function ProductSearchRow({ onSelect, onCancel }) {
     return () => clearTimeout(timeout);
   }, [term]);
 
-  const { currentData = [], isFetching, isError } = useSearchProductsQuery(query, {
+  const {
+    currentData = [],
+    isFetching,
+    isError,
+  } = useSearchProductsQuery(query, {
     skip: query.length < 2,
   });
   const searching = term.length >= 2 && (term !== query || isFetching);
@@ -522,7 +537,8 @@ function ProductSearchRow({ onSelect, onCancel }) {
 
   let searchMessage = 'Type at least 2 characters';
   if (searching) searchMessage = 'Searching products…';
-  else if (term.length >= 2) searchMessage = isError ? 'Product search failed' : 'No products found';
+  else if (term.length >= 2)
+    searchMessage = isError ? 'Product search failed' : 'No products found';
 
   return (
     <tr className="qs-row">
@@ -610,9 +626,7 @@ function SheetSection({
       </div>
 
       {products.length === 0 && !addingProduct ? (
-        <div className="qs-section-empty">
-          No products here yet.
-        </div>
+        <div className="qs-section-empty">No products here yet.</div>
       ) : (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
           <SortableContext items={ids} strategy={verticalListSortingStrategy}>
@@ -682,6 +696,7 @@ export default function QuotationProductSheet({
   isSearching,
   searchTerm,
   onSearch,
+  renderCatalog = (catalog) => catalog,
   safeNum,
   onAddOption,
   onAddFloor,
@@ -1131,11 +1146,19 @@ export default function QuotationProductSheet({
   );
 
   const duplicateLocation = (floorId, roomId = null) => {
-    setFormData(previous => {
-      const result = duplicateQuotationLocation(previous.floors, previous.products, floorId, roomId, uuidv4);
+    setFormData((previous) => {
+      const result = duplicateQuotationLocation(
+        previous.floors,
+        previous.products,
+        floorId,
+        roomId,
+        uuidv4,
+      );
       return { ...previous, floors: result.floors, products: result.products };
     });
-    toast.success(roomId ? 'Room duplicated with its products' : 'Floor duplicated with its rooms and products');
+    toast.success(
+      roomId ? 'Room duplicated with its products' : 'Floor duplicated with its rooms and products',
+    );
   };
 
   // ─── Tabs ────────────────────────────────────────────────────────
@@ -1249,7 +1272,7 @@ export default function QuotationProductSheet({
             text={`🏢 ${floor.floorName}${total ? ` (${total})` : ''}`}
             onEdit={() => onEditFloor?.(floor)}
             onDuplicate={() => duplicateLocation(floor.floorId)}
-              onDelete={() => onDeleteFloor?.(floor)}
+            onDelete={() => onDeleteFloor?.(floor)}
           />
         ),
         children: (
@@ -1280,43 +1303,45 @@ export default function QuotationProductSheet({
 
   return (
     <div className="qs-workbook">
-      <div className="qs-catalog-bar">
-        <Input
-          prefix={<SearchOutlined />}
-          placeholder="Search products to add…"
-          allowClear
-          onChange={(e) => onSearch(e.target.value)}
-          className="qs-catalog-search"
-        />
-        {(searchTerm || searchResult.length > 0) && (
-          <Text className="qs-catalog-list-label">
-            Click "+" to add a result into the floor/room tab you're viewing. If it is already
-            there, one more quantity is added.
-          </Text>
-        )}
-        <div className="qs-catalog-list-horizontal">
-          {isSearching ? (
-            <Loader className="fv2-quotationproductsheet-fdc34dabd4" size="small" />
-          ) : searchResult.length === 0 ? (
-            <Text type="secondary" className="qs-catalog-empty-hint">
-              {searchTerm ? 'No products found' : 'Type to search the catalog'}
+      {renderCatalog(
+        <div className="qs-catalog-bar">
+          <Input
+            prefix={<SearchOutlined />}
+            placeholder="Search products to add…"
+            allowClear
+            onChange={(e) => onSearch(e.target.value)}
+            className="qs-catalog-search"
+          />
+          {(searchTerm || searchResult.length > 0) && (
+            <Text className="qs-catalog-list-label">
+              Click "+" to add a result into the floor/room tab you're viewing. If it is already
+              there, one more quantity is added.
             </Text>
-          ) : (
-            searchResult.map((p) => {
-              const id = p.id || p.productId;
-              return (
-                <CatalogItem
-                  key={id}
-                  product={p}
-                  price={priceOf(p)}
-                  onAdd={addFromCatalog}
-                  alreadyAdded={addedProductIds.has(id)}
-                />
-              );
-            })
           )}
-        </div>
-      </div>
+          <div className="qs-catalog-list-horizontal">
+            {isSearching ? (
+              <Loader className="fv2-quotationproductsheet-fdc34dabd4" size="small" />
+            ) : searchResult.length === 0 ? (
+              <Text type="secondary" className="qs-catalog-empty-hint">
+                {searchTerm ? 'No products found' : 'Type to search the catalog'}
+              </Text>
+            ) : (
+              searchResult.map((p) => {
+                const id = p.id || p.productId;
+                return (
+                  <CatalogItem
+                    key={id}
+                    product={p}
+                    price={priceOf(p)}
+                    onAdd={addFromCatalog}
+                    alreadyAdded={addedProductIds.has(id)}
+                  />
+                );
+              })
+            )}
+          </div>
+        </div>,
+      )}
 
       <div className="qs-workbook-body">
         <Tabs

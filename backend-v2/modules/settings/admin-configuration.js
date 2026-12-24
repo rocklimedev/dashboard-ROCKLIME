@@ -4,7 +4,7 @@ const EXPORT_DEFAULTS = {
   purchase: '{customer} - {number} - {date}',
   dateFormat: 'DD-MM-YYYY',
 };
-const EXTRA_DEFAULTS = { documentExports: EXPORT_DEFAULTS, apps: { entries: [] } };
+const EXTRA_DEFAULTS = { documentExports: EXPORT_DEFAULTS, apps: { entries: [], routeRestrictions: [] } };
 
 // Apps renamed over time. Saved registry entries under an old key are moved to the new key.
 const APP_KEY_ALIASES = { operations: 'inventory' };
@@ -46,7 +46,8 @@ function validateConfiguration(key, patch) {
         (typeof patch[type] !== 'string' ||
           patch[type].length > 180 ||
           !patch[type].includes('{number}') ||
-          /[\\/:*?"<>|\x00-\x1f]/.test(patch[type]) ||
+          /[\\/:*?"<>|]/.test(patch[type]) ||
+          [...patch[type]].some((character) => character.charCodeAt(0) < 32) ||
           /\{[^}]*\}/g.test(patch[type].replace(/\{(customer|number|date)\}/g, '')))
       )
         invalid('Filename formats must include {number} and may use {customer} and {date}.');
@@ -58,6 +59,21 @@ function validateConfiguration(key, patch) {
       invalid('Invalid date format');
   }
   if (key === 'apps') {
+    if (patch.routeRestrictions !== undefined) {
+      const rules = patch.routeRestrictions;
+      const seen = new Set();
+      if (!Array.isArray(rules) || rules.length > 500) invalid('Invalid route restrictions');
+      for (const rule of rules) {
+        if (
+          !rule || typeof rule.path !== 'string' || rule.path.length > 250 ||
+          !/^\/(?!\/)[a-zA-Z0-9/:?=&_%.*-]+$/.test(rule.path) ||
+          seen.has(rule.path) || !Array.isArray(rule.lockedRoles) ||
+          rule.lockedRoles.some((role) => typeof role !== 'string' || !role.trim() || role.length > 80)
+        ) invalid('Invalid route restriction');
+        seen.add(rule.path);
+      }
+      if (patch.entries === undefined) return;
+    }
     if (!Array.isArray(patch.entries) || patch.entries.length > 50) invalid('Invalid app registry');
     const keys = new Set();
     for (const app of patch.entries) {

@@ -17,6 +17,8 @@ export const quotationApi = baseApi.injectEndpoints({
         params.append('page', filters.page ?? 1);
         params.append('limit', filters.limit ?? 20);
 
+        if (filters.quotationType) params.append('quotationType', filters.quotationType);
+
         // Search
         if (filters.search?.trim()) {
           params.append('search', filters.search.trim());
@@ -93,7 +95,8 @@ export const quotationApi = baseApi.injectEndpoints({
         method: 'POST',
         body: newQuotation,
       }),
-      invalidatesTags: (result, error, body) => result && body.dealId ? ['Quotations', 'Crm'] : ['Quotations'],
+      invalidatesTags: (result, error, body) =>
+        result && body.dealId ? ['Quotations', 'Crm'] : ['Quotations'],
     }),
 
     updateQuotation: builder.mutation({
@@ -149,7 +152,12 @@ export const quotationApi = baseApi.injectEndpoints({
 
     // Pipeline
     getQuotationPipeline: builder.query({
-      query: ({ mine } = {}) => `/quotation/pipeline/summary${mine ? '?mine=1' : ''}`,
+      query: ({ mine, quotationType } = {}) => {
+        const params = new URLSearchParams();
+        if (mine) params.set('mine', '1');
+        if (quotationType) params.set('quotationType', quotationType);
+        return '/quotation/pipeline/summary' + (params.size ? '?' + params : '');
+      },
       providesTags: ['Quotations'],
     }),
     updateQuotationStatus: builder.mutation({

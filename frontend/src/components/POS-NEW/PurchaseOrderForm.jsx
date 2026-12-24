@@ -27,7 +27,7 @@ import {
   DeleteOutlined,
   EditOutlined,
   ShopOutlined,
-} from '@ant-design/icons';
+} from '../Common/AppIcons.js';
 import dayjs from 'dayjs';
 import { poTotals } from '../../utils/poMath';
 import { inr } from '../../utils/quotationMath';
@@ -137,6 +137,8 @@ const PurchaseOrderForm = ({
   cartItems = [],
   setActiveTab,
   handleCreateDocument,
+  editor,
+  cartEditor,
 }) => {
   const [editVendor, setEditVendor] = useState(false);
   const { data: whData } = useGetWarehousesQuery();
@@ -150,7 +152,7 @@ const PurchaseOrderForm = ({
 
   // cart → PO lines (first time on this tab)
   useEffect(() => {
-    if (!cartItems?.length || (purchaseOrderData?.items?.length || 0) > 0) return;
+    if (cartEditor || !cartItems?.length || (purchaseOrderData?.items?.length || 0) > 0) return;
     setPurchaseOrderData((prev) => ({
       ...prev,
       items: cartItems.map((item) => ({
@@ -165,7 +167,7 @@ const PurchaseOrderForm = ({
         productCode: item.product_code || item.code || '',
       })),
     }));
-  }, [cartItems, purchaseOrderData?.items?.length, setPurchaseOrderData]);
+  }, [cartEditor, cartItems, purchaseOrderData?.items?.length, setPurchaseOrderData]);
 
   // vendor's usual payment terms fill in when the vendor is chosen
   useEffect(() => {
@@ -174,25 +176,29 @@ const PurchaseOrderForm = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vendor?.id, purchase.paymentTerms]);
 
-  const items = purchaseOrderData?.items || [];
+  const { items = [] } = purchaseOrderData;
   const t = useMemo(
     () => poTotals({ items, freight: Number(purchaseOrderData.freight) || 0 }),
     [items, purchaseOrderData.freight],
   );
 
   const updateItem = (index, patch) =>
-    setPurchaseOrderData((prev) => {
-      const next = [...(prev.items || [])];
-      next[index] = { ...next[index], ...patch };
-      return { ...prev, items: next };
-    });
+    cartEditor
+      ? cartEditor.edit(items[index].productId, patch)
+      : setPurchaseOrderData((prev) => {
+          const next = [...(prev.items || [])];
+          next[index] = { ...next[index], ...patch };
+          return { ...prev, items: next };
+        });
   const removeItem = (index) =>
-    setPurchaseOrderData((prev) => ({
-      ...prev,
-      items: (prev.items || []).filter((_, i) => i !== index),
-    }));
+    cartEditor
+      ? cartEditor.remove(items[index].productId)
+      : setPurchaseOrderData((prev) => ({
+          ...prev,
+          items: (prev.items || []).filter((_, i) => i !== index),
+        }));
 
-  if (!items.length) {
+  if (!items.length && !editor) {
     return (
       <Card>
         <Empty description="Add products to the cart first" />
@@ -310,7 +316,7 @@ const PurchaseOrderForm = ({
       <Col xs={24} lg={16}>
         <Card className="fv2-purchaseorderform-6443a3ef5a">
           <Title className="fv2-purchaseorderform-7e333f9bc5" level={5}>
-            Purchase order
+            {editor ? 'Order details' : 'Purchase order'}
           </Title>
           <Row gutter={12}>
             <Col xs={24} md={12}>
@@ -456,6 +462,7 @@ const PurchaseOrderForm = ({
               {items.length} product{items.length === 1 ? '' : 's'}
             </Text>
           </Space>
+          {editor?.productSearch}
           <Table
             size="small"
             columns={columns}
@@ -496,17 +503,19 @@ const PurchaseOrderForm = ({
             size="large"
             icon={<CheckCircleOutlined />}
 
+            loading={editor?.saving || cartEditor?.creating}
             onClick={handleCreateDocument}
-            disabled={!selectedVendor || !items.length}
+            disabled={!selectedVendor || !items.length || cartEditor?.busy}
           >
-            Create purchase order
+            {editor ? 'Update purchase order' : 'Create purchase order'}
           </Button>
           <Button
             className="fv2-purchaseorderform-20399d70c5"
             block
-            onClick={() => setActiveTab?.('cart')}
+            disabled={editor?.saving}
+            onClick={editor?.onCancel ?? (() => setActiveTab?.('cart'))}
           >
-            Back to cart
+            {editor ? 'Cancel' : 'Back to cart'}
           </Button>
         </Card>
       </Col>

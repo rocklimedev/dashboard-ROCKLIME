@@ -48,11 +48,13 @@ router.use(
   guardModule('crm', [
     { path: /^\/bigin/, method: 'GET', action: 'view' },
     { path: /^\/bigin/, action: 'view' }, // admin check below
-    { method: 'POST', path: /^\/deals\/[^/]+\/(notes|tasks|customer|quotation|documents)\/?$/, action: 'edit' },
+    { method: 'POST', path: /^\/deals\/[^/]+\/(notes|tasks|customer|quotation|documents(?:\/(?:create|upload))?)\/?$/, action: 'edit' },
   ]),
 );
 
 router.use(require('./require-zoho')(() => bigin.status()));
+
+require('../documents/files').mount(router, wrap);
 
 router.get(
   '/meta',

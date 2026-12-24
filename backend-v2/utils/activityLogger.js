@@ -16,6 +16,17 @@ const logActivity = async ({
   req = null,
 }) => {
   try {
+    // Retain specific labels without requiring a change to the deployed ENUM columns.
+    if (contextTag === 'ACCOUNTS' && subContext === 'INVOICE') {
+      contextTag = 'SALES';
+      subContext = 'ORDER';
+      metadata = { ...metadata, recordType: 'INVOICE' };
+    } else if (subContext === 'ROLE') {
+      subContext = 'USER';
+      metadata = { ...metadata, recordType: 'ROLE' };
+    } else if (subContext === 'FGS') {
+      subContext = 'FIELD_GUIDED_SHEET';
+    }
     await ActivityLog.create({
       userId,
       contextTag,

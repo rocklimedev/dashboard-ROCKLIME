@@ -38,7 +38,7 @@ async function applyStatusStock(po, status, t, userId) {
   if (status === PO_STATUSES.DELIVERED) {
     const toReceive = (await remainingItems(po, t)).filter((i) => i.quantity > 0);
     if (toReceive.length) {
-      await stock.receiveGoods({ po, items: toReceive, userId, notes: 'Marked delivered' }, { t });
+      return stock.receiveGoods({ po, items: toReceive, userId, notes: 'Marked delivered' }, { t });
     }
   }
   if (status === PO_STATUSES.CANCELLED && COUNTS_AS_INCOMING.includes(po.status)) {
@@ -676,8 +676,9 @@ exports.confirmPurchaseOrder = async (req, res) => {
 
     // Receive whatever is still outstanding (one goods receipt)
     const toReceive = (await remainingItems(po, t)).filter((i) => i.quantity > 0);
+    let receipt;
     if (toReceive.length) {
-      await stock.receiveGoods(
+      receipt = await stock.receiveGoods(
         {
           po,
           items: toReceive,
@@ -738,6 +739,7 @@ exports.confirmPurchaseOrder = async (req, res) => {
     });
 
     return res.json({
+      reservations: receipt?.reservations || [],
       message: 'Purchase Order confirmed and stock updated',
       purchaseOrder: { ...po.toJSON(), status: PO_STATUSES.DELIVERED },
     });
@@ -771,7 +773,7 @@ exports.updatePurchaseOrderStatus = async (req, res) => {
     //   delivered  -> everything not yet received is received now
     //   cancelled  -> what was never received leaves Incoming
     // Part deliveries are recorded with "Receive goods" (POST /:id/receive).
-    await applyStatusStock(po, status, t, req.user?.userId || null);
+    const receipt = await applyStatusStock(po, status, t, req.user?.userId || null);
 
     const oldStatus = po.status;
     await po.update({ status }, { transaction: t });
@@ -821,6 +823,7 @@ exports.updatePurchaseOrderStatus = async (req, res) => {
 
     return res.json({
       message: `Status updated to ${status}`,
+      reservations: receipt?.reservations || [],
       purchaseOrder: { ...po.toJSON(), status },
     });
   } catch (err) {
@@ -983,7 +986,7 @@ exports.receivePurchaseOrder = async (req, res) => {
           damaged: bad,
         };
       });
-      const { grn, allocations } = await stock.receiveGoods(
+      const { grn, reservations } = await stock.receiveGoods(
         {
           po,
           items,
@@ -1003,7 +1006,8 @@ exports.receivePurchaseOrder = async (req, res) => {
         grn,
         po,
         remaining: after,
-        ordersFilled: allocations.filter((a) => a.lines.some((l) => l.reserved > 0)).length,
+        reservations,
+        ordersFilled: new Set(reservations.flatMap((r) => r.orders.map((o) => o.orderId))).size,
       };
     });
     return res.status(201).json({ message: `Goods received (${result.grn.grnNo})`, ...result });

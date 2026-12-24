@@ -2,10 +2,12 @@ import Loader from '../components/Common/Loader';
 import './Router.styles.css';
 import React, { Suspense } from 'react';
 
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, useParams, generatePath } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 
+import { dashboardRedirects } from '../apps/registry';
 import masterRoutes from './routes'; // Assuming this combines all routes
+import RouteBreadcrumbs from './RouteBreadcrumbs';
 import PrivateRoute from './PrivateRoute';
 import RouteErrorBoundary from './RouteErrorBoundary';
 import { appPermission, pagePermission } from './pagePermissions';
@@ -22,23 +24,24 @@ const RouteWithHelmet = ({ element, name, hasSidebar }) => (
 );
 
 const generateRoutes = (routes, hasSidebar) =>
-  routes.flatMap(({ path, name, element, requiredPermission, submenu, children }) => {
+  routes.flatMap(({ path, name, element, requiredPermission, submenu, children, publicPage }) => {
     const routesArray = [];
 
     if (path && element) {
       requiredPermission = requiredPermission || pagePermission(path);
       const requiredAppPermission = appPermission(path);
-      const routeElement =
-        requiredPermission || requiredAppPermission ? (
-          <PrivateRoute
-            requiredPermission={requiredPermission}
-            requiredAppPermission={requiredAppPermission}
-          >
-            <RouteWithHelmet element={element} name={name} hasSidebar={hasSidebar} />
-          </PrivateRoute>
-        ) : (
+      const routeElement = !publicPage ? (
+        <PrivateRoute
+          routePath={path}
+          requiredPermission={requiredPermission}
+          requiredAppPermission={requiredAppPermission}
+        >
+          <RouteBreadcrumbs name={name} />
           <RouteWithHelmet element={element} name={name} hasSidebar={hasSidebar} />
-        );
+        </PrivateRoute>
+      ) : (
+        <RouteWithHelmet element={element} name={name} hasSidebar={hasSidebar} />
+      );
 
       if (children && children.length > 0) {
         // This is a Layout Route (like CartLayout)
@@ -83,9 +86,18 @@ const PageLoading = () => (
   </div>
 );
 
+function DashboardRedirect({ pathname }) {
+  const { search, hash } = useLocation();
+  const params = useParams();
+  return <Navigate replace to={{ pathname: generatePath(pathname, params), search, hash }} />;
+}
+
 const Router = ({ hasSidebar = true }) => (
   <Suspense fallback={<PageLoading />}>
     <Routes>
+      {Object.entries(dashboardRedirects).map(([from, to]) => (
+        <Route key={from} path={from} element={<DashboardRedirect pathname={to} />} />
+      ))}
       {generateRoutes(masterRoutes, hasSidebar)}
       <Route path="*" element={<Navigate to="/404" replace />} />
     </Routes>

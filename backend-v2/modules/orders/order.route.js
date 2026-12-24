@@ -142,9 +142,6 @@ router.use(
 router.use((req, res, next) => {
   if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
     if ('userId' in req.body) req.body.userId = req.user.userId;
-    if (req.method === 'POST' && /^\/(create|draft)$/.test(req.path)) {
-      req.body.createdBy = req.user.userId;
-    }
   }
   next();
 });
@@ -165,8 +162,11 @@ router.post('/delete-comment', orderController.deleteCommentsByResource);
 // ORDER CRUD - STATIC ROUTES FIRST
 // ============================================================
 
-router.post('/create', orderController.createOrder);
+router.post(['/create', '/draft'], (req, res) =>
+  res.status(409).json({ message: 'Start a dispatch from a quotation to create an order.' }),
+);
 
+router.use('/credit-notes', require('./credit-note-register').routes(orderCreditNoteController));
 router.use('/gate-passes', gatePassRoutes);
 router.use('/delivery-challans', require('./delivery-challan.route'));
 
@@ -193,11 +193,6 @@ router.put('/update-status', orderController.updateOrderStatus);
 
 router.put('/update-team', orderController.updateOrderTeam);
 
-// ============================================================
-// DRAFT
-// ============================================================
-
-router.post('/draft', orderController.draftOrder);
 router.get('/dispatch-history', orderDispatchController.getAllDispatchHistory);
 router.get('/dispatch/:dispatchId', quotationDispatch.details);
 router.get('/dispatch/:dispatchId/pdf', quotationDispatch.pdf);
@@ -260,6 +255,7 @@ router.post(
   orderDispatchController.markDispatchDelivered,
 );
 router.get('/:id/pick-list', orderDispatchController.pickList);
+router.get('/:id/dispatch-list', orderDispatchController.dispatchList);
 
 router.get(
   '/:orderId/dispatches/:dispatchId/download',

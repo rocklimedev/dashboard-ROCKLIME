@@ -1,15 +1,4 @@
 /* Extracted component styles. The unused ID anchors preserve inline-style precedence. */
-:is(#fv2-style-priority, .fv2-orderpage-64c054e2c7) {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-:is(#fv2-style-priority, .fv2-orderpage-4c1b226847) {
-  margin: 0;
-}
 
 :is(#fv2-style-priority, .fv2-orderpage-38fbb98077) {
   margin-top: 24px;
@@ -118,10 +107,6 @@
   margin-top: 8px;
 }
 
-:is(#fv2-style-priority, .fv2-orderpage-5bdf204e0a) {
-  margin-top: 16px;
-}
-
 :is(#fv2-style-priority, .fv2-orderpage-8c88e20768) {
   text-align: center;
   padding: 12px 0;
@@ -195,12 +180,28 @@
   gap: 16px;
 }
 
-.order-details-meta {
-  margin-top: 8px;
+.order-details > .page-header.mb-4 {
+  margin-bottom: 0 !important;
 }
-
-.order-details-summary .ant-card {
-  height: 100%;
+.order-details > .page-header > div {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.order-details .order-overview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.order-details .order-detail-stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+.order-details .section-card > .ant-card-head .ant-card-head-wrapper {
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-block: 8px;
 }
 
 .order-details-summary .ant-statistic-content {

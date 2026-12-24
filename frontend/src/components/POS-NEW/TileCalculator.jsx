@@ -4,14 +4,25 @@ import './TileCalculator.styles.css';
 // 10%) and rounds up to whole boxes, then sets the cart quantity.
 import React, { useState } from 'react';
 import { Button, InputNumber, Popover, Space, Typography, Segmented } from 'antd';
-import { CalculatorOutlined } from '@ant-design/icons';
+import { CalculatorOutlined } from '../Common/AppIcons.js';
 
-import { coverageFromProduct, boxesFor } from './tileMath';
+import { useGetBrandParentCategoriesQuery } from '../../api/brandParentCategoryApi';
+import { coverageFromProduct, boxesFor, isTileProduct } from './tileMath';
 
 const { Text } = Typography;
 const SQM_TO_SQFT = 10.7639;
 
-export default function TileCalculator({ product, onApply, disabled }) {
+export default function TileCalculator(props) {
+  const { product } = props;
+  const parent = product?.brand_parentcategories;
+  const { data: categories } = useGetBrandParentCategoriesQuery(undefined, {
+    skip: !product?.brand_parentcategoriesId || Boolean(parent?.slug || parent?.name),
+  });
+  if (!isTileProduct(product, categories)) return null;
+  return <TileAreaCalculator {...props} />;
+}
+
+function TileAreaCalculator({ product, onApply, disabled }) {
   const saved = coverageFromProduct(product);
   const [open, setOpen] = useState(false);
   const [unit, setUnit] = useState('sq ft');

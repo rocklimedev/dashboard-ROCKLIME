@@ -53,6 +53,9 @@ const mock = (path, exports) => {
 };
 mock('../config/database', sequelize);
 mock('../models', {
+  Product: {
+    findAll: async () => [{ productId: 'p1', quantity: stockQuantity }],
+  },
   Quotation: {
     findByPk: async (id, opts) => {
       if (opts?.lock === 'UPDATE') locks++;
@@ -216,6 +219,8 @@ test('first shipment creates a self-assigned order and subsequent shipments reus
   const listed = response();
   await controller.list({ params: { id: 'q1' } }, listed);
   assert.equal(listed.body.fullyDispatched, true);
+  assert.equal(listed.body.lines[0].availableQuantity, stockQuantity);
+  assert.equal(listed.body.lines[0].quantity, 5);
   assert.equal(listed.body.orders[0].id, activeOrder.id);
 });
 

@@ -74,7 +74,32 @@ async function buildPoPdf(poId, exportOptions = {}) {
   return renderPoPdf({ ...data, company, purchase, exportOptions });
 }
 
+async function buildGrnPdf(poId, receiptId) {
+  const m = require('../../models');
+  const receipt = await m.GoodsReceipt.findOne({
+    where: { id: receiptId, poId },
+    include: [{ model: m.GoodsReceiptItem, as: 'items' }],
+  });
+  if (!receipt) throw Object.assign(new Error('Receipt not found'), { status: 404 });
+  const [vendor, warehouse, creator, company] = await Promise.all([
+    receipt.vendorId && m.Vendor.findByPk(receipt.vendorId),
+    m.Warehouse.findByPk(receipt.warehouseId),
+    receipt.userId && m.User.findByPk(receipt.userId, { attributes: ['name', 'username'] }),
+    getSetting('company'),
+  ]);
+  return renderPoPdf({
+    receipt,
+    po: { poNumber: receipt.poNumber, notes: receipt.notes },
+    items: receipt.items,
+    vendor: vendor || {},
+    warehouse,
+    creator,
+    company,
+  });
+}
+
 async function renderPoPdf({
+  receipt,
   po,
   items,
   vendor = {},
@@ -86,14 +111,15 @@ async function renderPoPdf({
 }) {
   const hidden = new Set(Array.isArray(exportOptions?.hidden) ? exportOptions.hidden : []);
   const brand = company.brandName || company.name || '';
-  const t = poTotals({ items, freight: Number(po.freight) || 0 });
-  const ref = po.poNumber || 'PO';
+  const t = receipt ? { lines: items } : poTotals({ items, freight: Number(po.freight) || 0 });
+  const ref = receipt?.grnNo || po.poNumber || 'PO';
+  const title = receipt ? 'Goods receipt note' : 'Purchase order';
 
   const doc = new PDFDocument({
     size: 'A4',
     margin: 0,
     bufferPages: true,
-    info: { Title: `Purchase order ${ref}` },
+    info: { Title: `${title} ${ref}` },
   });
   const chunks = [];
   doc.on('data', (c) => chunks.push(c));
@@ -105,12 +131,14 @@ async function renderPoPdf({
     doc.end();
     return {
       buffer: await done,
-      filename: await documentExportFilename({
-        documentType: 'purchase',
-        customerName: vendor.vendorName || vendor.name,
-        documentNumber: ref,
-        date: po.orderDate || po.createdAt,
-      }),
+      filename: receipt
+        ? `${ref.replace(/[^a-zA-Z0-9_-]/g, '-')}.pdf`
+        : await documentExportFilename({
+            documentType: 'purchase',
+            customerName: vendor.vendorName || vendor.name,
+            documentNumber: ref,
+            date: po.orderDate || po.createdAt,
+          }),
       totals: t,
     };
   };
@@ -151,7 +179,7 @@ async function renderPoPdf({
       .fontSize(size)
       .heightOfString(String(s || ''), { width });
 
-  if (poCatalogueLabel(items)) {
+  if (!receipt && poCatalogueLabel(items)) {
     drawCataloguePo({
       doc,
       po,
@@ -183,18 +211,24 @@ async function renderPoPdf({
   } catch {
     text(brand, M, y + 6, { size: 16, bold: true, color: RED });
   }
-  text('Purchase order', A4.w - M - 240, y - 2, {
+  text(title, A4.w - M - 240, y - 2, {
     size: 19,
     bold: true,
     width: 240,
     align: 'right',
   });
   let my = y + 26;
-  for (const [k, v] of [
-    ['No.', ref],
-    ['Date', fmtDate(po.orderDate || po.createdAt)],
-    ['Deliver by', po.expectDeliveryDate ? fmtDate(po.expectDeliveryDate) : 'As agreed'],
-  ]) {
+  for (const [k, v] of receipt
+    ? [
+        ['GRN', ref],
+        ['Received', fmtDate(receipt.receivedAt)],
+        ['Purchase order', po.poNumber],
+      ]
+    : [
+        ['No.', ref],
+        ['Date', fmtDate(po.orderDate || po.createdAt)],
+        ['Deliver by', po.expectDeliveryDate ? fmtDate(po.expectDeliveryDate) : 'As agreed'],
+      ]) {
     text(k, A4.w - M - 240, my, { size: 8, color: MUTED, width: 140, align: 'right' });
     text(v, A4.w - M - 92, my, { size: 8, bold: true, width: 92, align: 'right' });
     my += 12;
@@ -206,7 +240,10 @@ async function renderPoPdf({
   // vendor · deliver to
   const half = W / 2 - 10;
   label('Vendor', M, y);
-  label('Deliver to', A4.w - M - half, y, { width: half, align: 'right' });
+  label(receipt ? 'Received at' : 'Deliver to', A4.w - M - half, y, {
+    width: half,
+    align: 'right',
+  });
   let ly = y + 12;
   text(vendor.vendorName || '—', M, ly, { size: 12.5, bold: true, width: half });
   ly += hOf(vendor.vendorName || '—', half, 12.5, true) + 3;
@@ -236,11 +273,18 @@ async function renderPoPdf({
   y = Math.max(ly, ry) + 12;
 
   // references strip
-  const refs = [
-    ['Your reference', po.vendorRef],
-    ['Payment', po.paymentTerms || vendor.paymentTerms || purchase.paymentTerms],
-    ['Delivery', po.deliveryTerms || purchase.deliveryTerms],
-  ];
+  const sum = (key) => items.reduce((n, item) => n + Number(item[key] || 0), 0);
+  const refs = receipt
+    ? [
+        ['Products', items.length],
+        ['Good', String(sum('quantity'))],
+        ['Damaged', String(sum('damaged'))],
+      ]
+    : [
+        ['Your reference', po.vendorRef],
+        ['Payment', po.paymentTerms || vendor.paymentTerms || purchase.paymentTerms],
+        ['Delivery', po.deliveryTerms || purchase.deliveryTerms],
+      ];
   const bw = W / refs.length;
   const stripH = Math.max(46, ...refs.map(([, v]) => hOf(v || '—', bw - 18, 8, true) + 28));
   doc.rect(M, y, W, stripH).fill('#f6f6f6');
@@ -264,14 +308,22 @@ async function renderPoPdf({
   y += stripH + 16;
 
   // items
-  const cols = [
-    { k: 'no', l: '#', x: M, w: 22 },
-    { k: 'name', l: 'Product', x: M + 22, w: 223 },
-    { k: 'qty', l: 'Qty', x: M + 245, w: 40, a: 'right' },
-    { k: 'rate', l: 'Rate', x: M + 285, w: 64, a: 'right' },
-    { k: 'disc', l: 'Disc.', x: M + 349, w: 42, a: 'right' },
-    { k: 'amt', l: 'Amount', x: M + 427, w: W - 427, a: 'right' },
-  ];
+  const cols = receipt
+    ? [
+        { k: 'no', l: '#', x: M, w: 22 },
+        { k: 'name', l: 'Product', x: M + 22, w: 223 },
+        { k: 'good', l: 'Good', x: M + 245, w: 90, a: 'right' },
+        { k: 'damaged', l: 'Damaged', x: M + 335, w: 90, a: 'right' },
+        { k: 'received', l: 'Total received', x: M + 425, w: W - 425, a: 'right' },
+      ]
+    : [
+        { k: 'no', l: '#', x: M, w: 22 },
+        { k: 'name', l: 'Product', x: M + 22, w: 223 },
+        { k: 'qty', l: 'Qty', x: M + 245, w: 40, a: 'right' },
+        { k: 'rate', l: 'Rate', x: M + 285, w: 64, a: 'right' },
+        { k: 'disc', l: 'Disc.', x: M + 349, w: 42, a: 'right' },
+        { k: 'amt', l: 'Amount', x: M + 427, w: W - 427, a: 'right' },
+      ];
   const keys = { no: 'sno', rate: 'price', disc: 'discount', amt: 'total' };
   const visible = cols.filter((c) =>
     c.k === 'name'
@@ -304,7 +356,7 @@ async function renderPoPdf({
       if (y + h > BOTTOM - 40) {
         doc.addPage();
         y = 44;
-        label(`Purchase order ${ref} (contd.)`, M, y);
+        label(`${title} ${ref} (contd.)`, M, y);
         y += 12;
         head();
       }
@@ -328,12 +380,18 @@ async function renderPoPdf({
           ? `${d % 1 ? d.toFixed(1) : d}%`
           : `−${whole(d)}`
         : '—';
-      const vals = {
-        qty: Number(l.qty).toLocaleString('en-IN'),
-        rate: money(l.rate),
-        disc,
-        amt: money(l.net),
-      };
+      const vals = receipt
+        ? {
+            good: Number(l.quantity),
+            damaged: Number(l.damaged),
+            received: Number(l.quantity) + Number(l.damaged),
+          }
+        : {
+            qty: Number(l.qty).toLocaleString('en-IN'),
+            rate: money(l.rate),
+            disc,
+            amt: money(l.net),
+          };
       for (const c of visible.filter((c) => c.k !== 'no' && c.k !== 'name')) {
         text(vals[c.k], c.x, mid - 5, {
           size: 8.5,
@@ -367,7 +425,7 @@ async function renderPoPdf({
   }
   const leftEnd = y;
 
-  if (!hidden.has('total')) {
+  if (!receipt && !hidden.has('total')) {
     y = top;
     const bx = A4.w - M - 230;
     const lines = [
@@ -438,7 +496,7 @@ async function renderPoPdf({
   const sy = Math.max(y + 30, BOTTOM - 26);
   const sw = (W - 32) / 3;
   [
-    ['Prepared by', creator ? creator.name || creator.username : null],
+    [receipt ? 'Received by' : 'Prepared by', creator ? creator.name || creator.username : null],
     ['Approved by', null],
     [`For ${brand}`, 'Authorised signatory'],
   ].forEach(([k, v], i) => {
@@ -458,12 +516,12 @@ async function renderPoPdf({
   const range = doc.bufferedPageRange();
   for (let i = range.start; i < range.start + range.count; i++) {
     doc.switchToPage(i);
-    text(
-      [brand, `Purchase order ${ref}`, vendor.vendorName].filter(Boolean).join(' · '),
-      M,
-      A4.h - 30,
-      { size: 6.5, width: 380, lineBreak: false, ellipsis: true },
-    );
+    text([brand, `${title} ${ref}`, vendor.vendorName].filter(Boolean).join(' · '), M, A4.h - 30, {
+      size: 6.5,
+      width: 380,
+      lineBreak: false,
+      ellipsis: true,
+    });
     text(`${i - range.start + 1} / ${range.count}`, A4.w - M - 60, A4.h - 30, {
       size: 6.5,
       width: 60,
@@ -474,4 +532,4 @@ async function renderPoPdf({
   return finish();
 }
 
-module.exports = { buildPoPdf, renderPoPdf };
+module.exports = { buildPoPdf, buildGrnPdf, renderPoPdf };

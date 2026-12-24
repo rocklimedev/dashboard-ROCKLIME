@@ -21,6 +21,16 @@ export const productApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Product', { type: 'Product', id: 'LIST' }, 'ProductCode'],
     }),
+    saveFlatPrice: builder.mutation({
+      query: ({ productId, savedFlatPrice }) => ({
+        url: `/products/${encodeURIComponent(productId)}/flat-price`,
+        method: 'PATCH',
+        body: { savedFlatPrice },
+      }),
+      invalidatesTags: (result, error, { productId }) =>
+        error ? [] : [{ type: 'Product', id: productId }, { type: 'Product', id: 'LIST' }],
+    }),
+
     // UPDATE PRODUCT (images + fields)
     updateProduct: builder.mutation({
       query: ({ productId, formData }) => ({
@@ -172,6 +182,7 @@ export const productApi = baseApi.injectEndpoints({
         body: { quantity },
       }),
       invalidatesTags: (result, error, { productId }) => [
+        'Stock',
         { type: 'Product', id: productId },
         { type: 'Product', id: 'LIST' },
       ],
@@ -274,6 +285,7 @@ export const productApi = baseApi.injectEndpoints({
         body: payload, // { updates: [{ product_code, quantity, warehouse?, message?, userId? }, ...] }
       }),
       invalidatesTags: [
+        'Stock',
         'Product',
         { type: 'Product', id: 'LIST' },
         'ProductCount',
@@ -299,6 +311,7 @@ export const {
   useGetProductsByBrandQuery,
   useBulkImportProductsMutation,
   useGetTopSellingProductsQuery,
+  useSaveFlatPriceMutation,
   useGetProductByIdQuery,
   useGetProductReferencesQuery,
   useLazyGetProductByIdQuery,

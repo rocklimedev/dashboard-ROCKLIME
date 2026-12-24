@@ -1,9 +1,11 @@
+import RecordActions from '../../components/Common/RecordActions';
+import { recordProps } from '../../components/Common/recordProps';
 import './FgsRow.styles.css';
 // src/components/purchase/FGSRow.jsx
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { Tag, Select, Button, Dropdown, Menu } from 'antd';
-import { EditOutlined, DeleteOutlined, MoreOutlined } from '@ant-design/icons';
+import { Link, useNavigate } from 'react-router-dom';
+import { Select } from 'antd';
+import { EditOutlined, DeleteOutlined } from '../Common/AppIcons.js';
 
 import PermissionGate from '../../context/PermissionGate';
 
@@ -23,6 +25,7 @@ const FGSRow = ({
   getFGSStatusBg,
   getFGSStatusColor,
 }) => {
+  const navigate = useNavigate();
   const createdByDisplay = fgs?.createdBy ? (
     fgs.createdBy.name || fgs.createdBy.email || fgs.createdBy.username || '—'
   ) : (
@@ -34,7 +37,7 @@ const FGSRow = ({
   const status = fgs.status || 'draft';
 
   return (
-    <tr key={fgs.id}>
+    <tr key={fgs.id} {...recordProps(() => navigate('/fgs/' + fgs.id))}>
       <td>{serial}</td>
       <td>
         <Link to={`/fgs/${fgs.id}`}>{fgs.fgsNumber}</Link>
@@ -74,7 +77,7 @@ const FGSRow = ({
               >
                 {status.charAt(0).toUpperCase() + status.slice(1)}
               </span>
-              <EditOutlined className="fv2-fgsrow-3bb21dfc5b" />
+              <EditOutlined data-record-control className="fv2-fgsrow-3bb21dfc5b" />
             </div>
           )}
         </PermissionGate>
@@ -91,36 +94,30 @@ const FGSRow = ({
       <td>
         <div className="d-flex gap-2">
           <PermissionGate api="edit" module="field_guided_sheets">
-            <EditOutlined className="fv2-fgsrow-cb158fae2c" onClick={() => handleEditFGS(fgs)} />
+            <EditOutlined
+              data-record-control
+              className="fv2-fgsrow-cb158fae2c"
+              onClick={() => handleEditFGS(fgs)}
+            />
           </PermissionGate>
 
           <PermissionGate api="delete" module="field_guided_sheets">
-            <Dropdown
-              overlay={
-                <Menu>
-                  <Menu.Item
-                    key="delete"
-                    danger
-                    icon={<DeleteOutlined />}
-                    onClick={() => handleDeleteFGSClick(fgs.id)}
-                  >
-                    Delete
-                  </Menu.Item>
-                  {status === 'approved' && (
-                    <Menu.Item
-                      key="convert"
-                      icon={<span className="fv2-fgsrow-07b004af9d">→</span>}
-                      onClick={() => handleConvertToPO(fgs.id, fgs.fgsNumber)}
-                    >
-                      Convert to PO
-                    </Menu.Item>
-                  )}
-                </Menu>
-              }
-              trigger={['click']}
-            >
-              <Button type="text" icon={<MoreOutlined />} />
-            </Dropdown>
+            <RecordActions
+              items={[
+                {
+                  key: 'delete',
+                  danger: true,
+                  label: 'Delete',
+                  icon: <DeleteOutlined />,
+                  onClick: () => handleDeleteFGSClick(fgs.id),
+                },
+                status === 'approved' && {
+                  key: 'convert',
+                  label: 'Convert to PO',
+                  onClick: () => handleConvertToPO(fgs.id, fgs.fgsNumber),
+                },
+              ]}
+            />
           </PermissionGate>
         </div>
       </td>

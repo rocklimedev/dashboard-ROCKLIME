@@ -1,20 +1,45 @@
+import { recordProps } from '../../components/Common/recordProps';
+import showReservations from '../../components/Stock/showReservations';
 import { DEVELOPER_ROLE } from '../../apps/registry';
-import { useRoles } from '../../utils/useCan';
+import useCan, { useRoles } from '../../utils/useCan';
+import QuotationProductImageModal from '../../components/Quotation/QuotationProductImageModal';
+import { productImage } from '../../components/Quotation/productSyncHelpers';
 import Loader from '../../components/Common/Loader';
 import './InventoryWrapper.styles.css';
 import React, { useState, useMemo, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Table, Input, InputNumber, Button, Space, Typography, Row, Col, Grid, Pagination, Tag, Card, Tooltip, Dropdown, Menu, Select, Drawer, Checkbox, Empty } from 'antd';
+import {
+  Table,
+  Input,
+  InputNumber,
+  Button,
+  Space,
+  Typography,
+  Row,
+  Col,
+  Grid,
+  Pagination,
+  Tag,
+  Card,
+  Tooltip,
+  Dropdown,
+  Menu,
+  Select,
+  Drawer,
+  Checkbox,
+  Empty,
+} from 'antd';
 import { toast } from 'sonner';
 import {
   SearchOutlined,
   PlusOutlined,
+  UploadOutlined,
   MinusOutlined,
   HistoryOutlined,
   ReloadOutlined,
   FilterOutlined,
   MoreOutlined,
-} from '@ant-design/icons';
+} from '../../components/Common/AppIcons.js';
 
 import StockModal from '../../components/modals/StockModal';
 import {
@@ -38,6 +63,8 @@ import { useGetAllBrandsQuery } from '../../api/brandsApi';
 const { Text } = Typography;
 
 const InventoryWrapper = () => {
+  const can = useCan();
+  const [imageProduct, setImageProduct] = useState(null);
   const developer = useRoles().includes(DEVELOPER_ROLE);
   const navigate = useNavigate();
   const location = useLocation();
@@ -254,18 +281,6 @@ const InventoryWrapper = () => {
   };
 
   // ==================== HELPERS ====================
-  const parseImages = (images) => {
-    try {
-      if (typeof images === 'string') {
-        const parsed = JSON.parse(images);
-        return Array.isArray(parsed) && parsed.length ? parsed : [pos];
-      }
-      return Array.isArray(images) && images.length ? images : [pos];
-    } catch {
-      return [pos];
-    }
-  };
-
   const getCompanyCode = (metaDetails) => {
     if (!Array.isArray(metaDetails) || !metaDetails.length) return 'N/A';
     const field = metaDetails.find(
@@ -312,10 +327,11 @@ const InventoryWrapper = () => {
   const handleStockSubmit = async (values) => {
     try {
       if (stockAction === 'add') {
-        await addStock({
+        const result = await addStock({
           productId: selectedProduct.productId,
           quantity: values.quantity,
         }).unwrap();
+        showReservations(result);
         toast.success(`Added ${values.quantity} units`);
       } else {
         await removeStock({
@@ -358,13 +374,28 @@ const InventoryWrapper = () => {
       title: 'Image',
       dataIndex: 'images',
       width: 80,
-      render: (images) => (
-        <img
-          className="fv2-inventorywrapper-5e5c836375"
-          src={parseImages(images)[0]}
-          alt="Product"
-        />
-      ),
+      render: (_, product) => {
+        const image = productImage(product);
+        if (!image && product.productId && can('products', 'edit')) {
+          return (
+            <Tooltip title="Upload product image">
+              <Button
+                type="dashed"
+                icon={<UploadOutlined />}
+                aria-label={`Upload image for ${product.name}`}
+                onClick={() => setImageProduct(product)}
+              />
+            </Tooltip>
+          );
+        }
+        return (
+          <img
+            className="fv2-inventorywrapper-5e5c836375"
+            src={image || pos}
+            alt={product.name || 'Product'}
+          />
+        );
+      },
     },
     {
       title: 'Product',
@@ -593,7 +624,6 @@ const InventoryWrapper = () => {
                   className="fv2-inventorywrapper-41921fbf22"
                   placeholder="Min ₹"
                   min={0}
-
                   value={priceRange[0]}
                   onChange={(v) => {
                     setPriceRange([v, priceRange[1]]);
@@ -604,7 +634,6 @@ const InventoryWrapper = () => {
                   className="fv2-inventorywrapper-41921fbf22"
                   placeholder="Max ₹"
                   min={0}
-
                   value={priceRange[1]}
                   onChange={(v) => {
                     setPriceRange([priceRange[0], v]);
@@ -614,59 +643,42 @@ const InventoryWrapper = () => {
               </Space.Compact>
             </Col>
 
-            <Col xs={24} sm="auto" style={{ textAlign: isMobile ? 'center' : 'right' }}>
-              <Button
-                icon={<ReloadOutlined />}
-                onClick={() => {
-                  setSearch('');
-                  setBrandId(undefined);
-                  setDuplicateCompanyCode(false);
-                  setCompanyCode(undefined);
-                  setPriceRange([null, null]);
-                  setMaxStockFilter(null);
-                  setLowStockThreshold(10);
-                  setCurrentPage(1);
-                }}
-              >
-                Reset Filters
-              </Button>
-            </Col>
-          </Row>
+            <Col xs={24} sm={24} md={18} lg={19}>
+              <Space size="middle" wrap>
+                <Button
+                  icon={<FilterOutlined />}
+                  type={duplicateCompanyCode ? 'primary' : 'default'}
+                  onClick={() => setAdvancedFilterOpen(true)}
+                >
+                  Advanced Filter{duplicateCompanyCode ? ' (1)' : ''}
+                </Button>
 
-          {/* Action Bar */}
-          <div
-            className="fv2-inventorywrapper-43bba553d6"
-            style={{ textAlign: isMobile ? 'center' : 'right' }}
-          >
-            <Space wrap size="middle">
-              <Button
-                icon={<FilterOutlined />}
-                type={duplicateCompanyCode ? 'primary' : 'default'}
-                onClick={() => setAdvancedFilterOpen(true)}
-              >
-                Advanced Filter{duplicateCompanyCode ? ' (1)' : ''}
-              </Button>
-              <Link to="/inventory/onboard-new-brand">
-                <Button icon={<PlusOutlined />}>Onboard New Brand Workspace</Button>
-              </Link>
-              {developer && (
                 <Button
                   type="primary"
                   icon={<PlusOutlined />}
-                  onClick={() => navigate('/inventory/import?tab=inventory')}
+                  onClick={() => navigate('/product/add')}
                 >
-                  Update Inventory
+                  Add New Product
                 </Button>
-              )}
-              <Button
-                type="primary"
-                icon={<PlusOutlined />}
-                onClick={() => navigate('/product/add')}
-              >
-                Add New Product
-              </Button>
-            </Space>
-          </div>
+
+                <Button
+                  icon={<ReloadOutlined />}
+                  onClick={() => {
+                    setSearch('');
+                    setBrandId(undefined);
+                    setDuplicateCompanyCode(false);
+                    setCompanyCode(undefined);
+                    setPriceRange([null, null]);
+                    setMaxStockFilter(null);
+                    setLowStockThreshold(10);
+                    setCurrentPage(1);
+                  }}
+                >
+                  Reset Filters
+                </Button>
+              </Space>
+            </Col>
+          </Row>
         </Card>
 
         <InventoryBulkActions
@@ -719,6 +731,8 @@ const InventoryWrapper = () => {
 
         <Card className="fv2-inventorywrapper-1c9e4f9607" bordered={false}>
           <Table
+            onRow={(record) => recordProps(() => navigate('/product/' + record.productId))}
+            className="erp-list-table"
             columns={columns}
             dataSource={filteredProducts}
             rowKey="productId"
@@ -792,6 +806,13 @@ const InventoryWrapper = () => {
             </Text>
           </Space>
         </Drawer>
+        {imageProduct && (
+          <QuotationProductImageModal
+            product={imageProduct}
+            showResync={false}
+            onClose={() => setImageProduct(null)}
+          />
+        )}
         <StockModal
           open={stockModalOpen}
           onCancel={() => {

@@ -93,7 +93,7 @@ const PermissionsTable = ({ permissions, searchTerm, sortBy }) => {
       <div className="card border-0 rounded-3 shadow-sm">
         <div className="card-body p-0">
           <div className="table-responsive">
-            <table className="table table-hover mb-0">
+            <table className="erp-list-table table table-hover mb-0">
               <thead className="bg-light">
                 <tr>
                   <th scope="col" className="ps-4">

@@ -1,7 +1,7 @@
 import Loader from '../Common/Loader';
 import { Alert, Button, Result, Space } from 'antd';
 import { Link } from 'react-router-dom';
-import { LockOutlined } from '@ant-design/icons';
+import { LockOutlined } from '../Common/AppIcons.js';
 import { useGetBiginStatusQuery } from '../../api/crmApi';
 import { useGetProfileQuery } from '../../api/userApi';
 

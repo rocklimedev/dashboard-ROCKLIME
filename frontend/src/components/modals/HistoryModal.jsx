@@ -4,7 +4,7 @@ import './HistoryModal.styles.css';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Table, Empty, Alert, Tag, Typography, Button, Space } from 'antd';
 import { toast } from 'sonner';
-import { FileExcelOutlined, FilePdfOutlined, EyeOutlined } from '@ant-design/icons';
+import { FileExcelOutlined, FilePdfOutlined, EyeOutlined } from '../Common/AppIcons.js';
 import { useNavigate } from 'react-router-dom';
 import { useGetHistoryByProductIdQuery } from '../../api/productApi';
 import { useGetAllUsersQuery } from '../../api/userApi';

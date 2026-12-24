@@ -47,6 +47,8 @@ test('count API returns real company codes with unchanged count quantities and v
     productId: String(index),
     name: 'Product ' + index,
     product_code: 'INTERNAL-' + index,
+    brandId: index ? null : 'brand-1',
+    'brand.brandName': index ? null : 'Sample Brand',
     ...product,
   }));
   const lines = products.map((product) => ({
@@ -58,23 +60,28 @@ test('count API returns real company codes with unchanged count quantities and v
     },
   }));
   const m = () => ({
-    StockCount: { findByPk: async () => ({ lines }) },
+    StockCount: { findByPk: async () => ({ lines, status: 'APPROVED', toJSON: () => ({ lines }) }) },
+    StockLedger: { findOne: async () => null },
     StockCountLine: {},
     Product: {
       findAll: async (options) => {
         assert.equal(options.raw, true);
         assert.ok(options.attributes.includes('meta'));
+        assert.ok(options.attributes.includes('brandId'));
+        assert.ok(options.include.some((join) => join.association === 'brand' && !join.required));
         return products;
       },
     },
     ProductMeta: { findAll: async () => [{ id: key, slug: 'companyCode', title: 'Company Code' }] },
   });
   const handler = new Function(
+    'Op',
     'm',
     'fail',
     'productCompanyCode',
     'const exports = {}; ' + code + '; return exports.getCount;',
   )(
+    { ne: Symbol('ne') },
     m,
     (_, error) => {
       throw error;
@@ -93,6 +100,8 @@ test('count API returns real company codes with unchanged count quantities and v
   for (const [index, [, expected]] of fixtures.entries()) {
     const row = result.lines.find((line) => line.productId === String(index));
     assert.equal(row.companyCode, expected || null);
+    assert.equal(row.brandId, index ? null : 'brand-1');
+    assert.equal(row.brandName, index ? null : 'Sample Brand');
     assert.equal(row.variance, 1);
     assert.equal(row.countedQty, 4);
   }

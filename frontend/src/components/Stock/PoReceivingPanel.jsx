@@ -1,9 +1,24 @@
+import showReservations from '../Stock/showReservations';
 import ModalShell from '../Common/ModalShell';
+import ServerPdfFrame from '../Common/ServerPdfFrame';
 import './PoReceivingPanel.styles.css';
 import { useState } from 'react';
-import { Alert, Button, Card, Empty, Input, InputNumber, Select, Space, Table, Tag, Typography } from 'antd';
+import { Link } from 'react-router-dom';
+import {
+  Alert,
+  Button,
+  Card,
+  Empty,
+  Input,
+  InputNumber,
+  Select,
+  Space,
+  Table,
+  Tag,
+  Typography,
+} from 'antd';
 import { toast } from 'sonner';
-import { InboxOutlined } from '@ant-design/icons';
+import { InboxOutlined } from '../Common/AppIcons.js';
 import {
   useGetPurchaseOrderReceiptsQuery,
   useReceivePurchaseOrderMutation,
@@ -25,10 +40,10 @@ const STATUS_HELP = {
 };
 
 /** Receive goods against a purchase order (goods receipt / GRN), part quantities allowed. */
-export default function PoReceivingPanel({ po }) {
+export default function PoReceivingPanel({ po, workspace = false }) {
   const can = useCan();
   const id = po?.id;
-  const { data, isFetching, refetch } = useGetPurchaseOrderReceiptsQuery(id, {
+  const { data, isFetching, error, refetch } = useGetPurchaseOrderReceiptsQuery(id, {
     skip: !id,
     refetchOnMountOrArgChange: true,
   });
@@ -41,6 +56,9 @@ export default function PoReceivingPanel({ po }) {
   const [bad, setBad] = useState({});
   const [warehouseId, setWarehouseId] = useState();
   const [notes, setNotes] = useState('');
+  const [selectedId, setSelectedId] = useState();
+  const receipts = data?.receipts || [];
+  const selected = receipts.find((row) => row.id === selectedId) || receipts[0];
 
   const remaining = data?.remaining || [];
   const due = remaining.filter((r) => r.quantity > 0);
@@ -62,6 +80,8 @@ export default function PoReceivingPanel({ po }) {
       }))
       .filter((i) => i.quantity + i.damaged > 0);
     if (!items.length) return toast.warning('Enter at least one quantity received');
+    if (due.some((r) => Number(qty[r.productId] || 0) + Number(bad[r.productId] || 0) > r.quantity))
+      return toast.warning('Good and damaged quantities together cannot exceed the quantity due.');
     try {
       const r = await receive({
         id,
@@ -69,10 +89,12 @@ export default function PoReceivingPanel({ po }) {
         warehouseId: warehouseId || warehouses[0]?.id,
         notes,
       }).unwrap();
+      showReservations(r);
       toast.success(
         `${r.message}${r.ordersFilled ? ` · ${r.ordersFilled} waiting order(s) got stock` : ''}`,
       );
       setOpen(false);
+      setSelectedId(r.grn?.id);
       refetch();
     } catch (e) {
       toast.error(e?.data?.message || 'Could not record the receipt');
@@ -106,7 +128,7 @@ export default function PoReceivingPanel({ po }) {
                 Confirm PO
               </Button>
             )}
-            {canReceive && (
+            {canReceive && !error && (
               <Button type="primary" onClick={openModal}>
                 Receive goods
               </Button>
@@ -137,10 +159,18 @@ export default function PoReceivingPanel({ po }) {
           },
         ]}
       />
-      {(data?.receipts || []).length > 0 && (
+      {error && (
+        <Alert
+          type="error"
+          message="Could not load receipts"
+          action={<Button onClick={refetch}>Retry</Button>}
+        />
+      )}
+      {receipts.length > 0 && (
         <>
           <Text className="fv2-poreceivingpanel-9c9b0a849d" strong>
-            Goods receipts
+            Goods receipts{' '}
+            {!workspace && <Link to={`/inventory/receive?po=${id}`}>Open GRN workspace</Link>}
           </Text>
           <Table
             size="small"
@@ -148,7 +178,21 @@ export default function PoReceivingPanel({ po }) {
             pagination={false}
             dataSource={data.receipts}
             columns={[
-              { title: 'GRN', dataIndex: 'grnNo' },
+              {
+                title: 'GRN',
+                dataIndex: 'grnNo',
+                render: (value, row) =>
+                  workspace ? (
+                    <Button
+                      type={selected.id === row.id ? 'primary' : 'link'}
+                      onClick={() => setSelectedId(row.id)}
+                    >
+                      {value}
+                    </Button>
+                  ) : (
+                    value
+                  ),
+              },
               { title: 'Received', dataIndex: 'receivedAt', render: fmtDateTime },
               {
                 title: 'Items',
@@ -165,6 +209,22 @@ export default function PoReceivingPanel({ po }) {
             ]}
           />
         </>
+      )}
+      {workspace && data && !error && (
+        <div style={{ marginTop: 24 }}>
+          <Typography.Title level={5}>
+            {selected
+              ? `Goods receipt note · ${selected.grnNo}`
+              : 'No receipts yet · Purchase order preview'}
+          </Typography.Title>
+          <ServerPdfFrame
+            key={selected?.id || 'po'}
+            title={selected?.grnNo || po.poNumber}
+            path={`/purchase-orders/${id}${selected ? '/receipts/' + selected.id : ''}/pdf`}
+            refreshKey={po.updatedAt}
+            height="80vh"
+          />
+        </div>
       )}
       <ModalShell
         open={open}

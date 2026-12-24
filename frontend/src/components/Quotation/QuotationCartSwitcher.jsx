@@ -9,7 +9,7 @@ import {
   PlusOutlined,
   SaveOutlined,
   ShoppingCartOutlined,
-} from '@ant-design/icons';
+} from '../Common/AppIcons.js';
 
 export default function QuotationCartSwitcher({
   workspace,

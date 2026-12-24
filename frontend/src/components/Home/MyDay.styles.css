@@ -36,3 +36,12 @@
   padding: 4px 0;
   cursor: pointer;
 }
+
+.my-day-page > .rd-wrapper,
+.my-day-page > .report-page-wrapper {
+  min-height: 0;
+  padding: 20px 0 0;
+  background: transparent;
+  border-top: 1px solid var(--fv2-color-ececec);
+  border-radius: 0;
+}

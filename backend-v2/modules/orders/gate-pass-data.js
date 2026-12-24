@@ -64,7 +64,7 @@ function gatePassItems(dispatch, snapshot, products = {}) {
           item.uom ||
           saved?.unit ||
           saved?.uom ||
-          snapshot?.productInfo?.[item.productId]?.unit ||
+          snapshot?.productInfo?.[saved?.snapshotInfoKey || item.productId]?.unit ||
           'pcs',
         remarks: item.remarks || item.remark || saved?.remarks || saved?.remark || '',
       };

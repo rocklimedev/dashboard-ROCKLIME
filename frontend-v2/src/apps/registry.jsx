@@ -132,7 +132,7 @@ export const APPS = [
   },
   {
     key: 'operations',
-    name: 'Operations',
+    name: 'Inventory',
     description: 'Receiving and live stock',
     color: '#08979c',
     icon: <img className="cm-app-icon-image" src={operationsIcon} alt="" aria-hidden="true" />,
@@ -193,7 +193,13 @@ export const APPS = [
     icon: <img className="cm-app-icon-image" src={catalogueIcon} alt="" aria-hidden="true" />,
     module: 'products',
     home: '/category-selector',
-    match: ['/catalogues', '/inventory/products', '/category-selector', '/store/', '/product/'],
+    match: [
+      '/catalogues',
+      '/inventory/products',
+      '/category-selector',
+      '/store/',
+      '/product/',
+    ],
     items: [
       { label: 'Products', to: '/category-selector', icon: <AppstoreOutlined /> },
       {
@@ -320,13 +326,13 @@ export const APPS = [
   },
   {
     key: 'devops',
-    name: 'DevOps',
-    description: 'Bulk imports, import jobs and maintenance tools',
+    name: 'Operations',
+    description: 'Bulk imports, pricing updates, import jobs and maintenance tools',
     color: '#1677ff',
     icon: <ToolOutlined />,
     developerOnly: true,
     home: '/inventory/import',
-    match: ['/inventory/import', '/bulk-import', '/jobs/', '/job/', '/settings/maintenance'],
+    match: ['/inventory/import', '/inventory/pricing', '/bulk-import', '/jobs/', '/job/', '/settings/maintenance'],
     items: [
       {
         label: 'Bulk import',
@@ -334,6 +340,13 @@ export const APPS = [
         module: 'products',
         action: 'write',
         icon: <ImportOutlined />,
+      },
+      {
+        label: 'Update pricing',
+        to: '/inventory/pricing',
+        module: 'products',
+        action: 'edit',
+        icon: <ToolOutlined />,
       },
       { label: 'Import jobs', to: '/jobs/list', module: 'jobs', icon: <HistoryOutlined /> },
       {
@@ -368,7 +381,10 @@ export function configuredApps(configuration, roles = []) {
       const saved = entries.find((e) => e.key === app.key);
       return {
         ...app,
-        name: saved?.name || app.name,
+        name: (app.key === 'operations' && saved?.name === 'Operations') ||
+          (app.key === 'devops' && saved?.name === 'DevOps')
+            ? app.name
+            : saved?.name || app.name,
         locked:
           !admin &&
           (saved?.enabled === false || saved?.lockedRoles?.some((r) => roles.includes(r))),

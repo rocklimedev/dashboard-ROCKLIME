@@ -33,6 +33,31 @@ export const crmApi = baseApi.injectEndpoints({
       query: ({ type, documentId }) => `/crm/documents/${type}/${encodeURIComponent(documentId)}`,
       providesTags: ['Crm', 'Quotations', 'Orders', 'OrderDispatches', 'Invoices'],
     }),
+    getDocumentTypes: builder.query({
+      query: () => '/crm/document-types',
+      providesTags: [{ type: 'Settings', id: 'document-types' }],
+      transformResponse: (response) => response.data,
+    }),
+    saveDealFile: builder.mutation({
+      query: ({ id, mode, body }) => ({
+        url: `/crm/deals/${id}/documents/${mode}`, method: 'POST', body,
+      }),
+      invalidatesTags: (r, e, { id }) => e ? [] : [{ type: 'Crm', id }],
+    }),
+    downloadDealFile: builder.mutation({
+      query: ({ id, file, pdfPath }) => ({
+        url: pdfPath || `/crm/deals/${encodeURIComponent(id)}/documents/${encodeURIComponent(file.id)}/download`,
+        responseHandler: async (response) => {
+          if (!response.ok) return response.text();
+          const link = document.createElement('a');
+          link.href = URL.createObjectURL(await response.blob());
+          link.download = file.filename;
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+          return true;
+        },
+      }),
+    }),
     linkDealDocument: builder.mutation({
       query: ({ id, type, documentId }) => ({
         url: `/crm/deals/${id}/documents`,

@@ -1,9 +1,11 @@
+import { Navigate } from 'react-router-dom';
 import { lazy } from 'react';
 // src/routes/orderRoutes.js
-import { FaFileAlt } from 'react-icons/fa';
+import { FaFileAlt } from '../../components/Common/AppIcons.js';
 const AddNewOrder = lazy(() => import('../../concepts/Order/AddNewOrder'));
 const OrderPage = lazy(() => import('../../concepts/Order/Orderpage'));
 const OrderWrapper = lazy(() => import('../../concepts/Order/OrderWrapper'));
+const CreateDispatch = lazy(() => import('../../concepts/Order/CreateDispatch'));
 const DispatchDetails = lazy(() => import('../../concepts/Order/DispatchDetails'));
 const DispatchHistory = lazy(() => import('../../concepts/Order/DispatchHistory'));
 const InvoiceDetails = lazy(() => import('../../concepts/Order/InvoiceDetails'));
@@ -14,6 +16,7 @@ const DeliveryChallanDetails = lazy(() =>
   })),
 );
 
+const CreditNotes = lazy(() => import('../../concepts/Order/CreditNotes'));
 const GatePasses = lazy(() => import('../../concepts/Order/GatePasses'));
 const GatePassPage = lazy(() =>
   import('../../concepts/Order/GatePasses').then(({ GatePassPage }) => ({ default: GatePassPage })),
@@ -21,6 +24,30 @@ const GatePassPage = lazy(() =>
 const GatePassForm = lazy(() => import('../../concepts/Order/GatePassForm'));
 
 export const orderRoutes = [
+  {
+    path: '/orders/credit-notes',
+    name: 'Credit notes',
+    isSidebarActive: false,
+    element: <CreditNotes />,
+  },
+  {
+    path: '/orders/credit-notes/new',
+    name: 'New credit note',
+    isSidebarActive: false,
+    element: <CreditNotes create />,
+  },
+  {
+    path: '/orders/credit-notes/:id',
+    name: 'Credit note details',
+    isSidebarActive: false,
+    element: <CreditNotes />,
+  },
+  {
+    path: '/orders/dispatch/create',
+    name: 'Create dispatch',
+    isSidebarActive: false,
+    element: <CreateDispatch />,
+  },
   {
     path: '/orders/delivery-challans',
     name: 'Delivery Challans',
@@ -78,10 +105,10 @@ export const orderRoutes = [
   },
   {
     path: '/order/add',
-    name: 'Add Order',
+    name: 'Dispatch from quotation',
     icon: <FaFileAlt />,
     isSidebarActive: false,
-    element: <AddNewOrder />,
+    element: <Navigate to="/orders/from-quotation" replace />,
   },
   {
     path: '/order/:id',

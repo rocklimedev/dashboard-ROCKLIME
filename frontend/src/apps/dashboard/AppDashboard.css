@@ -1,0 +1,184 @@
+/* Per-app dashboards. Uses the app's colour from the registry for charts. */
+.ad-wrap {
+  padding-bottom: 32px;
+}
+.ad-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.ad-title {
+  font-size: 22px;
+  font-weight: 700;
+  margin: 0 0 4px;
+}
+.ad-subtitle {
+  margin: 0;
+  color: #8c8c8c;
+  font-size: 13px;
+}
+.ad-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ad-periods {
+  display: inline-flex;
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.ad-period {
+  border: 0;
+  background: #fff;
+  padding: 6px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  color: #595959;
+}
+.ad-period + .ad-period {
+  border-left: 1px solid #d9d9d9;
+}
+.ad-period--active {
+  background: #1677ff;
+  color: #fff;
+}
+.ad-refresh {
+  border: 1px solid #d9d9d9;
+  background: #fff;
+  border-radius: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.ad-refresh:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.ad-state {
+  padding: 48px 0;
+  text-align: center;
+  color: #595959;
+}
+.ad-retry {
+  border: 0;
+  background: none;
+  color: #1677ff;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.ad-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.ad-kpi {
+  background: #fff;
+  border: 1px solid #f0f0f0;
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.ad-kpi__label {
+  font-size: 12px;
+  color: #8c8c8c;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.ad-kpi__value {
+  font-size: 24px;
+  font-weight: 700;
+  margin: 4px 0;
+}
+.ad-kpi__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  min-height: 16px;
+}
+.ad-kpi__hint {
+  color: #8c8c8c;
+}
+.ad-change {
+  font-weight: 600;
+}
+.ad-change--up {
+  color: #389e0d;
+}
+.ad-change--down {
+  color: #cf1322;
+}
+.ad-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 12px;
+}
+.ad-card {
+  background: #fff;
+  border: 1px solid #f0f0f0;
+  border-radius: 12px;
+  padding: 14px 16px;
+  min-width: 0;
+}
+.ad-card__title {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 10px;
+}
+.ad-empty {
+  color: #8c8c8c;
+  font-size: 13px;
+  margin: 24px 0;
+  text-align: center;
+}
+.ad-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ad-list__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(80px, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 7px 0;
+  border-bottom: 1px solid #f5f5f5;
+  font-size: 13px;
+}
+.ad-list__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ad-list__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ad-list__meta {
+  color: #8c8c8c;
+  font-size: 11px;
+}
+.ad-list__bar-wrap {
+  background: #f5f5f5;
+  border-radius: 4px;
+  height: 8px;
+  overflow: hidden;
+}
+.ad-list__bar {
+  height: 100%;
+  border-radius: 4px;
+}
+.ad-list__value {
+  font-weight: 600;
+  white-space: nowrap;
+}
+@media (max-width: 575px) {
+  .ad-charts {
+    grid-template-columns: 1fr;
+  }
+}

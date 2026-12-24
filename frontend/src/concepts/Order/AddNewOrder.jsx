@@ -1,7 +1,7 @@
 import './AddNewOrder.styles.css';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useNavigate, useParams, Link, useLocation } from 'react-router-dom';
-import { PlusOutlined, DeleteOutlined, UserAddOutlined, WarningOutlined } from '@ant-design/icons';
+import { PlusOutlined, DeleteOutlined, UserAddOutlined, WarningOutlined } from '../../components/Common/AppIcons.js';
 import {
   Select,
   Breadcrumb,
@@ -25,7 +25,6 @@ import Avatar from 'react-avatar';
 import styled from 'styled-components';
 import moment from 'moment';
 import {
-  useCreateOrderMutation,
   useUpdateOrderByIdMutation,
   useOrderByIdQuery,
   useGetAllOrdersQuery,
@@ -82,7 +81,6 @@ const AddNewOrder = ({ adminName }) => {
   const submissionInFlight = useRef(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const [createOrder] = useCreateOrderMutation();
   const [updateOrder] = useUpdateOrderByIdMutation();
   const [createAddress] = useCreateAddressMutation();
   const [createCustomer] = useCreateCustomerMutation();
@@ -512,13 +510,8 @@ const AddNewOrder = ({ adminName }) => {
     submissionInFlight.current = true;
     setIsSubmitting(true);
     try {
-      if (isEditMode) {
-        await updateOrder({ id, ...payload }).unwrap();
-        toast.success('Order updated successfully');
-      } else {
-        const result = await createOrder(payload).unwrap();
-        toast.success(`Order ${result.orderNo} created successfully`);
-      }
+      await updateOrder({ id, ...payload }).unwrap();
+      toast.success('Order updated successfully');
       navigate('/orders/list');
     } catch (err) {
       submissionInFlight.current = false;
@@ -1041,11 +1034,6 @@ const AddNewOrder = ({ adminName }) => {
           {formData.quotationId && (
             <Typography.Paragraph>
               <Link to={'/quotation/' + formData.quotationId}>View source quotation</Link>
-            </Typography.Paragraph>
-          )}
-          {!isEditMode && !products.length && (
-            <Typography.Paragraph>
-              <Link to="/cart/order">Add products in the order cart</Link>
             </Typography.Paragraph>
           )}
           <OrderProductsTable products={products} />

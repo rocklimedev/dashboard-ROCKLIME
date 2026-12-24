@@ -1,3 +1,4 @@
+import showReservations from '../../components/Stock/showReservations';
 import './BulkProductImport.styles.css';
 import React, { useState, useMemo, useEffect } from 'react';
 import { Steps, Upload, Button, Card, Table, Tag, Space, Typography, Alert, Result, Divider, Select, Tabs } from 'antd';
@@ -8,7 +9,7 @@ import {
   PlusOutlined,
   FileExcelOutlined,
   DatabaseOutlined,
-} from '@ant-design/icons';
+} from '../../components/Common/AppIcons.js';
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
 import { useStartBulkImportMutation, useGetJobStatusQuery } from '../../api/jobsApi';
@@ -286,6 +287,7 @@ const BulkProductImport = () => {
         console.log('📦 Inventory update payload:', payload);
 
         const result = await bulkInventoryUpdate(payload).unwrap();
+        showReservations(result);
 
         console.log('✅ Inventory update response:', result);
 

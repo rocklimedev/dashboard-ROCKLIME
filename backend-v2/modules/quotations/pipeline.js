@@ -164,13 +164,23 @@ async function expireOverdue({ force = false } = {}) {
 }
 
 /** Counts and value per status, plus follow-ups due, for the list header. */
-async function summary({ createdBy = null } = {}) {
+async function summary({ createdBy = null, scope = null } = {}) {
   await expireOverdue();
   const { sequelize } = m();
-  const where = createdBy ? 'WHERE createdBy = :createdBy' : '';
+  const clauses = createdBy ? ['createdBy = :createdBy'] : [];
+  const replacements = { createdBy };
+  if (scope) {
+    replacements.types = scope.types;
+    if (scope.legacyIds.length) {
+      replacements.legacyIds = scope.legacyIds;
+      clauses.push("(LOWER(TRIM(quotationType)) IN (:types) OR ((quotationType IS NULL OR TRIM(quotationType) = '') AND quotationId IN (:legacyIds)))");
+    } else clauses.push('LOWER(TRIM(quotationType)) IN (:types)');
+  }
+  const condition = clauses.join(' AND ');
+  const where = condition ? 'WHERE ' + condition : '';
   const rows = await sequelize.query(
     `SELECT status, COUNT(*) AS n, COALESCE(SUM(finalAmount),0) AS value FROM quotations ${where} GROUP BY status`,
-    { replacements: { createdBy }, type: QueryTypes.SELECT },
+    { replacements, type: QueryTypes.SELECT },
   );
   const by = Object.fromEntries(STATUSES.map((s) => [s, { count: 0, value: 0 }]));
   for (const r of rows) {
@@ -181,8 +191,8 @@ async function summary({ createdBy = null } = {}) {
   const [{ due }] = await sequelize.query(
     `SELECT COUNT(*) AS due FROM quotations
      WHERE status IN ('DRAFT','SENT','NEGOTIATION') AND nextFollowUp IS NOT NULL AND nextFollowUp <= CURDATE()
-     ${createdBy ? 'AND createdBy = :createdBy' : ''}`,
-    { replacements: { createdBy }, type: QueryTypes.SELECT },
+     ${condition ? 'AND ' + condition : ''}`,
+    { replacements, type: QueryTypes.SELECT },
   );
   const closed = by.WON.count + by.LOST.count + by.EXPIRED.count;
   return {

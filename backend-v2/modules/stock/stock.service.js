@@ -378,6 +378,7 @@ async function syncOrder(orderId, { t, userId = null, release = false } = {}) {
     const mine = existing.filter((r) => r.productId === need.productId);
     let current = mine.reduce((s, r) => s + r.quantity, 0);
 
+    let newlyReserved = 0;
     if (current > target) {
       // Release the surplus, non-default godowns first
       let surplus = current - target;
@@ -437,6 +438,7 @@ async function syncOrder(orderId, { t, userId = null, release = false } = {}) {
           { quantity: (row.status === 'ACTIVE' ? row.quantity : 0) + take, status: 'ACTIVE' },
           { transaction: t },
         );
+        newlyReserved += take;
         missing -= take;
         current += take;
       }
@@ -446,11 +448,12 @@ async function syncOrder(orderId, { t, userId = null, release = false } = {}) {
       productId: need.productId,
       ordered: need.ordered,
       dispatched: need.dispatched,
+      newlyReserved,
       reserved: current,
       backordered: holds ? Math.max(need.needed - current, 0) : 0,
     });
   }
-  return { orderId: order.id, status: order.status, holds, lines };
+  return { orderId: order.id, orderNo: order.orderNo, status: order.status, holds, lines };
 }
 
 /** Release everything an order holds (cancel, delete). */
@@ -575,6 +578,26 @@ async function allocateBackorders(productIds, { t, userId = null } = {}) {
 // Purchasing
 // ---------------------------------------------------------------------------
 
+// Report actual additions from this transaction, across all godowns.
+async function reserveIncoming(items, { t, userId }) {
+  const { StockBalance, Product } = models();
+  const ids = [...new Set(items.map((item) => item.productId))];
+  const allocations = await allocateBackorders(ids, { t, userId });
+  const rows = require('./reservation-summary')(items, allocations);
+  if (!rows.length) return [];
+  const where = { productId: rows.map((row) => row.productId) };
+  const balances = await StockBalance.findAll({ where, transaction: t });
+  const products = await Product.findAll({ where, attributes: ['productId', 'name'], transaction: t });
+  const byId = new Map(rows.map((row) => [row.productId, row]));
+  for (const product of products) byId.get(product.productId).name = product.name;
+  for (const balance of balances) {
+    const row = byId.get(balance.productId);
+    row.onHand += Number(balance.onHand);
+    row.reserved += Number(balance.reserved);
+  }
+  return rows;
+}
+
 /** A PO was confirmed with the vendor (sign = 1) or cancelled (sign = -1). */
 async function poIncoming(po, items, sign, { t, userId = null, warehouseId = null } = {}) {
   const whId = await resolveWarehouseId(warehouseId, t);
@@ -659,11 +682,8 @@ async function receiveGoods(
       reason: po ? `Received against PO ${po.poNumber}` : 'Goods received',
     });
   }
-  const allocations = await allocateBackorders(
-    clean.map((i) => i.productId),
-    { t, userId },
-  );
-  return { grn, allocations };
+  const reservations = await reserveIncoming(clean, { t, userId });
+  return { grn, reservations };
 }
 
 /** Quantities already received per product for a PO. */
@@ -892,6 +912,7 @@ module.exports = {
   releaseOrder,
   dispatchOut,
   allocateBackorders,
+  reserveIncoming,
   poIncoming,
   receiveGoods,
   receivedForPo,

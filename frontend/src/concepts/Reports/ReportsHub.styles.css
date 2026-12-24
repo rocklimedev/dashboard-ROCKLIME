@@ -24,3 +24,13 @@
   height: 260px;
   margin-bottom: 16px;
 }
+
+.command-report .ant-card-head-wrapper {
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-block: 12px;
+}
+
+.command-report .ant-card-head-title {
+  white-space: normal;
+}

@@ -1,197 +1,173 @@
-import ModalShell from '../Common/ModalShell';
-import './DispatchModal.styles.css';
-import React, { useEffect, useMemo, useState } from 'react';
-import { Radio, Table, InputNumber, Input, Upload, Button, Tag, Space } from 'antd';
-import { toast } from 'sonner';
-import { UploadOutlined, FilePdfOutlined, ReloadOutlined } from '@ant-design/icons';
+import { useNavigate } from 'react-router-dom';
+import { useMemo, useRef, useState } from 'react';
+import { UploadOutlined, FilePdfOutlined, ReloadOutlined } from '../Common/AppIcons.js';
 import { useCreateDispatchMutation, useGetOrderDispatchesQuery } from '../../api/orderApi';
 import { useGetOrderStockQuery } from '../../api/stockApi';
-import { fmtQty } from '../Stock/stockLabels';
+import { orderDispatchLines, dispatchSelection } from './dispatchSelection.mjs';
+import './DispatchModal.styles.css';
+import ModalShell from '../Common/ModalShell';
+import '../Orders/QuotationDispatchModal.styles.css';
+import {
+  Alert,
+  Button,
+  Card,
+  Popconfirm,
+  Radio,
+  Upload,
+  Tag,
+  Input,
+  InputNumber,
+  Select,
+  Space,
+  Table,
+  Typography,
+} from 'antd';
+import { toast } from 'sonner';
+import {
+  useCreateQuotationDispatchMutation,
+  useGetQuotationDispatchesQuery,
+} from '../../api/quotationApi';
+import { useGetAllAddressesQuery } from '../../api/addressApi';
+import { useGetAllUsersQuery } from '../../api/userApi';
+import AddAddress from '../Address/AddAddressModal';
+const { Text } = Typography;
+const groupsFor = (line) => {
+  const locations =
+    Array.isArray(line.locations) && line.locations.length ? line.locations : [line];
+  return [
+    ...new Set(
+      locations.map(
+        (loc) => [loc.floorName, loc.roomName].filter(Boolean).join(' / ') || 'Unassigned',
+      ),
+    ),
+  ];
+};
 
-const { TextArea } = Input;
-
-/**
- * DispatchModal
- *
- * Supports:
- * - Full dispatch
- * - Partial dispatch
- * - Carrier / tracking / remarks
- *
- * Document rules (per dispatch batch):
- * - EVERY dispatch must carry its OWN invoice.
- * - EVERY dispatch must carry its OWN gate-pass.
- * - Neither is inherited from the order or from a previous dispatch —
- *   each shipment is its own paperwork event.
- * - Invoice is submitted as multipart field: "invoice"
- * - Gate pass is submitted as multipart field: "gatePass"
- */
-const DispatchModal = ({ visible, order, onClose, onSuccess }) => {
-  const [dispatchType, setDispatchType] = useState('full');
-  const [partialQuantities, setPartialQuantities] = useState({});
-
-  const [carrier, setCarrier] = useState('');
-  const [trackingNumber, setTrackingNumber] = useState('');
-  const [remarks, setRemarks] = useState('');
-  // Vehicle / driver / LR / e-way bill for this dispatch
-  const [transport, setTransport] = useState({
-    vehicleNo: '',
-    driverName: '',
-    driverPhone: '',
-    ewayBillNo: '',
-  });
-  const setT = (k) => (e) => setTransport((t) => ({ ...t, [k]: e.target.value }));
-
-  const [invoiceFile, setInvoiceFile] = useState(null);
-  const [gatePassFile, setGatePassFile] = useState(null);
-
-  const {
-    currentData: dispatchesData,
-    isFetching: loadingDispatches,
-    refetch: refreshDispatches,
-  } = useGetOrderDispatchesQuery(order?.id, {
-    skip: !visible || !order?.id,
-  });
-
-  const [createDispatch, { isLoading: isSubmitting }] = useCreateDispatchMutation();
-  const {
-    currentData: orderStock,
-    isFetching: loadingStock,
-    isError: stockError,
-    refetch: refreshStock,
-  } = useGetOrderStockQuery(order?.id, {
-    skip: !visible || !order?.id,
+export function DispatchForm({
+  order,
+  quotation,
+  onClose,
+  onSuccess,
+  workspace = false,
+  draft = {},
+}) {
+  const navigate = useNavigate();
+  const id = quotation?.quotationId;
+  const title = quotation
+    ? 'Dispatch from ' + (quotation.reference_number || 'quotation')
+    : 'Dispatch order #' + order.orderNo;
+  const [mode, setMode] = useState(draft.mode ?? (quotation ? 'partial' : 'full'));
+  const [partial, setPartial] = useState(draft.partial ?? {});
+  const [filter, setFilter] = useState(draft.filter ?? 'all');
+  const [group, setGroup] = useState(draft.group);
+  const [search, setSearch] = useState(draft.search ?? '');
+  const [transport, setTransport] = useState(draft.transport ?? {});
+  const [remarks, setRemarks] = useState(draft.remarks ?? '');
+  const quoteQuery = useGetQuotationDispatchesQuery(id, {
+    skip: !id,
     refetchOnMountOrArgChange: true,
   });
-
-  const reloadData = async () => {
-    const results = await Promise.allSettled([
-      refreshDispatches().unwrap(),
-      refreshStock().unwrap(),
-    ]);
-    if (results.some((result) => result.status === 'rejected')) {
-      toast.error('Could not refresh all dispatch data. Try again.');
-    }
+  const orderQuery = useGetOrderDispatchesQuery(order?.id, {
+    skip: !order,
+    refetchOnMountOrArgChange: true,
+  });
+  const stockQuery = useGetOrderStockQuery(order?.id, {
+    skip: !order,
+    refetchOnMountOrArgChange: true,
+  });
+  const { currentData: data, isFetching, error, refetch } = quotation ? quoteQuery : orderQuery;
+  const [create, quoteSave] = useCreateQuotationDispatchMutation();
+  const [createDispatch, orderSave] = useCreateDispatchMutation();
+  const isLoading = quoteSave.isLoading || orderSave.isLoading;
+  const reload = () => {
+    refetch();
+    if (order) stockQuery.refetch();
   };
-
-  // ------------------------------------------------------------
-  // Document availability — always requires a fresh file for
-  // THIS dispatch batch.
-  // ------------------------------------------------------------
+  const [invoiceFile, setInvoiceFile] = useState(draft?.invoiceFile ?? null);
+  const [gatePassFile, setGatePassFile] = useState(draft?.gatePassFile ?? null);
 
   // "make" = the ERP makes the document after the dispatch is saved; "upload" = attach a file
-  const [invoiceMode, setInvoiceMode] = useState('make');
-  const [gatePassMode, setGatePassMode] = useState('make');
-  const invoiceReady = invoiceMode === 'make' || Boolean(invoiceFile);
+  const [invoiceMode, setInvoiceMode] = useState(draft?.invoiceMode ?? 'make');
+  const [gatePassMode, setGatePassMode] = useState(draft?.gatePassMode ?? 'make');
   const gatePassReady = gatePassMode === 'make' || Boolean(gatePassFile);
-  const documentsReady = invoiceReady && gatePassReady;
-
-  // ------------------------------------------------------------
-  // Already dispatched quantities
-  // ------------------------------------------------------------
-
-  const alreadyDispatchedMap = useMemo(() => {
-    const map = {};
-
-    for (const d of dispatchesData?.dispatches || []) {
-      for (const it of d.items || []) {
-        map[it.productId] = (map[it.productId] || 0) + Number(it.quantity || 0);
-      }
-    }
-
-    return map;
-  }, [dispatchesData]);
-
-  // ------------------------------------------------------------
-  // Order lines
-  // ------------------------------------------------------------
-
-  const lines = useMemo(() => {
-    const products = order?.products || [];
-    const stockByProduct = new Map((orderStock?.lines || []).map((line) => [line.productId, line]));
-
-    return products.map((p) => {
-      const productId = p.productId || p.id;
-      const stock = stockByProduct.get(productId);
-
-      const orderedQty = Number(p.quantity) || 0;
-
-      const dispatchedSoFar = alreadyDispatchedMap[productId] || 0;
-
-      const remaining = Math.max(orderedQty - dispatchedSoFar, 0);
-
-      return {
-        productId,
-        name: p.name || 'Unknown Product',
-        companyCode: p.companyCode || stock?.companyCode || '',
-        dispatchableNow: stock?.dispatchableNow,
-        price: Number(p.price) || 0,
-        orderedQty,
-        dispatchedSoFar,
-        remaining,
-      };
-    });
-  }, [order, alreadyDispatchedMap, orderStock]);
-
-  const hasAnythingRemaining = lines.some((line) => line.remaining > 0);
-
-  // ------------------------------------------------------------
-  // Reset when modal/order changes
-  // ------------------------------------------------------------
-
-  useEffect(() => {
-    if (!visible) return;
-
-    setDispatchType('full');
-    setPartialQuantities({});
-    setCarrier('');
-    setTrackingNumber('');
-    setRemarks('');
-    setTransport({ vehicleNo: '', driverName: '', driverPhone: '', ewayBillNo: '' });
-
-    setInvoiceFile(null);
-    setGatePassFile(null);
-    setInvoiceMode('make');
-    setGatePassMode('make');
-  }, [visible, order?.id]);
-
-  // ------------------------------------------------------------
-  // Use refreshed history to cap the pending selection.
-  // ------------------------------------------------------------
-
-  const quantities = Object.fromEntries(
-    lines.map(({ productId, remaining }) => [
-      productId,
-      dispatchType === 'full' ? remaining : Math.min(partialQuantities[productId] ?? 0, remaining),
-    ]),
+  const invoiceReady = invoiceMode === 'make' || Boolean(invoiceFile);
+  const submitting = useRef(false);
+  const [orderName, setOrderName] = useState(draft.orderName ?? null);
+  const suggestedName = (
+    quotation?.document_title?.trim() ||
+    quotation?.reference_number ||
+    'Quotation order'
+  ).slice(0, 250);
+  const name = orderName ?? suggestedName;
+  const [shipTo, setShipTo] = useState(draft.shipTo ?? null);
+  const [assignment, setAssignment] = useState(draft.assignment ?? 'self');
+  const [assignedUserId, setAssignedUserId] = useState(draft.assignedUserId ?? null);
+  const [addAddressOpen, setAddAddressOpen] = useState(false);
+  const activeOrders = (data?.orders || []).filter((order) =>
+    [
+      'PREPARING',
+      'CHECKING',
+      'INVOICE',
+      'PARTIALLY_DISPATCHED',
+      'PARTIALLY_DELIVERED',
+      'ONHOLD',
+    ].includes(order.status),
   );
-
-  // ------------------------------------------------------------
-  // Quantity change
-  // ------------------------------------------------------------
-
-  const handleQuantityChange = (productId, value, maxRemaining) => {
-    const clamped = Math.max(0, Math.min(Number(value) || 0, maxRemaining));
-
-    setPartialQuantities((prev) => ({
-      ...prev,
-      [productId]: clamped,
+  const blocked = ['LOST', 'EXPIRED'].includes(quotation?.status);
+  const needsOrder =
+    !!quotation &&
+    !!data?.lines?.some((line) => line.remaining > 0) &&
+    !activeOrders.length &&
+    !blocked;
+  const { data: addresses = [], isFetching: loadingAddresses } = useGetAllAddressesQuery(
+    undefined,
+    { skip: !needsOrder },
+  );
+  const { data: usersData, isFetching: loadingUsers } = useGetAllUsersQuery(undefined, {
+    skip: !needsOrder || assignment !== 'user',
+  });
+  const customerAddresses = addresses.filter(
+    (address) => address.customerId === quotation?.customerId,
+  );
+  const lastShipment = data?.dispatches?.reduce(
+    (last, shipment) =>
+      !last || new Date(shipment.dispatchDate) > new Date(last.dispatchDate) ? shipment : last,
+    null,
+  );
+  const previousTransport = Object.fromEntries(
+    ['vehicleNo', 'driverName', 'driverPhone', 'carrier']
+      .filter((field) => lastShipment?.[field])
+      .map((field) => [field, lastShipment[field]]),
+  );
+  const lines = useMemo(
+    () =>
+      quotation
+        ? data?.lines || []
+        : orderDispatchLines(
+            order.products || [],
+            data?.dispatches || [],
+            stockQuery.currentData?.lines || [],
+          ),
+    [quotation, order, data, stockQuery.currentData],
+  );
+  const quantities = dispatchSelection(lines, mode, partial);
+  const full = mode === 'full';
+  const groups = [...new Set(lines.flatMap(groupsFor))];
+  const shown = lines.filter(
+    (line) =>
+      (filter !== 'pending' || line.remaining > 0) &&
+      (filter !== 'selected' || quantities[line.sourceLineKey] > 0) &&
+      (!group || groupsFor(line).includes(group)) &&
+      [line.name, line.companyCode, line.productCode, line.productId]
+        .join(' ')
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()),
+  );
+  const setQuantity = (line, value) =>
+    setPartial((previous) => ({
+      ...previous,
+      [line.sourceLineKey]: Math.max(0, Math.min(line.remaining, Number(value) || 0)),
     }));
-  };
-
-  // ------------------------------------------------------------
-  // Total selected quantity
-  // ------------------------------------------------------------
-
-  const totalSelectedQty = Object.values(quantities).reduce(
-    (sum, value) => sum + (Number(value) || 0),
-    0,
-  );
-
-  // ------------------------------------------------------------
-  // Invoice upload
-  // ------------------------------------------------------------
-
   const handleInvoiceBeforeUpload = (file) => {
     setInvoiceFile(file);
 
@@ -215,389 +191,553 @@ const DispatchModal = ({ visible, order, onClose, onSuccess }) => {
   const handleGatePassRemove = () => {
     setGatePassFile(null);
   };
-
-  // ------------------------------------------------------------
-  // Submit
-  // ------------------------------------------------------------
-
-  const handleSubmit = async () => {
-    // Document validation — both are mandatory for THIS dispatch
-    if (!invoiceReady) {
-      toast.error("Upload this dispatch's invoice, or let the ERP make the GST invoice.");
-      return;
-    }
-
-    if (!gatePassReady) {
-      toast.error("Upload this dispatch's gate pass, or let the ERP make it.");
-      return;
-    }
-
-    // Quantity validation
-    const items = lines
-      .map((line) => ({
-        productId: line.productId,
-        quantity: Number(quantities[line.productId]) || 0,
-      }))
-      .filter((item) => item.quantity > 0);
-
-    if (items.length === 0) {
-      toast.error('Select at least one product/quantity to dispatch');
-      return;
-    }
-
+  const documentsReady = !!quotation || (invoiceReady && gatePassReady);
+  const complete = !!data && !lines.some((line) => line.remaining > 0);
+  const total = Object.values(quantities).reduce((sum, n) => sum + n, 0);
+  const disabled =
+    blocked || !data || !total || !documentsReady || isFetching || !!error || complete || isLoading;
+  const submitText =
+    (needsOrder ? 'Create order and dispatch' : full ? 'Dispatch all' : 'Dispatch selected') +
+    ' (' +
+    total +
+    ')';
+  const goToWorkspace = () => {
+    const params = quotation ? { quotationId: id } : { orderId: order.id };
+    navigate('/orders/dispatch/create?' + new URLSearchParams(params), {
+      state: {
+        dispatchDraft: {
+          ...params,
+          mode,
+          partial,
+          group,
+          search,
+          filter,
+          transport,
+          remarks,
+          orderName,
+          shipTo,
+          assignment,
+          assignedUserId,
+          invoiceMode,
+          gatePassMode,
+          invoiceFile,
+          gatePassFile,
+        },
+      },
+    });
+  };
+  async function sendOrder(items) {
     const formData = new FormData();
-
-    // Required dispatch items
-    formData.append('items', JSON.stringify(items));
-
-    // Optional fields
-    if (carrier.trim()) {
-      formData.append('carrier', carrier.trim());
-    }
-
-    if (trackingNumber.trim()) {
-      formData.append('trackingNumber', trackingNumber.trim());
-    }
-
-    if (remarks.trim()) {
-      formData.append('remarks', remarks.trim());
-    }
-
-    // Transport: the carrier doubles as the transporter, tracking as the LR no.
-    if (carrier.trim()) formData.append('transporter', carrier.trim());
-    if (trackingNumber.trim()) formData.append('lrNumber', trackingNumber.trim());
-    for (const [k, v] of Object.entries(transport)) {
-      if (String(v).trim()) formData.append(k, String(v).trim());
-    }
-    const eway = transport.ewayBillNo.replace(/\s/g, '');
-    if (eway && !/^\d{12}$/.test(eway)) {
-      toast.error('E-way bill number must be 12 digits');
-      return;
-    }
-
-    // This dispatch's own documents — always sent
+    formData.append(
+      'items',
+      JSON.stringify(items.map(({ productId, quantity }) => ({ productId, quantity }))),
+    );
+    const fields = {
+      ...transport,
+      transporter: transport.carrier,
+      lrNumber: transport.trackingNumber,
+      remarks,
+    };
+    for (const [key, value] of Object.entries(fields))
+      if (value?.trim()) formData.append(key, value.trim());
     if (invoiceMode === 'make') formData.append('makeInvoice', '1');
     else formData.append('invoice', invoiceFile);
     if (gatePassMode === 'make') formData.append('makeGatePass', '1');
     else formData.append('gatePass', gatePassFile);
-
+    return createDispatch({ orderId: order.id, formData }).unwrap();
+  }
+  const submit = async () => {
+    if (submitting.current || disabled) return;
+    const eway = transport.ewayBillNo?.replace(/\s/g, '');
+    if (eway && !/^\d{12}$/.test(eway)) return toast.error('E-way bill number must be 12 digits');
+    const items = lines
+      .filter((line) => quantities[line.sourceLineKey] > 0)
+      .map((line) => ({
+        sourceLineKey: line.sourceLineKey,
+        productId: line.productId,
+        quantity: quantities[line.sourceLineKey],
+      }));
+    if (!items.length) return toast.error('Select products and enter dispatch quantities.');
+    if (needsOrder && !name.trim()) return toast.error('Enter an order name.');
+    if (needsOrder && !(shipTo || quotation?.shipTo))
+      return toast.error('Select a shipping address.');
+    if (needsOrder && assignment === 'user' && !assignedUserId)
+      return toast.error('Select a user for assignment.');
+    submitting.current = true;
     try {
-      const result = await createDispatch({
-        orderId: order.id,
-        formData,
-      }).unwrap();
-
-      toast.success(
-        (result?.orderStatus === 'DISPATCHED'
-          ? 'Order fully dispatched'
-          : 'Partial dispatch recorded') +
-          (result?.invoice ? ` · invoice ${result.invoice.invoiceNo}` : ''),
-      );
-      if (result?.note) toast.info(result.note, { duration: 6 * 1000 });
-
+      const result = quotation
+        ? await create({
+            id,
+            items,
+            ...transport,
+            remarks,
+            ...(needsOrder
+              ? {
+                  orderName: name.trim(),
+                  shipTo: shipTo || quotation?.shipTo,
+                  assignedUserId: assignment === 'user' ? assignedUserId : null,
+                }
+              : {}),
+          }).unwrap()
+        : await sendOrder(items);
+      toast.success('Dispatch recorded');
+      if (result?.invoice) toast.success('Invoice ' + result.invoice.invoiceNo);
+      if (result?.note) toast.info(result.note);
+      if (!workspace) onClose();
       onSuccess?.(result);
-      onClose();
-    } catch (err) {
-      console.error('Create Dispatch Error:', err);
-
-      toast.error(err?.data?.message || 'Failed to create dispatch');
+    } catch (e) {
+      toast.error(e?.data?.message || 'Could not record dispatch');
+      reload();
+    } finally {
+      submitting.current = false;
     }
   };
-
-  // ------------------------------------------------------------
-  // Table columns
-  // ------------------------------------------------------------
-
-  const columns = [
-    {
-      title: 'Product',
-      dataIndex: 'name',
-    },
-    {
-      title: 'Company code',
-      dataIndex: 'companyCode',
-      render: (value) => value || '—',
-    },
-    {
-      title: 'Stock',
-      key: 'stock',
-      render: (_, { dispatchableNow, remaining }) => {
-        if (!remaining) return '—';
-        if (loadingStock) return <Tag>Checking stock…</Tag>;
-        if (stockError || dispatchableNow == null) return <Tag>Stock unknown</Tag>;
-        if (dispatchableNow <= 0) return <Tag color="red">No stock</Tag>;
-        const available = Math.min(dispatchableNow, remaining);
-        return (
-          <Tag color={available < remaining ? 'orange' : 'green'}>
-            {fmtQty(available)} of {fmtQty(remaining)} available
-          </Tag>
-        );
-      },
-    },
-
-    {
-      title: 'Ordered',
-      dataIndex: 'orderedQty',
-      width: 90,
-    },
-
-    {
-      title: 'Already Dispatched',
-      dataIndex: 'dispatchedSoFar',
-      width: 150,
-    },
-
-    {
-      title: 'Remaining',
-      dataIndex: 'remaining',
-      width: 100,
-    },
-
-    {
-      title: 'Dispatch Qty',
-      key: 'dispatchQty',
-      width: 140,
-
-      render: (_, record) => (
-        <InputNumber
-          className="fv2-dispatchmodal-8dde8be86b"
-          min={0}
-          max={record.remaining}
-          value={quantities[record.productId] ?? 0}
-          disabled={dispatchType === 'full' || record.remaining === 0}
-          onChange={(value) => handleQuantityChange(record.productId, value, record.remaining)}
+  const content = (
+    <>
+      <Space wrap className="mb-3">
+        <Radio.Group
+          value={mode}
+          onChange={(e) => setMode(e.target.value)}
+          optionType="button"
+          buttonStyle="solid"
+          options={[
+            { value: 'full', label: 'Full Dispatch' },
+            { value: 'partial', label: 'Partial Dispatch' },
+          ]}
         />
-      ),
-    },
-  ];
-
-  // ------------------------------------------------------------
-  // Modal
-  // ------------------------------------------------------------
-
-  return (
-    <ModalShell
-      title={`Dispatch Order #${order?.orderNo || ''}`}
-      open={visible}
-      onCancel={onClose}
-      onOk={handleSubmit}
-      okText={dispatchType === 'full' ? 'Dispatch All' : 'Dispatch Selected'}
-      footer={hasAnythingRemaining ? undefined : null}
-      okButtonProps={{
-        loading: isSubmitting,
-        disabled:
-          loadingDispatches || !hasAnythingRemaining || totalSelectedQty === 0 || !documentsReady,
-      }}
-      width={900}
-      destroyOnClose
-    >
-      <Space wrap className="fv2-dispatchmodal-b54871c723">
         <Button
+          onClick={reload}
+          loading={isFetching || stockQuery.isFetching}
+          disabled={isLoading}
           icon={<ReloadOutlined />}
-          loading={loadingDispatches || loadingStock}
-          disabled={!order?.id || isSubmitting}
-          onClick={reloadData}
         >
           Reload
         </Button>
+        {!workspace && (quotation ? lines.length : order.products?.length) > 10 && (
+          <Button type="primary" disabled={isLoading} onClick={goToWorkspace}>
+            Go to workspace
+          </Button>
+        )}
       </Space>
-      {!hasAnythingRemaining && !loadingDispatches ? (
-        <div className="text-muted py-3">
-          {lines.length === 0
-            ? 'This order has no items to dispatch.'
-            : 'Everything on this order has already been dispatched.'}
-        </div>
-      ) : (
+      {error && (
+        <Alert
+          type="error"
+          message="Could not load remaining quantities. Reload before dispatching."
+        />
+      )}
+      {blocked && <Alert type="warning" message="Reopen this quotation before dispatching." />}
+      {complete && <Alert type="info" message="No remaining products to dispatch." />}
+      {quotation && (
         <>
-          {/* -------------------------------------------------- */}
-          {/* Dispatch Type */}
-          {/* -------------------------------------------------- */}
-
-          <Radio.Group
-            className="fv2-dispatchmodal-b54871c723"
-            value={dispatchType}
-            onChange={(e) => {
-              setDispatchType(e.target.value);
-              setPartialQuantities({});
-            }}
-          >
-            <Radio.Button value="full">Full Dispatch</Radio.Button>
-
-            <Radio.Button value="partial">Partial Dispatch</Radio.Button>
-          </Radio.Group>
-
-          {/* -------------------------------------------------- */}
-          {/* Product Table */}
-          {/* -------------------------------------------------- */}
-
-          <Table
-            className="fv2-dispatchmodal-b54871c723"
-            rowKey="productId"
-            columns={columns}
-            dataSource={lines}
-            pagination={false}
-            loading={loadingDispatches}
-            scroll={{ x: 'max-content' }}
-            size="small"
-          />
-
-          {/* -------------------------------------------------- */}
-          {/* Invoice — mandatory per dispatch */}
-          {/* -------------------------------------------------- */}
-
-          <div className="fv2-dispatchmodal-b54871c723">
-            <div className="fw-semibold mb-2">Invoice for this dispatch</div>
-            <Radio.Group
-              value={invoiceMode}
-              onChange={(e) => setInvoiceMode(e.target.value)}
-              options={[
-                { value: 'make', label: 'Make the GST invoice in the ERP' },
-                { value: 'upload', label: 'Upload an invoice made elsewhere' },
-              ]}
+          {!!activeOrders.length && !data.fullyDispatched && (
+            <Alert
+              type="success"
+              showIcon
+              message={
+                'Using linked ' +
+                (activeOrders.length === 1 ? 'order ' : 'orders ') +
+                activeOrders
+                  .map((order) => [order.orderNo, order.description].filter(Boolean).join(' - '))
+                  .join(', ')
+              }
+              description="Previously dispatched quantities are included below."
             />
-            {invoiceMode === 'make' ? (
-              <div className="text-muted small mt-1">
-                Numbered automatically (CM/26-27/…), at the order's prices, with HSN and CGST/SGST
-                or IGST. If these pieces are already on an invoice, the dispatch is linked to it.
+          )}
+          {needsOrder && !isFetching && (
+            <div className="row g-2 fv2-quotationdispatchmodal-3bebb7f9d7">
+              <div className="col-md-6">
+                <label htmlFor="dispatch-order-name">Order name</label>
+                <Input
+                  id="dispatch-order-name"
+                  maxLength={250}
+                  value={name}
+                  onChange={(e) => setOrderName(e.target.value)}
+                  placeholder={quotation?.document_title || 'Enter order name'}
+                />
               </div>
-            ) : (
-              <div className="mt-2">
-                <Upload
-                  beforeUpload={handleInvoiceBeforeUpload}
-                  onRemove={handleInvoiceRemove}
-                  maxCount={1}
-                  accept=".pdf,.png,.jpg,.jpeg"
-                >
-                  <Button icon={<FilePdfOutlined />}>Upload invoice</Button>
-                </Upload>
-                {invoiceFile && (
-                  <div className="text-muted small mt-2">
-                    Selected invoice: <strong>{invoiceFile.name}</strong>
-                  </div>
-                )}
+              <div className="col-md-6">
+                <label htmlFor="dispatch-ship-to">Shipping address</label>
+                <Select
+                  className="fv2-quotationdispatchmodal-7b7c45edfd"
+                  id="dispatch-ship-to"
+
+                  loading={loadingAddresses}
+                  value={shipTo || quotation?.shipTo || undefined}
+                  onChange={setShipTo}
+                  placeholder="Select shipping address"
+                  options={customerAddresses.map((address) => ({
+                    value: address.addressId,
+                    label: [address.street, address.city, address.state, address.postalCode]
+                      .filter(Boolean)
+                      .join(', '),
+                  }))}
+                />
+                <Button type="link" onClick={() => setAddAddressOpen(true)}>
+                  Add shipping address
+                </Button>
               </div>
-            )}
-          </div>
+              <div className="col-md-6">
+                <label htmlFor="dispatch-assignment">Assign order</label>
+                <Select
+                  className="fv2-quotationdispatchmodal-7b7c45edfd"
+                  id="dispatch-assignment"
 
-          {/* -------------------------------------------------- */}
-          {/* Carrier / Tracking */}
-          {/* -------------------------------------------------- */}
+                  value={assignment}
+                  onChange={setAssignment}
+                  options={[
+                    { value: 'self', label: 'Assign to me' },
+                    { value: 'user', label: 'Choose a user' },
+                  ]}
+                />
+              </div>
+              {assignment === 'user' && (
+                <div className="col-md-6">
+                  <label htmlFor="dispatch-assigned-user">Assigned user</label>
+                  <Select
+                    className="fv2-quotationdispatchmodal-7b7c45edfd"
+                    id="dispatch-assigned-user"
 
-          <div className="fw-semibold mb-2">Transport (optional)</div>
-          <div className="row g-2 mb-3">
-            <div className="col-md-4">
-              <Input
-                placeholder="Vehicle no. e.g. DL1LAB1234"
-                value={transport.vehicleNo}
-                onChange={setT('vehicleNo')}
-              />
+                    showSearch
+                    optionFilterProp="label"
+                    loading={loadingUsers}
+                    value={assignedUserId}
+                    onChange={setAssignedUserId}
+                    options={(usersData?.users || [])
+                      .filter((user) => user.status !== false)
+                      .map((user) => ({ value: user.userId, label: user.name || user.username }))}
+                  />
+                </div>
+              )}
+              <div className="col-12">
+                <Text type="secondary">
+                  The order is created automatically from this quotation when you confirm the
+                  dispatch.
+                </Text>
+              </div>
             </div>
-            <div className="col-md-4">
-              <Input
-                placeholder="Driver name"
-                value={transport.driverName}
-                onChange={setT('driverName')}
-              />
-            </div>
-            <div className="col-md-4">
-              <Input
-                placeholder="Driver phone"
-                value={transport.driverPhone}
-                onChange={setT('driverPhone')}
-                inputMode="tel"
-              />
-            </div>
-            <div className="col-md-4">
-              <Input
-                placeholder="Transporter / carrier"
-                value={carrier}
-                onChange={(e) => setCarrier(e.target.value)}
-              />
-            </div>
-            <div className="col-md-4">
-              <Input
-                placeholder="LR / tracking no."
-                value={trackingNumber}
-                onChange={(e) => setTrackingNumber(e.target.value)}
-              />
-            </div>
-            <div className="col-md-4">
-              <Input
-                placeholder="E-way bill no. (12 digits)"
-                value={transport.ewayBillNo}
-                onChange={setT('ewayBillNo')}
-                inputMode="numeric"
-                maxLength={14}
-              />
-            </div>
-          </div>
-
-          {/* -------------------------------------------------- */}
-          {/* Remarks */}
-          {/* -------------------------------------------------- */}
-
-          <TextArea
-            className="fv2-dispatchmodal-b54871c723"
-            placeholder="Remarks (optional)"
-            value={remarks}
-            onChange={(e) => setRemarks(e.target.value)}
-            rows={2}
-          />
-
-          {/* -------------------------------------------------- */}
-          {/* Gate Pass — mandatory per dispatch */}
-          {/* -------------------------------------------------- */}
-
-          <div className="fv2-dispatchmodal-b54871c723">
-            <div className="fw-semibold mb-2">Gate pass</div>
-            <Radio.Group
-              value={gatePassMode}
-              onChange={(e) => setGatePassMode(e.target.value)}
-              options={[
-                { value: 'make', label: 'Make the gate pass in the ERP' },
-                { value: 'upload', label: 'Upload a signed gate pass' },
-              ]}
+          )}
+          {addAddressOpen && (
+            <AddAddress
+              visible
+              selectedCustomer={quotation?.customerId}
+              onClose={() => setAddAddressOpen(false)}
+              onSave={(addressId) => {
+                setShipTo(addressId);
+                setAddAddressOpen(false);
+              }}
             />
-            {gatePassMode === 'upload' && (
-              <div className="mt-2">
-                <Upload
-                  beforeUpload={handleGatePassBeforeUpload}
-                  onRemove={handleGatePassRemove}
-                  maxCount={1}
-                  accept=".pdf,.png,.jpg,.jpeg"
-                >
-                  <Button icon={<UploadOutlined />}>Upload gate pass</Button>
-                </Upload>
-                {gatePassFile && (
-                  <div className="text-muted small mt-2">
-                    Selected gate pass: <strong>{gatePassFile.name}</strong>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* -------------------------------------------------- */}
-          {/* Summary */}
-          {/* -------------------------------------------------- */}
-
-          <div className="text-muted small mt-3">
-            Selected: {totalSelectedQty} unit(s) —{' '}
-            {dispatchType === 'full'
-              ? 'order will be marked DISPATCHED'
-              : 'order will be marked PARTIALLY_DISPATCHED unless this covers everything remaining'}
-            .
-          </div>
-
-          {!documentsReady && (
-            <div className="text-danger small mt-2">
-              Attach the invoice and gate pass files, or let the ERP make them.
-            </div>
           )}
         </>
       )}
+      {!blocked && !complete && (
+        <>
+          <Alert
+            type="info"
+            showIcon
+            className="mb-2"
+            message={
+              full
+                ? 'Full dispatch includes all remaining units, including hidden rows.'
+                : 'Select products and quantities. Filters keep your selections on hidden rows.'
+            }
+          />
+          <Space className="fv2-quotationdispatchmodal-4030a5e22b" wrap>
+            <Input.Search
+              allowClear
+              aria-label="Search dispatch products"
+              placeholder="Find product or code"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <Select
+              aria-label="Filter products"
+              value={filter}
+              onChange={setFilter}
+              options={[
+                { value: 'all', label: 'All products' },
+                { value: 'pending', label: 'Pending' },
+                { value: 'selected', label: 'Selected' },
+              ]}
+            />
+            {groups.some((g) => g !== 'Unassigned') && (
+              <Select
+                className="fv2-quotationdispatchmodal-b4c09d8e44"
+                placeholder="Floor / room group"
+                allowClear
+
+                value={group}
+                onChange={setGroup}
+                options={groups.map((value) => ({ value, label: value }))}
+              />
+            )}
+            {!full && (
+              <>
+                {' '}
+                <Button
+                  onClick={() =>
+                    setPartial((previous) => ({
+                      ...previous,
+                      ...Object.fromEntries(
+                        shown.map((line) => [line.sourceLineKey, line.remaining]),
+                      ),
+                    }))
+                  }
+                >
+                  Select visible products
+                </Button>
+                <Button onClick={() => setPartial({})}>Clear selection</Button>
+              </>
+            )}
+            <Text>
+              {shown.length} of {lines.length} products · {total} units selected
+            </Text>
+          </Space>
+          <Table
+            rowKey="sourceLineKey"
+            size="small"
+            loading={isFetching}
+            dataSource={shown}
+            pagination={false}
+            scroll={{ y: workspace ? '50vh' : 350, x: 940 }}
+            rowSelection={
+              full
+                ? undefined
+                : {
+                    selectedRowKeys: lines
+                      .filter((line) => quantities[line.sourceLineKey] > 0)
+                      .map((line) => line.sourceLineKey),
+                    getCheckboxProps: (line) => ({ disabled: !line.remaining }),
+                    onSelect: (line, selected) => setQuantity(line, selected ? line.remaining : 0),
+                    onSelectAll: (selected, selectedRows, changedRows) =>
+                      setPartial((previous) => ({
+                        ...previous,
+                        ...Object.fromEntries(
+                          changedRows.map((line) => [
+                            line.sourceLineKey,
+                            selected ? line.remaining : 0,
+                          ]),
+                        ),
+                      })),
+                  }
+            }
+            columns={[
+              {
+                title: 'Product',
+                render: (_, line) => (
+                  <>
+                    <Text strong>{line.name}</Text>
+                    <div>
+                      <Text type="secondary">
+                        {[line.companyCode, line.productCode].filter(Boolean).join(' · ')}
+                      </Text>
+                    </div>
+                    <small>{groupsFor(line).join(', ')}</small>
+                  </>
+                ),
+              },
+              { title: quotation ? 'Quoted' : 'Ordered', dataIndex: 'quantity', width: 80 },
+              { title: 'Dispatched', dataIndex: 'dispatched', width: 100 },
+              { title: 'Remaining', dataIndex: 'remaining', width: 90 },
+              {
+                title: quotation ? 'Free stock' : 'Available qty',
+                dataIndex: 'availableQuantity',
+                width: 120,
+                render: (value, line) =>
+                  stockQuery.isFetching ? (
+                    'Checking…'
+                  ) : value == null ? (
+                    'Unknown'
+                  ) : (
+                    <Tag color={value < line.remaining ? 'orange' : 'green'}>{value}</Tag>
+                  ),
+              },
+              {
+                title: 'Dispatch quantity',
+                width: 150,
+                render: (_, line) => (
+                  <InputNumber
+                    aria-label={'Dispatch quantity for ' + line.name}
+                    min={0}
+                    max={line.remaining}
+                    precision={0}
+                    disabled={full || !line.remaining}
+                    value={quantities[line.sourceLineKey] || 0}
+                    onChange={(value) => setQuantity(line, value)}
+                  />
+                ),
+              },
+            ]}
+          />
+          {!!Object.keys(previousTransport).length && !complete && (
+            <Button
+              size="small"
+              className="mt-2"
+              disabled={isFetching || isLoading}
+              onClick={() => setTransport((current) => ({ ...previousTransport, ...current }))}
+            >
+              Use previous vehicle and driver details
+            </Button>
+          )}
+          <div className="row g-2 fv2-quotationdispatchmodal-cb0e59cd25">
+            {[
+              ['vehicleNo', 'Vehicle number'],
+              ['driverName', 'Driver name'],
+              ['driverPhone', 'Driver phone'],
+              ['carrier', 'Carrier / transporter'],
+              ['trackingNumber', 'Tracking / LR number'],
+              ['ewayBillNo', 'E-way bill (12 digits)'],
+            ].map(([key, label]) => (
+              <div className="col-md-4" key={key}>
+                <Input
+                  placeholder={label}
+                  aria-label={label}
+                  value={transport[key] || ''}
+                  onChange={(e) =>
+                    setTransport((previous) => ({ ...previous, [key]: e.target.value }))
+                  }
+                />
+              </div>
+            ))}
+            <div className="col-12">
+              <Input.TextArea
+                placeholder="Dispatch remarks"
+                value={remarks}
+                onChange={(e) => setRemarks(e.target.value)}
+              />
+            </div>
+          </div>
+          {quotation ? (
+            <Text type="secondary">
+              Fixed quotation charges and discounts are allocated to the selected goods
+              proportionately. This creates the dispatch document. GST invoices remain available
+              through the order invoice workflow.
+            </Text>
+          ) : (
+            <>
+              <div className="fv2-dispatchmodal-b54871c723">
+                <div className="fw-semibold mb-2">Invoice for this dispatch</div>
+                <Radio.Group
+                  value={invoiceMode}
+                  onChange={(e) => setInvoiceMode(e.target.value)}
+                  options={[
+                    { value: 'make', label: 'Make the GST invoice in the ERP' },
+                    { value: 'upload', label: 'Upload an invoice made elsewhere' },
+                  ]}
+                />
+                {invoiceMode === 'make' ? (
+                  <div className="text-muted small mt-1">
+                    Numbered automatically (CM/26-27/…), at the order's prices, with HSN and
+                    CGST/SGST or IGST. If these pieces are already on an invoice, the dispatch is
+                    linked to it.
+                  </div>
+                ) : (
+                  <div className="mt-2">
+                    <Upload
+                      beforeUpload={handleInvoiceBeforeUpload}
+                      onRemove={handleInvoiceRemove}
+                      maxCount={1}
+                      accept=".pdf,.png,.jpg,.jpeg"
+                    >
+                      <Button icon={<FilePdfOutlined />}>Upload invoice</Button>
+                    </Upload>
+                    {invoiceFile && (
+                      <div className="text-muted small mt-2">
+                        Selected invoice: <strong>{invoiceFile.name}</strong>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+              <div className="fv2-dispatchmodal-b54871c723">
+                <div className="fw-semibold mb-2">Gate pass</div>
+                <Radio.Group
+                  value={gatePassMode}
+                  onChange={(e) => setGatePassMode(e.target.value)}
+                  options={[
+                    { value: 'make', label: 'Make the gate pass in the ERP' },
+                    { value: 'upload', label: 'Upload a signed gate pass' },
+                  ]}
+                />
+                {gatePassMode === 'upload' && (
+                  <div className="mt-2">
+                    <Upload
+                      beforeUpload={handleGatePassBeforeUpload}
+                      onRemove={handleGatePassRemove}
+                      maxCount={1}
+                      accept=".pdf,.png,.jpg,.jpeg"
+                    >
+                      <Button icon={<UploadOutlined />}>Upload gate pass</Button>
+                    </Upload>
+                    {gatePassFile && (
+                      <div className="text-muted small mt-2">
+                        Selected gate pass: <strong>{gatePassFile.name}</strong>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+              {!documentsReady && (
+                <Alert
+                  type="warning"
+                  message="Attach the required documents or choose automatic generation."
+                />
+              )}
+            </>
+          )}
+        </>
+      )}
+    </>
+  );
+  const submitProps = { loading: isLoading, disabled };
+  if (workspace)
+    return (
+      <Card
+        title={title}
+        extra={
+          <Popconfirm
+            title="Leave this dispatch?"
+            description="Unsaved changes will be cleared."
+            onConfirm={onClose}
+          >
+            <Button disabled={isLoading}>{quotation ? 'Change quotation' : 'Change order'}</Button>
+          </Popconfirm>
+        }
+      >
+        {content}
+        <div className="d-flex justify-content-end border-top mt-3 pt-3">
+          <Button type="primary" {...submitProps} onClick={submit}>
+            {submitText}
+          </Button>
+        </div>
+      </Card>
+    );
+  return (
+    <ModalShell
+      title={title}
+      open
+      width={1050}
+      onCancel={onClose}
+      onOk={submit}
+      okText={submitText}
+      okButtonProps={submitProps}
+      confirmLoading={isLoading}
+      cancelButtonProps={{ disabled: isLoading }}
+      closable={!isLoading}
+      maskClosable={!isLoading}
+      keyboard={!isLoading}
+    >
+      {content}
     </ModalShell>
   );
-};
-
-export default DispatchModal;
+}
+export default function DispatchModal({ visible, open, order, quotation, ...props }) {
+  if (!(visible ?? open) || Boolean(order?.id) === Boolean(quotation?.quotationId)) return null;
+  return (
+    <DispatchForm
+      key={quotation ? 'quote-' + quotation.quotationId : 'order-' + order.id}
+      order={order}
+      quotation={quotation}
+      {...props}
+    />
+  );
+}

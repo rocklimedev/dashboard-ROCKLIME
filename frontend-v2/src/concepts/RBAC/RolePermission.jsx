@@ -1,6 +1,6 @@
 import './RolePermission.styles.css';
 import { useState } from 'react';
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   EditOutlined,
   LockOutlined,
@@ -8,7 +8,7 @@ import {
   RightOutlined,
   SafetyOutlined,
 } from '@ant-design/icons';
-import { Avatar, Button, Pagination } from 'antd';
+import { Avatar, Button, Pagination, Switch } from 'antd';
 import { toast } from 'sonner';
 import { useGetRolesQuery, useDeleteRoleMutation } from '../../api/rolesApi';
 import { useGetAllPermissionsQuery } from '../../api/permissionApi';
@@ -153,37 +153,66 @@ function AccessSelect({ label, modules, isGranted, disabled, onChange }) {
   );
 }
 
-function PermissionGroup({ group, isGranted, disabled, onChange }) {
+function PermissionGroup({ group, isGranted, disabled, onChange, appAccess }) {
   const [expanded, setExpanded] = useState(false);
   const { modules, name } = group;
+  const hasAccess = modules.some(({ name, actions }) =>
+    [...actions].some((action) => isGranted(name, action)),
+  );
 
   return (
     <div className="role-workspace-group">
       <div className="role-workspace-row">
-        <button
-          type="button"
-          className="role-workspace-expand"
-          aria-expanded={expanded}
-          onClick={() => setExpanded(!expanded)}
-        >
-          <RightOutlined rotate={expanded ? 90 : 0} />
-          <span>
+        <div className="role-workspace-app-header">
+          <Switch
+            aria-label={'Enable ' + name + ' for the selected role'}
+            {...(appAccess || {
+              checked: hasAccess,
+              disabled:
+                disabled || (!hasAccess && !modules.some(({ actions }) => actions.has('view'))),
+              onChange: (allowed) => onChange(modules, allowed ? levels[1].actions : []),
+            })}
+          />
+          {modules.length ? (
+            <button
+              type="button"
+              className="role-workspace-expand"
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}
+            >
+              <RightOutlined rotate={expanded ? 90 : 0} />
+              <span>
+                <strong>{name}</strong>
+                <small>{modules.map(({ name: module }) => moduleLabel(module)).join(', ')}</small>
+              </span>
+            </button>
+          ) : (
             <strong>{name}</strong>
-            <small>
-              {modules.map(({ name: module }) => moduleLabel(module)).join(', ')} · {modules.length}{' '}
-              {modules.length === 1 ? 'module' : 'modules'}
-            </small>
-          </span>
-        </button>
-        <AccessSelect {...{ label: name, modules, isGranted, disabled, onChange }} />
+          )}
+        </div>
+        {!!modules.length && (
+          <AccessSelect {...{ label: name, modules, isGranted, disabled, onChange }} />
+        )}
       </div>
       {expanded &&
         modules.map((module) => {
           const label = moduleLabel(module.name);
+          const hasAccess = [...module.actions].some((action) => isGranted(module.name, action));
           return (
             <div className="role-workspace-row role-workspace-module" key={module.name}>
               <div>
-                <strong>{label}</strong>
+                <label className="role-workspace-module-toggle">
+                  <input
+                    type="checkbox"
+                    aria-label={'Allow access to ' + label}
+                    checked={hasAccess}
+                    disabled={disabled || (!hasAccess && !module.actions.has('view'))}
+                    onChange={(event) =>
+                      onChange([module], event.target.checked ? levels[1].actions : [])
+                    }
+                  />
+                  <strong>{label}</strong>
+                </label>
                 <div
                   className="role-workspace-actions"
                   role="group"
@@ -341,7 +370,9 @@ function RoleEditor() {
     !can('permissions', 'write');
   const grants = new Set(role?.permissions?.map(({ module, api }) => `${module}:${api}`));
   const isGranted = (module, action) => isSuperAdmin || grants.has(`${module}:${action}`);
-  const developer = useRoles().includes(DEVELOPER_ROLE);
+  const userRoles = useRoles();
+  const admin = userRoles.some((roleName) => ADMIN_ROLES.includes(roleName));
+  const developer = userRoles.includes(DEVELOPER_ROLE);
   const groups = permissionGroups(catalogue.data?.permissions || [], developer);
   const canEditRole = can('roles', 'edit') && !SYSTEM_ROLES.has(role?.roleName?.toUpperCase());
   const canDelete = !isSuperAdmin && can('roles', 'delete');
@@ -361,6 +392,53 @@ function RoleEditor() {
     } catch (error) {
       toast.error(error.data?.message || 'Unable to update access.');
     }
+  }
+
+  function renderPermissions(entries = [], getAppAccess) {
+    if (!role || (!canViewPermissions && !entries.length)) return null;
+    const entriesByKey = new Map(entries.map((entry) => [entry.key, entry]));
+    const appGroups = groups.map((group) => {
+      const entry = entriesByKey.get(group.key);
+      entriesByKey.delete(group.key);
+      return { group: { ...group, name: entry?.name || group.name }, entry };
+    });
+    for (const entry of entriesByKey.values()) {
+      appGroups.push({ group: { key: entry.key, name: entry.name, modules: [] }, entry });
+    }
+    return (
+      <div
+        className="role-workspace-card"
+        aria-busy={isSaving || isFetching || catalogue.isFetching}
+      >
+        <div className="role-workspace-row role-workspace-columns">
+          <span>App / Module</span>
+          {canViewPermissions && <span>Access level</span>}
+        </div>
+        {catalogue.isLoading && (
+          <p className="role-workspace-message" role="status">
+            Loading permissions…
+          </p>
+        )}
+        {catalogue.isError && (
+          <p className="role-workspace-message" role="alert">
+            Unable to load permissions.{' '}
+            <button type="button" onClick={catalogue.refetch}>
+              Retry
+            </button>
+          </p>
+        )}
+        {!catalogue.isLoading && !catalogue.isError && !appGroups.length && (
+          <p className="role-workspace-message">No permission modules available.</p>
+        )}
+        {appGroups.map(({ group, entry }) => (
+          <PermissionGroup
+            key={group.key}
+            appAccess={entry && getAppAccess(entry)}
+            {...{ group, isGranted, disabled, onChange: changeAccess }}
+          />
+        ))}
+      </div>
+    );
   }
 
   async function confirmDelete() {
@@ -441,73 +519,53 @@ function RoleEditor() {
             This role is unavailable. Select a role from the list.
           </p>
         )}
-        {role && (
-          <section className="role-workspace-detail" aria-label={`${role.roleName} permissions`}>
-            <div className="role-workspace-card">
-              <header className="role-workspace-card-header role-workspace-summary">
-                <div>
-                  <h2>{role.roleName}</h2>
-                  <small>{roleDescription(role)}</small>
-                </div>
-                {ADMIN_ROLES.includes(role.roleName) && (
-                  <span className="role-workspace-badge">
-                    <LockOutlined /> Administrator
-                  </span>
-                )}
-              </header>
-              {canViewPermissions && (
-                <div className="role-workspace-legend">
-                  {levels.slice(1).map(({ label, description }, index) => (
-                    <div key={label}>
-                      <span className="role-workspace-badge" data-level={index}>
-                        • {index + 1}. {label}
-                      </span>
-                      <small>{description}</small>
+        {(role || admin) && (
+          <section className="role-workspace-detail" aria-label="Apps and role permissions">
+            {role && (
+              <>
+                <div className="role-workspace-card">
+                  <header className="role-workspace-card-header role-workspace-summary">
+                    <div>
+                      <h2>{role.roleName}</h2>
+                      <small>{roleDescription(role)}</small>
                     </div>
-                  ))}
+                    {ADMIN_ROLES.includes(role.roleName) && (
+                      <span className="role-workspace-badge">
+                        <LockOutlined /> Administrator
+                      </span>
+                    )}
+                  </header>
+                  {canViewPermissions && (
+                    <div className="role-workspace-legend">
+                      {levels.slice(1).map(({ label, description }, index) => (
+                        <div key={label}>
+                          <span className="role-workspace-badge" data-level={index}>
+                            • {index + 1}. {label}
+                          </span>
+                          <small>{description}</small>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-            {(can('users', 'view') || canEditRole || canDelete) && (
-              <AssignedUsers
-                key={role.roleId}
-                role={role}
-                canViewUsers={can('users', 'view')}
-                onManage={canEditRole || canDelete ? () => setEditingRole(role) : undefined}
-              />
-            )}
-            {canViewPermissions && (
-              <div
-                className="role-workspace-card"
-                aria-busy={isSaving || isFetching || catalogue.isFetching}
-              >
-                <div className="role-workspace-row role-workspace-columns">
-                  <span>App / Module</span>
-                  <span>Access level</span>
-                </div>
-                {catalogue.isLoading && (
-                  <p className="role-workspace-message" role="status">
-                    Loading permissions…
-                  </p>
-                )}
-                {catalogue.isError && (
-                  <p className="role-workspace-message" role="alert">
-                    Unable to load permissions.{' '}
-                    <button type="button" onClick={catalogue.refetch}>
-                      Retry
-                    </button>
-                  </p>
-                )}
-                {!catalogue.isLoading && !catalogue.isError && !groups.length && (
-                  <p className="role-workspace-message">No permission modules available.</p>
-                )}
-                {groups.map((group) => (
-                  <PermissionGroup
-                    key={group.key}
-                    {...{ group, isGranted, disabled, onChange: changeAccess }}
+                {(can('users', 'view') || canEditRole || canDelete) && (
+                  <AssignedUsers
+                    key={role.roleId}
+                    role={role}
+                    canViewUsers={can('users', 'view')}
+                    onManage={canEditRole || canDelete ? () => setEditingRole(role) : undefined}
                   />
-                ))}
-              </div>
+                )}
+              </>
+            )}
+            {admin ? (
+              <OrganiseApps
+                roleName={role?.roleName}
+                roleLoading={isLoading || isFetching || isError}
+                renderPermissions={renderPermissions}
+              />
+            ) : (
+              renderPermissions()
             )}
           </section>
         )}
@@ -551,10 +609,6 @@ function RoleEditor() {
 }
 
 export default function RolePermission() {
-  const roles = useRoles();
-  const { pathname } = useLocation();
-  const admin = roles.some((role) => ADMIN_ROLES.includes(role));
-  const apps = admin && pathname === '/roles-permission/apps';
   return (
     <div className="page-wrapper">
       <main className="content role-workspace">
@@ -565,26 +619,7 @@ export default function RolePermission() {
           <RightOutlined />
           <span aria-current="page">Roles &amp; permissions</span>
         </nav>
-        {admin && (
-          <nav className="role-workspace-tabs" aria-label="Roles and permissions sections">
-            <Link to="/roles-permission/list" aria-current={apps ? undefined : 'page'}>
-              Roles
-            </Link>
-            <Link to="/roles-permission/apps" aria-current={apps ? 'page' : undefined}>
-              Organise apps
-            </Link>
-          </nav>
-        )}
-        {apps ? (
-          <>
-            <header className="role-workspace-title">
-              <h1>Roles &amp; permissions</h1>
-            </header>
-            <OrganiseApps />
-          </>
-        ) : (
-          <RoleEditor />
-        )}
+        <RoleEditor />
       </main>
     </div>
   );

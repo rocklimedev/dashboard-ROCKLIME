@@ -18,7 +18,7 @@ export const stockApi = baseApi.injectEndpoints({
       providesTags: ['Stock', 'ProductInventory', 'Orders', 'OrderDispatches', 'PurchaseOrders'],
     }),
     getReceivablePos: builder.query({
-      query: () => `/stock/ops/receivable`,
+      query: () => '/stock/ops/receivable?includeCompleted=true',
       providesTags: ['PurchaseOrders'],
     }),
     stockEntry: builder.mutation({
@@ -56,7 +56,11 @@ export const stockApi = baseApi.injectEndpoints({
       invalidatesTags: ['Stock', 'Orders'],
     }),
     getBackorders: builder.query({
-      query: () => `/stock/backorders`,
+      query: () => `/stock/backorders?includeReserved=1`,
+      providesTags: ['Stock'],
+    }),
+    getLedgerDocuments: builder.query({
+      query: (params) => '/stock/ledger/documents' + qs(params),
       providesTags: ['Stock'],
     }),
     getStockLedger: builder.query({
@@ -109,7 +113,7 @@ export const stockApi = baseApi.injectEndpoints({
         method: 'PUT',
         body: { lines },
       }),
-      invalidatesTags: (r, e, { id }) => r ? [{ type: 'StockCounts', id }] : [],
+      invalidatesTags: (r, e, { id }) => (r ? [{ type: 'StockCounts', id }] : []),
     }),
     approveStockCount: builder.mutation({
       query: (id) => ({ url: `/stock/counts/${id}/approve`, method: 'POST' }),
@@ -128,6 +132,7 @@ export const {
   useGetOrderStockQuery,
   useResyncOrderStockMutation,
   useGetBackordersQuery,
+  useGetLedgerDocumentsQuery,
   useGetStockLedgerQuery,
   useGetStockRegisterQuery,
   useAdjustStockMutation,

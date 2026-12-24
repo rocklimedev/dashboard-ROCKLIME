@@ -1,3 +1,6 @@
+import { recordProps } from '../../components/Common/recordProps';
+import RecordActions from '../../components/Common/RecordActions';
+import { quotationListRows } from './quotationListRows';
 import ListToolbar from '../../components/Common/ListToolbar';
 import ListPagination from '../../components/Common/ListPagination';
 import './QuotationList.styles.css';
@@ -11,31 +14,28 @@ import {
 } from '../../api/quotationApi';
 import { useGetCustomersQuery } from '../../api/customerApi';
 import {
-  EyeOutlined,
-  DeleteFilled,
   FileAddOutlined,
-  MoreOutlined,
+  TruckOutlined,
+  DeleteFilled,
   EditOutlined,
   HomeOutlined,
   CopyOutlined,
   FilePdfOutlined,
   PhoneOutlined,
   CloseCircleOutlined,
-} from '@ant-design/icons';
+} from '../../components/Common/AppIcons.js';
+import QuotationDispatchModal from '../../components/Orders/QuotationDispatchModal';
 import QuotationProductModal from '../../components/Quotation/QuotationProductModal';
 import DeleteModal from '../../components/Common/DeleteModal';
-import { Button, Dropdown, Table, Tabs, Tooltip, Space, Badge, Typography, Checkbox } from 'antd';
+import { Button, Table, Tabs, Tooltip, Space, Badge, Typography, Checkbox } from 'antd';
 import { toast } from 'sonner';
 import PageHeader from '../../components/Common/PageHeader';
-import dayjs from 'dayjs';
 import useCan from '../../utils/useCan';
 import { downloadQuotationPdf } from '../../components/Quotation/quotationPdf';
-import { orderStateFromQuotation } from '../../components/Quotation/convertToOrder';
 import { STATUS_META } from '../../components/Quotation/pipelineMeta';
 import {
   QuotationStatusTag,
   ValidTill,
-  NextFollowUp,
   LostModal,
   FollowUpModal,
 } from '../../components/Quotation/QuotationPipeline';
@@ -61,7 +61,7 @@ const TABS = [
   { key: 'EXPIRED', label: 'Expired' },
 ];
 
-const QuotationList = () => {
+const QuotationList = ({ quotationType }) => {
   const navigate = useNavigate();
   const can = useCan();
   const [params, setParams] = useSearchParams();
@@ -83,9 +83,12 @@ const QuotationList = () => {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [customerFilter, setCustomerFilter] = useState('');
   const [dateRange, setDateRange] = useState([null, null]);
+  const listState = quotationType ? { quotationList: quotationType } : undefined;
   const tab = params.get('tab') || '';
   const mine = params.get('mine') === '1';
 
+  const [dispatchFor, setDispatchFor] = useState(null);
+  const canDispatch = can('quotations', 'write') && can('orders', 'view') && can('orders', 'write');
   const [showProductModal, setShowProductModal] = useState(false);
   const [selectedQuotationId, setSelectedQuotationId] = useState(null);
   const [quotationToDelete, setQuotationToDelete] = useState(null);
@@ -128,12 +131,13 @@ const QuotationList = () => {
 
   // ==================== API ====================
   const {
-    data: response,
+    currentData: response,
     isLoading,
     isFetching,
     isError,
     error,
   } = useGetAllQuotationsQuery({
+    quotationType,
     page: currentPage,
     limit: pageSize,
     search: debouncedSearch.trim() || undefined,
@@ -143,9 +147,14 @@ const QuotationList = () => {
     mine,
     dateRange: formattedDateRange,
   });
-  const { data: pipeline } = useGetQuotationPipelineQuery({ mine });
+  const { currentData: summary } = useGetQuotationPipelineQuery({ mine, quotationType });
+  const pipeline = !quotationType || summary?.quotationType === quotationType ? summary : null;
 
-  const quotations = Array.isArray(response?.data) ? response.data : [];
+  const quotations = quotationListRows(response, quotationType);
+  const unfiltered =
+    quotationType &&
+    response &&
+    (response.quotationType !== quotationType || quotations.length !== response.data?.length);
   const pagination = response?.pagination || { total: 0 };
 
   const { data: customersData } = useGetCustomersQuery({ limit: 10000 });
@@ -214,11 +223,6 @@ const QuotationList = () => {
     }
   };
 
-  const handleConvert = (q) => {
-    if (!itemCount(q.items)) return toast.error('This quotation has no items to convert');
-    navigate('/order/add', { state: orderStateFromQuotation(q) });
-  };
-
   const clearFilters = () => {
     setSearchTerm('');
     setCustomerFilter('');
@@ -252,9 +256,12 @@ const QuotationList = () => {
       key: 'ref',
       render: (_, rec) => (
         <div>
-          <Link to={`/quotation/${rec.quotationId}`} className="fw-medium">
+          <Link to={`/quotation/${rec.quotationId}`} state={listState} className="fw-medium">
             {rec.reference_number || '—'}
           </Link>
+          {quotationType && rec.quotationType === 'mixed' && (
+            <span className="badge bg-secondary ms-2">Mixed</span>
+          )}
         </div>
       ),
     },
@@ -292,11 +299,7 @@ const QuotationList = () => {
       key: 'valid',
       render: (_, rec) => <ValidTill date={rec.validTill} status={rec.status} />,
     },
-    {
-      title: 'Next follow-up',
-      key: 'followup',
-      render: (_, rec) => <NextFollowUp date={rec.nextFollowUp} status={rec.status} />,
-    },
+
     {
       title: 'Owner',
       key: 'owner',
@@ -306,10 +309,15 @@ const QuotationList = () => {
       title: '',
       key: 'actions',
       fixed: 'right',
-      width: 200,
+      width: canDispatch ? 330 : 200,
       render: (_, rec) => {
         const menu = [
-          { key: 'view', icon: <EyeOutlined />, label: 'Open' },
+          canDispatch &&
+            isOpen(rec) && {
+              key: 'create-order',
+              icon: <FileAddOutlined />,
+              label: 'Create order',
+            },
           { key: 'overview', icon: <HomeOutlined />, label: 'Room / floor overview' },
           can('quotations', 'edit') && { key: 'edit', icon: <EditOutlined />, label: 'Edit' },
           can('quotations', 'write') && {
@@ -338,10 +346,12 @@ const QuotationList = () => {
           },
         ].filter(Boolean);
         const onMenu = ({ key }) => {
-          if (key === 'view') navigate(`/quotation/${rec.quotationId}`);
+          if (key === 'create-order') setDispatchFor(rec);
           if (key === 'overview') navigate(`/quotation/${rec.quotationId}/overview`);
           if (key === 'edit')
-            navigate(`/quotation/${rec.quotationId}/edit`, { state: { quotation: rec } });
+            navigate(`/quotation/${rec.quotationId}/edit`, {
+              state: { quotation: rec, ...listState },
+            });
           if (key === 'clone') handleClone(rec);
           if (key === 'recreate')
             navigate(`/cart/quotation?recreate=${encodeURIComponent(rec.quotationId)}`);
@@ -350,19 +360,17 @@ const QuotationList = () => {
         };
         return (
           <Space size={4}>
-            {isOpen(rec) && can('orders', 'write') && (
-              <Tooltip title="Convert to order">
-                <Button
-                  size="small"
-                  type="primary"
-                  ghost
-                  icon={<FileAddOutlined />}
-                  onClick={() => handleConvert(rec)}
-                >
-                  Order
-                </Button>
-              </Tooltip>
+            {canDispatch && !['LOST', 'EXPIRED'].includes(rec.status) && (
+              <Button
+                size="small"
+                type="primary"
+                icon={<TruckOutlined />}
+                onClick={() => setDispatchFor(rec)}
+              >
+                Start dispatch
+              </Button>
             )}
+
             {isOpen(rec) && can('quotations', 'edit') && (
               <Tooltip title="Log follow-up">
                 <Button
@@ -382,9 +390,7 @@ const QuotationList = () => {
                 onClick={() => handlePdf(rec)}
               />
             </Tooltip>
-            <Dropdown menu={{ items: menu, onClick: onMenu }} trigger={['click']}>
-              <Button size="small" type="text" icon={<MoreOutlined />} />
-            </Dropdown>
+            <RecordActions items={menu} onClick={onMenu} />
           </Space>
         );
       },
@@ -397,7 +403,10 @@ const QuotationList = () => {
     <div className="page-wrapper">
       <div className="content">
         <PageHeader
-          title="Quotations"
+          title={
+            { sanitary: 'Sanitary quotations', tiles: 'Tiles quotations' }[quotationType] ||
+            'Quotations'
+          }
           subtitle={
             pipeline
               ? `${pipeline.open.count} open worth ${inr(pipeline.open.value)}` +
@@ -506,6 +515,12 @@ const QuotationList = () => {
             onClear={clearFilters}
           />
 
+          {unfiltered && (
+            <div className="alert alert-warning" role="alert">
+              The server returned a combined quotation page. Only matching rows are shown. Page
+              totals may be inaccurate until the updated quotation API is running.
+            </div>
+          )}
           {isError ? (
             <div className="alert alert-danger">
               Error: {error?.data?.message || 'Failed to load quotations'}
@@ -513,6 +528,12 @@ const QuotationList = () => {
           ) : (
             <>
               <Table
+                onRow={(record) =>
+                  recordProps(() =>
+                    navigate('/quotation/' + record.quotationId, { state: listState }),
+                  )
+                }
+                className="erp-list-table"
                 columns={columns}
                 dataSource={quotations}
                 rowKey="quotationId"
@@ -546,6 +567,15 @@ const QuotationList = () => {
           )}
         </div>
 
+        {dispatchFor && (
+          <QuotationDispatchModal
+            key={dispatchFor.quotationId}
+            open
+            quotation={dispatchFor}
+            onClose={() => setDispatchFor(null)}
+            onSuccess={({ dispatch }) => navigate('/dispatch/' + dispatch.id)}
+          />
+        )}
         <QuotationProductModal
           show={showProductModal}
           onHide={() => {

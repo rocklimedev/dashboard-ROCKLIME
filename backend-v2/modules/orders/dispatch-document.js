@@ -26,11 +26,13 @@ function remainingLines(products, dispatches) {
     .filter((p) => !isOptional(p))
     .map((p, index) => ({
       ...p,
+      productId: p.productId || p.id,
       sourceLineKey: lineKey(p, index),
       quantity: Number(p.quantity ?? p.qty) || 0,
       dispatched: 0,
     }));
-  for (const d of dispatches)
+  for (const d of dispatches) {
+    if (d.status === 'RETURNED') continue;
     for (const item of asList(d.items)) {
       let left = Number(item.quantity) || 0;
       const exact = item.sourceLineKey
@@ -43,7 +45,26 @@ function remainingLines(products, dispatches) {
         left -= take;
       }
     }
+  }
   return lines.map((p) => ({ ...p, remaining: Math.max(0, p.quantity - p.dispatched) }));
+}
+
+// Orders select by product. A quotation may list that product in several rooms.
+function orderProductSelection(lines, requested) {
+  const selected = [];
+  for (const [productId, quantity] of requested) {
+    const matches = lines.filter((line) => (line.productId || line.id) === productId);
+    if (!matches.length) fail('Product is not on this document: ' + productId);
+    let left = quantity;
+    for (const line of matches) {
+      const take = Math.min(left, line.remaining);
+      if (take > 0) selected.push({ line, quantity: take });
+      left -= take;
+      if (!left) break;
+    }
+    if (left) fail('Only ' + (quantity - left) + ' remaining for ' + matches[0].name);
+  }
+  return selected;
 }
 function selectedLocations(p, qty) {
   let skip = p.dispatched || 0,
@@ -129,7 +150,7 @@ function batchQuotation(source, allItems, selected, reference, date = new Date()
 function allocateOrders(items, orders, history) {
   const needs = orders.map((order) => {
     const direct = history
-      .filter((d) => !d.orderId)
+      .filter((d) => !d.orderId && d.status !== 'RETURNED')
       .map((d) => ({ items: allocatedItems(d, order.id) }));
     return {
       order,
@@ -170,6 +191,7 @@ function allocatedItems(dispatch, orderId) {
     .filter((item) => item.quantity > 0);
 }
 module.exports = {
+  orderProductSelection,
   allocateOrders,
   allocatedItems,
   asList,

@@ -7,7 +7,12 @@ import ModalShell from '../Common/ModalShell';
 const resyncInstructions =
   'Save the quotation, then reopen it and use RESYNC to apply the catalog image. Save again to keep the resynced image.';
 
-export default function QuotationProductImageModal({ product, onClose }) {
+export default function QuotationProductImageModal({
+  product,
+  onClose,
+  showResync = true,
+  onUploaded,
+}) {
   const [file, setFile] = useState(null);
   const [error, setError] = useState('');
   const [uploadImage, { isLoading }] = useUploadProductPrimaryImageMutation();
@@ -17,11 +22,12 @@ export default function QuotationProductImageModal({ product, onClose }) {
     setError('');
     try {
       await uploadImage({ productId: product.productId, file }).unwrap();
-      toast.success('Product image uploaded', {
-        description: resyncInstructions,
-        duration: 10000,
-      });
+      toast.success(
+        'Product image uploaded',
+        showResync ? { description: resyncInstructions, duration: 10000 } : undefined,
+      );
       onClose();
+      onUploaded?.();
     } catch (err) {
       setError(err?.data?.message || 'Could not upload the product image. Try again.');
     }
@@ -47,13 +53,13 @@ export default function QuotationProductImageModal({ product, onClose }) {
           onChange={(event) => {
             const nextFile = event.target.files[0];
             const oversized = nextFile?.size > 5 * 1024 * 1024;
-            setFile(oversized ? null : nextFile ?? null);
+            setFile(oversized ? null : (nextFile ?? null));
             setError(oversized ? 'Image too large. Choose an image up to 5 MB.' : '');
             if (oversized) event.target.value = '';
           }}
         />
         {error && <Alert type="error" showIcon message={error} />}
-        <Alert type="info" showIcon message={resyncInstructions} />
+        {showResync && <Alert type="info" showIcon message={resyncInstructions} />}
       </Space>
     </ModalShell>
   );

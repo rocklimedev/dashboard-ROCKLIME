@@ -1,9 +1,14 @@
-import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { Alert, Card, Descriptions, Input, Space, Spin, Table, Tag } from 'antd';
+import { recordProps } from '../../components/Common/recordProps';
+import RecordActions from '../../components/Common/RecordActions';
+import { useEffect, useState } from 'react';
+import { Link, useParams, useNavigate } from 'react-router-dom';
+import { Alert, Card, Descriptions, Space, Spin, Table, Tag } from 'antd';
 import { useGetDeliveryChallanQuery, useGetDeliveryChallansQuery } from '../../api/orderApi';
 import DeliveryChallanButton from '../../components/Orders/DeliveryChallanButton';
 import ServerPdfFrame from '../../components/Common/ServerPdfFrame';
+import { CarOutlined, FileTextOutlined } from '../../components/Common/AppIcons.js';
+import ListToolbar from '../../components/Common/ListToolbar';
+import ListPagination from '../../components/Common/ListPagination';
 import GatePassLayout from './GatePassLayout';
 
 const listPath = '/orders/delivery-challans';
@@ -15,6 +20,35 @@ const dateTime = new Intl.DateTimeFormat('en-IN', {
 const formatDate = (value) => (value ? dateTime.format(new Date(value)) : '—');
 const reference = (row) => (row.orderId ? row.orderNo : row.quotationRef || row.orderNo);
 
+function ChallanActions({ row }) {
+  const items = [
+    {
+      key: 'dispatch',
+      icon: <CarOutlined />,
+      label: <Link to={'/dispatch/' + row.id}>View dispatch</Link>,
+    },
+    row.orderId && {
+      key: 'order',
+      icon: <FileTextOutlined />,
+      label: <Link to={'/order/' + row.orderId}>View order</Link>,
+    },
+  ].filter(Boolean);
+  return (
+    <Space size={4}>
+      <DeliveryChallanButton
+        dispatchId={row.id}
+        compact={!!row.challanNo}
+        size="small"
+        label={row.challanNo ? 'Download PDF' : 'Generate PDF'}
+      />
+      <RecordActions
+        items={items}
+        label={'More actions for ' + (row.challanNo || reference(row))}
+      />
+    </Space>
+  );
+}
+
 const columns = [
   {
     title: 'Challan',
@@ -23,8 +57,17 @@ const columns = [
       <Link to={`${listPath}/${row.id}`}>{row.challanNo || 'Prepare challan'}</Link>
     ),
   },
-  { title: 'Order / quotation', key: 'reference', render: (_, row) => reference(row) },
-  { title: 'Dispatch', dataIndex: 'dispatchNumber', render: (number) => `#${number}` },
+  {
+    title: 'Order / quotation',
+    key: 'reference',
+    render: (_, row) =>
+      row.orderId ? <Link to={'/order/' + row.orderId}>{reference(row)}</Link> : reference(row),
+  },
+  {
+    title: 'Dispatch',
+    dataIndex: 'dispatchNumber',
+    render: (number, row) => <Link to={'/dispatch/' + row.id}>#{number}</Link>,
+  },
   { title: 'Delivered on', dataIndex: 'deliveredAt', render: formatDate },
   { title: 'Received by', dataIndex: 'receivedBy', render: (value) => value || '—' },
   { title: 'Quantity', dataIndex: 'totalQuantity', align: 'right' },
@@ -35,58 +78,95 @@ const columns = [
       <Tag color={value ? 'green' : 'default'}>{value ? 'Generated' : 'Pending'}</Tag>
     ),
   },
+  {
+    title: 'Actions',
+    key: 'actions',
+    fixed: 'right',
+    width: 180,
+    render: (_, row) => <ChallanActions row={row} />,
+  },
 ];
 
 export default function DeliveryChallans() {
+  const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState({ search: '', page: 1, limit: 25 });
   const { currentData, isFetching, error } = useGetDeliveryChallansQuery(filters);
-  const submitSearch = (value) =>
-    setFilters((previous) => ({ ...previous, search: value.trim(), page: 1 }));
+  const rows = currentData?.data || [];
+  useEffect(() => {
+    const value = search.trim();
+    if (value === filters.search) return;
+    const timer = setTimeout(
+      () => {
+        setFilters((previous) => ({ ...previous, search: value, page: 1 }));
+      },
+      value ? 300 : 0,
+    );
+    return () => clearTimeout(timer);
+  }, [search, filters.search]);
 
   return (
-    <GatePassLayout title="Delivery Challans">
-      <Card>
-        <Space direction="vertical" className="w-100" size="middle">
-          <Input.Search
-            aria-label="Search delivery challans"
-            placeholder="Search challan, order, quotation or receiver"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            onSearch={submitSearch}
-            allowClear
-            enterButton="Search"
+    <GatePassLayout
+      title="Delivery Challans"
+      subtitle="Prepare and download challans for delivered dispatches"
+    >
+      <div className="card-body">
+        <ListToolbar
+          exportTitle="Delivery Challans"
+          exportData={rows.map((row) => ({
+            Challan: row.challanNo || 'Pending',
+            'Order / quotation': reference(row),
+            Dispatch: row.dispatchNumber,
+            'Delivered on': formatDate(row.deliveredAt),
+            'Received by': row.receivedBy || '—',
+            Quantity: row.totalQuantity,
+            Status: row.challanNo ? 'Generated' : 'Pending',
+          }))}
+          search={{
+            'aria-label': 'Search delivery challans',
+            placeholder: 'Search challan, order, quotation or receiver',
+            value: search,
+            onChange: (event) => setSearch(event.target.value),
+            onPressEnter: () =>
+              setFilters((previous) => ({ ...previous, search: search.trim(), page: 1 })),
+          }}
+          onClear={() => {
+            setSearch('');
+            setFilters((previous) => ({ ...previous, search: '', page: 1 }));
+          }}
+        />
+        {error ? (
+          <Alert
+            type="error"
+            showIcon
+            message={error.data?.message || 'Could not load delivery challans.'}
           />
-          {error && (
-            <Alert
-              type="error"
-              showIcon
-              message={error.data?.message || 'Could not load delivery challans.'}
+        ) : (
+          <>
+            <Table
+              onRow={(record) => recordProps(() => navigate(listPath + '/' + record.id))}
+              className="erp-list-table"
+              rowKey="id"
+              columns={columns}
+              dataSource={rows}
+              loading={isFetching}
+              size="middle"
+              scroll={{ x: 'max-content' }}
+              locale={{ emptyText: 'No delivered dispatches found.' }}
+              pagination={false}
             />
-          )}
-          <Table
-            rowKey="id"
-            columns={columns}
-            dataSource={currentData?.data || []}
-            loading={isFetching}
-            scroll={{ x: 780 }}
-            locale={{ emptyText: 'No delivered dispatches found.' }}
-            pagination={{
-              current: filters.page,
-              pageSize: filters.limit,
-              total: currentData?.total || 0,
-              showSizeChanger: true,
-              pageSizeOptions: [10, 25, 50, 100],
-              onChange: (page, limit) =>
-                setFilters((previous) => ({
-                  ...previous,
-                  page: limit === previous.limit ? page : 1,
-                  limit,
-                })),
-            }}
-          />
-        </Space>
-      </Card>
+            <ListPagination
+              itemLabel="challans"
+              current={filters.page}
+              pageSize={filters.limit}
+              total={currentData?.total || 0}
+              showSizeChanger
+              pageSizeOptions={[10, 25, 50, 100]}
+              onChange={(page, limit) => setFilters((previous) => ({ ...previous, page, limit }))}
+            />
+          </>
+        )}
+      </div>
     </GatePassLayout>
   );
 }

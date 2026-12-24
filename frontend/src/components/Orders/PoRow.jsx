@@ -1,9 +1,10 @@
+import { recordProps } from '../../components/Common/recordProps';
 import './PoRow.styles.css';
 // src/components/purchase/PORow.jsx
 import React from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Tag, Select, Button, Dropdown, Menu } from 'antd';
-import { EditOutlined, DeleteOutlined, MoreOutlined } from '@ant-design/icons';
+import { Tag, Select, Button } from 'antd';
+import { EditOutlined, DeleteOutlined } from '../Common/AppIcons.js';
 
 import PermissionGate from '../../context/PermissionGate';
 
@@ -35,7 +36,7 @@ const PORow = ({
   const status = po.status || 'pending';
 
   return (
-    <tr key={po.id}>
+    <tr key={po.id} {...recordProps(() => navigate('/po/' + po.id))}>
       <td>{serial}</td>
 
       <td>
@@ -43,6 +44,7 @@ const PORow = ({
           <Link to={`/po/${po.id}`}>{po.poNumber}</Link>
           {po.fgsId && (
             <Tag
+              data-record-control
               className="fv2-porow-8ad6aecd03"
               color="#e31e24"
 
@@ -81,7 +83,7 @@ const PORow = ({
               <span className={`priority-badge status-${status}` + ' fv2-porow-1f08035a43'}>
                 {status.charAt(0).toUpperCase() + status.slice(1)}
               </span>
-              <EditOutlined className="fv2-porow-e775d198c6" />
+              <EditOutlined data-record-control className="fv2-porow-e775d198c6" />
             </div>
           )}
         </PermissionGate>
@@ -128,6 +130,7 @@ const PORow = ({
         <div className="d-flex gap-2 align-items-center">
           <PermissionGate api="edit" module="purchase_orders">
             <EditOutlined
+              data-record-control
               className="fv2-porow-57b48e880a"
 
               onClick={() => handleEditPO(po)}
@@ -135,24 +138,15 @@ const PORow = ({
           </PermissionGate>
 
           <PermissionGate api="delete" module="purchase_orders">
-            <Dropdown
-              overlay={
-                <Menu>
-                  <Menu.Item
-                    key="delete"
-                    danger
-                    icon={<DeleteOutlined />}
-                    onClick={() => handleDeletePOClick(po.id)}
-                  >
-                    Delete
-                  </Menu.Item>
-                </Menu>
-              }
-              trigger={['click']}
-              placement="bottomRight"
-            >
-              <Button type="text" icon={<MoreOutlined />} />
-            </Dropdown>
+            <Button
+              type="text"
+              danger
+              size="small"
+              title="Delete"
+              aria-label="Delete"
+              icon={<DeleteOutlined />}
+              onClick={() => handleDeletePOClick(po.id)}
+            />
           </PermissionGate>
         </div>
       </td>

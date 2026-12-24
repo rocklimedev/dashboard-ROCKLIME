@@ -73,7 +73,7 @@ export const poApi = baseApi.injectEndpoints({
         method: 'PATCH',
         body: { status },
       }),
-      invalidatesTags: ['PurchaseOrders'],
+      invalidatesTags: ['PurchaseOrders', 'Stock'],
     }),
 
     // Create a purchase order

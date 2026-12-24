@@ -11,7 +11,7 @@ import {
   ReloadOutlined,
   ToolOutlined,
   WarningOutlined,
-} from '@ant-design/icons';
+} from '../../components/Common/AppIcons.js';
 import dayjs from 'dayjs';
 import { useGetOpsBoardQuery } from '../../api/stockApi';
 import useCan from '../../utils/useCan';
@@ -75,10 +75,12 @@ function NoItems({ text }) {
 }
 
 /** Inventory home: says what to do first, then shows the detail behind it. */
-export default function OpsToday() {
+export default function StockOverview() {
   const navigate = useNavigate();
   const can = useCan();
-  const { data, isLoading } = useGetOpsBoardQuery(undefined, { pollingInterval: 60000 });
+  const { data, isLoading, isError, refetch } = useGetOpsBoardQuery(undefined, {
+    pollingInterval: 60000,
+  });
   const c = data?.counts || {};
   const toDispatch = data?.toDispatch || [];
   const onRoad = data?.onRoad || [];
@@ -145,7 +147,8 @@ export default function OpsToday() {
 
   return (
     <InventoryShell
-      title="Inventory"
+      embedded
+      title="Stock overview"
       subtitle={`${dayjs().format('dddd, D MMMM')} · what needs doing today`}
       actions={
         <>
@@ -166,6 +169,10 @@ export default function OpsToday() {
     >
       {isLoading ? (
         <Skeleton active />
+      ) : isError && !data ? (
+        <div role="alert">
+          Could not load stock overview. <Button onClick={refetch}>Retry</Button>
+        </div>
       ) : (
         <>
           <section className="inv-section">

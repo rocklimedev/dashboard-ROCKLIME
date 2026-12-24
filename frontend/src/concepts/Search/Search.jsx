@@ -1,8 +1,8 @@
 import Loader from '../../components/Common/Loader';
 import './Search.styles.css';
-import React, { useState, useMemo, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Card, Empty, Avatar, Space, Tag, Row, Col, Typography, Result, Pagination, Button } from 'antd';
+import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Empty, Avatar, List, Tag, Typography, Result, Button } from 'antd';
 import { toast } from 'sonner';
 import {
   ReloadOutlined,
@@ -13,8 +13,9 @@ import {
   ShopOutlined,
   SearchOutlined,
   TeamOutlined,
-} from '@ant-design/icons';
-import { Link } from 'react-router-dom';
+} from '../../components/Common/AppIcons.js';
+import PageHeader from '../../components/Common/PageHeader';
+import ListPagination from '../../components/Common/ListPagination';
 
 // API Hooks
 import { useSearchAllQuery } from '../../api/searchApi';
@@ -22,13 +23,13 @@ import { useAddProductToCartMutation } from '../../api/cartApi';
 import { useGetProfileQuery } from '../../api/userApi';
 import { searchProductSummary } from '../../utils/searchProductSummary';
 
-const { Title, Text, Paragraph } = Typography;
+const { Text } = Typography;
 
 const SearchPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const queryFromUrl = searchParams.get('q') || '';
 
-  const [currentPage, setCurrentPage] = useState(Number(searchParams.get('page')) || 1);
+  const currentPage = Number(searchParams.get('page')) || 1;
 
   // ==================== CART FUNCTIONALITY ====================
   const { data: user } = useGetProfileQuery();
@@ -55,15 +56,11 @@ const SearchPage = () => {
   const results = searchResponse?.data || {};
   const meta = searchResponse?.meta || {};
 
-  const resultGroups = useMemo(() => {
-    return Object.entries(results).filter(([_, group]) => group?.items?.length > 0);
-  }, [results]);
+  const resultGroups = Object.entries(results).filter(([, group]) => group?.items?.length > 0);
 
   const hasResults = resultGroups.length > 0;
 
   const handlePageChange = (page) => {
-    setCurrentPage(page);
-
     setSearchParams({
       q: queryFromUrl,
       page: page.toString(),
@@ -108,7 +105,7 @@ const SearchPage = () => {
       const regex = new RegExp(`(${term.trim()})`, 'gi');
       return text.split(regex).map((part, i) =>
         regex.test(part) ? (
-          <mark className="fv2-search-9dd1d76fdd" key={i}>
+          <mark className="search-match" key={i}>
             {part}
           </mark>
         ) : (
@@ -120,10 +117,8 @@ const SearchPage = () => {
     }
   };
 
-  // ... (getIcon, getSubtitle, getLinkProps functions remain unchanged)
-
   const getIcon = (modelName, item) => {
-    const commonProps = { size: 48 };
+    const commonProps = { size: 40 };
 
     switch (modelName.toLowerCase()) {
       case 'user':
@@ -142,7 +137,9 @@ const SearchPage = () => {
           try {
             const parsed = JSON.parse(item.images);
             productImage = Array.isArray(parsed) && parsed.length > 0 ? parsed[0] : null;
-          } catch {}
+          } catch {
+            productImage = null;
+          }
         }
 
         return productImage ? (
@@ -186,10 +183,7 @@ const SearchPage = () => {
         return <Avatar icon={<SearchOutlined />} {...commonProps} />;
     }
   };
-  useEffect(() => {
-    const pageFromUrl = Number(searchParams.get('page')) || 1;
-    setCurrentPage(pageFromUrl);
-  }, [searchParams]);
+
   const getSubtitle = (model, item) => {
     switch (model.toLowerCase()) {
       case 'user':
@@ -255,156 +249,99 @@ const SearchPage = () => {
     return map[key] || { to: '#', title: 'Item' };
   };
 
-  if (!queryFromUrl.trim()) {
-    return (
-      <div className="page-wrapper">
-        <div className="content">
-          <Empty
-            className="fv2-search-2db79a69ee"
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description={
-              <div className="fv2-search-ee2a5b7533">
-                <Paragraph strong>No search query provided</Paragraph>
-                <Text type="secondary">Use the search bar in the header to search the system</Text>
-              </div>
-            }
-          />
-        </div>
-      </div>
-    );
-  }
-
+  const query = queryFromUrl.trim();
+  const labels = { purchaseorder: 'Purchase orders', category: 'Categories' };
   return (
     <div className="page-wrapper">
-      <div className="content">
-        <Card className="fv2-search-6c3f70e18b">
-          <Space align="center">
-            <Title className="fv2-search-3469124879" level={4}>
-              Search Results for "{queryFromUrl}"
-            </Title>
-            <Button icon={<ReloadOutlined />} onClick={refetch} loading={isFetching}>
-              Refresh
-            </Button>
-          </Space>
-        </Card>
-
-        {isError ? (
+      <div className="content search-workspace">
+        <PageHeader
+          title="Search results"
+          subtitle={query ? 'Results for “' + query + '”' : 'Search across your workspaces'}
+          extra={
+            query && (
+              <Button icon={<ReloadOutlined />} onClick={refetch} loading={isFetching}>
+                Refresh
+              </Button>
+            )
+          }
+        />
+        {!query ? (
+          <Empty
+            className="search-state"
+            description="Use the header search to find products, people and documents."
+          />
+        ) : isError ? (
           <Result
             status="error"
-            title="Search Failed"
-            subTitle="Something went wrong while fetching results."
+            title="Search failed"
             extra={
               <Button type="primary" icon={<ReloadOutlined />} onClick={refetch}>
-                Retry Search
+                Retry search
               </Button>
             }
           />
         ) : isLoading || isFetching ? (
-          <div className="fv2-search-e3c8d5ffea">
+          <div className="search-state">
             <Loader size="large" tip="Searching across all modules..." />
           </div>
-        ) : hasResults ? (
+        ) : !hasResults ? (
+          <Empty
+            className="search-state"
+            description="No matches. Try another name, code or reference."
+          />
+        ) : (
           <>
-            {resultGroups.map(([modelName, group]) => {
-              const { items, total } = group;
-
-              return (
-                <section className="fv2-search-66b909c2e2" key={modelName}>
-                  <Space className="fv2-search-42f4373cd4" align="center">
-                    <Title className="fv2-search-191b72d501" level={5}>
-                      {modelName}s
-                    </Title>
-                    <Tag className="fv2-search-5dbe98b1ad" color="geekblue">
-                      {total} found
-                    </Tag>
-                  </Space>
-
-                  <Row gutter={[16, 24]}>
-                    {items.map((item) => {
+            {resultGroups.map(([modelName, group]) => (
+              <section className="card mb-3" key={modelName}>
+                <div className="card-body">
+                  <h5 className="search-group-title">
+                    {labels[modelName.toLowerCase()] || modelName + 's'}
+                    <Tag>{group.total ?? group.items.length}</Tag>
+                  </h5>
+                  <List
+                    dataSource={group.items}
+                    renderItem={(item) => {
                       const { to, title } = getLinkProps(modelName, item);
                       const subtitle = getSubtitle(modelName, item);
-                      const isProduct = modelName.toLowerCase() === 'product';
-                      const isAdding = cartLoadingStates[item.productId];
-
                       return (
-                        <Col
-                          xs={24}
-                          sm={12}
-                          lg={8}
-                          xl={6}
-                          key={item.id || item.userId || item.productId || Math.random()}
-                        >
-                          <Card
-                            className="fv2-search-5a2426b393"
-                            hoverable
-                            bodyStyle={{ padding: 16 }}
-                          >
-                            <Space className="fv2-search-2862e5291a" align="start" size={16}>
-                              {getIcon(modelName, item)}
-
-                              <div className="fv2-search-091080602a">
-                                <Title className="fv2-search-6f35857011" level={5}>
-                                  <Link className="fv2-search-b12fd4d564" to={to}>
-                                    {highlight(title, queryFromUrl)}
-                                  </Link>
-                                </Title>
-
-                                {subtitle && (
-                                  <Text className="fv2-search-173a08445a" type="secondary">
-                                    {highlight(subtitle, queryFromUrl)}
-                                  </Text>
-                                )}
-
-                                {/* Add to Cart Button for Products */}
-                                {isProduct && (
-                                  <Button
-                                    className="fv2-search-f98e67cf0e"
-                                    type="primary"
-                                    icon={<ShoppingCartOutlined />}
-                                    loading={isAdding}
-                                    disabled={isCartLoadingGlobal}
-                                    onClick={(e) => handleAddToCart(e, item)}
-                                  >
-                                    Add to Cart
-                                  </Button>
-                                )}
-                              </div>
-                            </Space>
-                          </Card>
-                        </Col>
+                        <List.Item>
+                          <List.Item.Meta
+                            avatar={getIcon(modelName, item)}
+                            title={<Link to={to}>{highlight(title, query)}</Link>}
+                            description={
+                              subtitle && <Text type="secondary">{highlight(subtitle, query)}</Text>
+                            }
+                          />
+                          {modelName.toLowerCase() === 'product' && (
+                            <Button
+                              type="primary"
+                              ghost
+                              icon={<ShoppingCartOutlined />}
+                              loading={cartLoadingStates[item.productId]}
+                              disabled={isCartLoadingGlobal}
+                              onClick={(e) => handleAddToCart(e, item)}
+                            >
+                              Add to cart
+                            </Button>
+                          )}
+                        </List.Item>
                       );
-                    })}
-                  </Row>
-                </section>
-              );
-            })}
-
-            {/* Pagination */}
+                    }}
+                  />
+                </div>
+              </section>
+            ))}
             {meta.totalPages > 1 && (
-              <div className="fv2-search-2ec4227414">
-                <Pagination
-                  current={currentPage}
-                  total={meta.totalResults || 0}
-                  pageSize={20}
-                  onChange={handlePageChange}
-                  showSizeChanger={false}
-                  showQuickJumper
-                  showTotal={(total) => `Total ${total} results`}
-                />
-              </div>
+              <ListPagination
+                current={currentPage}
+                total={meta.totalResults || 0}
+                pageSize={20}
+                onChange={handlePageChange}
+                itemLabel="results"
+                showQuickJumper
+              />
             )}
           </>
-        ) : (
-          <Empty
-            className="fv2-search-ae01e6e45b"
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description={
-              <div className="fv2-search-ee2a5b7533">
-                <Paragraph strong>No results found for "{queryFromUrl}"</Paragraph>
-                <Text type="secondary">Try different keywords or check your spelling</Text>
-              </div>
-            }
-          />
         )}
       </div>
     </div>

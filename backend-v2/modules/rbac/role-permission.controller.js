@@ -64,8 +64,19 @@ const setModuleAccess = async (req, res, next) => {
         }
       }
       if (add.length) await RolePermission.bulkCreate(add, { transaction });
-      return { status: 200, message: 'Access updated.' };
+      return {
+        status: 200, message: 'Access updated.', roleName: role.roleName,
+        granted: add.length, revoked: revoke.length,
+      };
     });
+    if (result.granted || result.revoked) {
+      await require('../../utils/activityLogger')({
+        req, userId: req.user.userId, contextTag: 'SYSTEM', subContext: 'ROLE',
+        action: 'ROLE_ACCESS_UPDATED', entityId: roleId, entityName: result.roleName,
+        description: `Updated access for ${modules.join(', ')}. Granted ${result.granted}, revoked ${result.revoked}.`,
+        metadata: { modules, actions, granted: result.granted, revoked: result.revoked },
+      });
+    }
     return res.status(result.status).json({ message: result.message });
   } catch (error) {
     next(error);

@@ -8,7 +8,7 @@ import {
   CheckCircleOutlined,
   CloseCircleOutlined,
   DatabaseOutlined,
-} from '@ant-design/icons';
+} from '../Common/AppIcons.js';
 
 import {
   useGetLowStockProductsByOrderIdQuery,

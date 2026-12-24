@@ -1,9 +1,15 @@
+import { recordProps } from '../../components/Common/recordProps';
 import './ProductCard.styles.css';
 // src/components/ProductCard.jsx
 import React, { useState } from 'react';
 import { Button, Dropdown, Input } from 'antd';
-import { ShoppingCartOutlined, MoreOutlined, PlusOutlined, MinusOutlined } from '@ant-design/icons';
-import { Link } from 'react-router-dom';
+import {
+  ShoppingCartOutlined,
+  MoreOutlined,
+  PlusOutlined,
+  MinusOutlined,
+} from '../Common/AppIcons.js';
+import { Link, useNavigate } from 'react-router-dom';
 import pos from '../../assets/img/default.png';
 import './productlist.css';
 import PermissionGate from '../../context/PermissionGate';
@@ -15,6 +21,7 @@ const META_KEYS = {
 };
 
 const ProductCard = ({ product, stock, handleAddToCart, cartLoadingStates, menu }) => {
+  const navigate = useNavigate();
   const { auth } = useAuth();
 
   const [quantity, setQuantity] = useState(1);
@@ -79,7 +86,7 @@ const ProductCard = ({ product, stock, handleAddToCart, cartLoadingStates, menu 
   };
 
   return (
-    <div className="card mb-0">
+    <div className="card mb-0" {...recordProps(() => navigate('/product/' + product.productId))}>
       {/* IMAGE */}
       <div className="image-wrapper">
         <img src={productImages[0]} alt={product.name} className="product-image-card" />
@@ -96,7 +103,7 @@ const ProductCard = ({ product, stock, handleAddToCart, cartLoadingStates, menu 
       </div>
 
       {/* MENU */}
-      {canEditOrDelete && (
+      {menu && canEditOrDelete && (
         <PermissionGate api="edit|delete" module="products">
           <Dropdown overlay={menu(product)} trigger={['click']}>
             <Button type="text" icon={<MoreOutlined />} className="more-options-btn" />
